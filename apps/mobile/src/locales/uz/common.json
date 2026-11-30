@@ -315,7 +315,8 @@
     "role": {
       "client": "Mijoz",
       "barber": "Sartarosh"
-    }
+    },
+    "deleteAccount": "Akkauntni o'chirish"
   },
   "calendar": {
     "now": "HOZIR",
@@ -542,5 +543,16 @@
     "duplicate": "Siz bu tashrifni baholagansiz.",
     "leave": "Sharh qoldirish",
     "sent": "Sharh yuborilgan"
+  },
+  "deleteAccount": {
+    "title": "Akkauntni o'chirish",
+    "warning": "Akkaunt butunlay o'chiriladi va uni qayta tiklab bo'lmaydi.",
+    "clientList": "O'chiriladi: profilingiz, rasmingiz, saqlangan sartaroshlar, bildirishnomalar va qoldirgan sharhlaringiz. Kelgusi yozilishlaringiz bekor qilinadi, sartarosh bu haqda xabar oladi.",
+    "barberList": "O'chiriladi: profilingiz, rasmlaringiz, xizmatlaringiz, bildirishnomalar va sizga qoldirilgan sharhlar. Kelgusi yozilishlar bekor qilinadi, mijozlar bu haqda xabar oladi.",
+    "kept": "Yakunlangan yozilishlar ikkinchi tomonning tarixida ismsiz qoladi.",
+    "password": "Tasdiqlash uchun parolingizni kiriting",
+    "confirm": "Akkauntni butunlay o'chirish",
+    "wrongPassword": "Parol noto'g'ri.",
+    "failed": "O'chirib bo'lmadi. Keyinroq qayta urinib ko'ring."
   }
 }

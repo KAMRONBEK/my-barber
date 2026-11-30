@@ -95,6 +95,11 @@ export async function loginBarber(
   return r.data.data;
 }
 
+/** Removes the signed-in account for good; the password confirms it. */
+export async function deleteAccount(password: string): Promise<void> {
+  await api.post('/auth/delete-account', { password });
+}
+
 export async function registerClient(
   body: ClientRegisterRequest,
 ): Promise<LoginResponse> {

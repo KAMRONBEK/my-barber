@@ -336,6 +336,24 @@ export const ProfileScreen: React.FC = () => {
               {t('profile.signOut')}
             </Text>
           </Pressable>
+          <Pressable
+            onPress={() => router.push('/delete-account' as any)}
+            style={[styles.menuRow, { borderTopColor: theme.colors.border }]}
+            testID="profile-delete-account"
+            accessibilityRole="button"
+          >
+            <View
+              style={[
+                styles.menuRowIc,
+                { backgroundColor: theme.colors.dangerSoft, borderColor: 'transparent' },
+              ]}
+            >
+              <Icon name="x" size={16} color={theme.colors.danger} />
+            </View>
+            <Text style={{ flex: 1, fontWeight: '500', fontSize: 15, color: theme.colors.danger }}>
+              {t('profile.deleteAccount')}
+            </Text>
+          </Pressable>
         </Menu>
       </ScrollView>
       <HelpSheet ref={helpSheetRef} />
