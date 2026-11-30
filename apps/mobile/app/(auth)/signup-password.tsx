@@ -27,6 +27,7 @@ export default function SignupPasswordScreen() {
   const { t } = useTranslation();
   const signIn = useAuthStore((s) => s.signIn);
   const draft = useSignupDraftStore((s) => s.draft);
+  const verification = useSignupDraftStore((s) => s.verification);
   const reject = useSignupDraftStore((s) => s.reject);
   const reset = useSignupDraftStore((s) => s.reset);
 
@@ -40,12 +41,16 @@ export default function SignupPasswordScreen() {
 
   const problems = passwordErrors(password, confirm);
   const ready = Object.keys(problems).length === 0;
-  const total = draft?.role === 'barber' ? 4 : 2;
+  const total = draft?.role === 'barber' ? 5 : 3;
 
   // Opened without the earlier screens (a deep link, or a reloaded app).
   useEffect(() => {
     if (!draft && !created.current) router.replace('/(auth)/signup' as any);
-  }, [draft, router]);
+    // The code step comes first; a changed phone number has to be confirmed again.
+    else if (draft && verification?.phone !== draft.body.phone) {
+      router.replace('/(auth)/otp' as any);
+    }
+  }, [draft, verification, router]);
 
   useEffect(() => {
     const timer = setTimeout(() => passwordRef.current?.focus(), AUTOFOCUS_DELAY_MS);
@@ -59,10 +64,18 @@ export default function SignupPasswordScreen() {
     setFailure(null);
     try {
       if (draft.role === 'barber') {
-        const { token, barber } = await registerBarber({ ...draft.body, password });
+        const { token, barber } = await registerBarber({
+          ...draft.body,
+          password,
+          verificationToken: verification?.token,
+        });
         await signIn(token, barber, 'barber', { welcome: true });
       } else {
-        const { token, client } = await registerClient({ ...draft.body, password });
+        const { token, client } = await registerClient({
+          ...draft.body,
+          password,
+          verificationToken: verification?.token,
+        });
         await signIn(token, client, 'client');
       }
       created.current = true;

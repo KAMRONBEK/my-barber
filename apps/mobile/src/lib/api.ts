@@ -100,6 +100,30 @@ export async function deleteAccount(password: string): Promise<void> {
   await api.post('/auth/delete-account', { password });
 }
 
+/** Asks the API to send a one-time code to the phone (a mock for now). */
+export async function sendOtp(phone: string): Promise<void> {
+  await api.post('/auth/otp/send', { phone });
+}
+
+/** Checks the code; the token it returns goes with the registration request. */
+export async function verifyOtp(phone: string, code: string): Promise<string> {
+  const r = await api.post<OkData<{ verificationToken: string }>>('/auth/otp/verify', {
+    phone,
+    code,
+  });
+  return r.data.data.verificationToken;
+}
+
+/** Sets a new password for the account behind a phone the person has confirmed. */
+export async function resetPassword(body: {
+  role: 'client' | 'barber';
+  phone: string;
+  verificationToken: string;
+  newPassword: string;
+}): Promise<void> {
+  await api.post('/auth/password/reset', body);
+}
+
 export async function registerClient(
   body: ClientRegisterRequest,
 ): Promise<LoginResponse> {

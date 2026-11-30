@@ -61,6 +61,17 @@ export class ClientServiceClass {
     }
   }
 
+  async getClientByPhone(phone: string): Promise<Client | null> {
+    const snapshot = await this.firestore
+      .collection(COLLECTIONS.CLIENTS)
+      .where('phone', '==', phone)
+      .limit(1)
+      .get();
+    if (snapshot.empty) return null;
+    const doc = snapshot.docs[0];
+    return { id: doc.id, ...doc.data() } as Client;
+  }
+
   async getClientByUsername(username: string): Promise<Client | null> {
     try {
       const snapshot = await this.firestore

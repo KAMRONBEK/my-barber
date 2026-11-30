@@ -8,6 +8,8 @@ import { normalizePhone } from '../utils/phone';
 import { isValidBarberLocation } from '../utils/barberLocation';
 import { authenticateToken } from '../middleware/auth';
 import { createLoginLimiter } from '../middleware/loginLimiter';
+import { requirePhoneVerification } from '../middleware/phoneVerification';
+import { otpService } from '../services/otpService';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 
 const router = Router();
@@ -122,6 +124,7 @@ const handleValidationErrors = (req: Request, res: Response): boolean => {
 router.post(
   '/barber/register',
   barberRegisterValidation,
+  requirePhoneVerification,
   async (req: Request, res: Response) => {
     try {
       if (handleValidationErrors(req, res)) return;
@@ -290,6 +293,7 @@ router.post(
 router.post(
   '/client/register',
   clientRegisterValidation,
+  requirePhoneVerification,
   async (req: Request, res: Response) => {
     try {
       if (handleValidationErrors(req, res)) return;
@@ -394,6 +398,176 @@ router.post(
         ok: false,
         error: 'Internal server error',
       });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /auth/otp/send:
+ *   post:
+ *     summary: Send a one-time code to a phone number
+ *     description: >
+ *       Mock provider for now: nothing is sent and every phone gets the same
+ *       code (OTP_MOCK_CODE, default 000000).
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [phone]
+ *             properties:
+ *               phone:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Code sent
+ *       400:
+ *         description: Invalid phone number
+ */
+router.post(
+  '/otp/send',
+  [body('phone').isString().notEmpty().withMessage('Phone is required')],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    const result = await otpService.sendCode(req.body.phone);
+    if (!result.ok) return res.status(400).json(result);
+    res.json({ ok: true, data: { phone: result.phone, mock: result.mock } });
+  }
+);
+
+/**
+ * @swagger
+ * /auth/otp/verify:
+ *   post:
+ *     summary: Check a one-time code
+ *     description: >
+ *       Returns a short-lived verificationToken to send with the
+ *       registration request.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [phone, code]
+ *             properties:
+ *               phone:
+ *                 type: string
+ *               code:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Code is right
+ *       401:
+ *         description: Wrong code
+ */
+router.post(
+  '/otp/verify',
+  loginLimiter,
+  [
+    body('phone').isString().notEmpty().withMessage('Phone is required'),
+    body('code')
+      .isString()
+      .isLength({ min: 4, max: 8 })
+      .withMessage('Code is required'),
+  ],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    const result = otpService.verifyCode(req.body.phone, req.body.code);
+    if (!result.ok) {
+      return res
+        .status(401)
+        .json({ ok: false, error: 'Invalid code', code: 'INVALID_CODE' });
+    }
+    res.json({ ok: true, data: { verificationToken: result.token } });
+  }
+);
+
+/**
+ * @swagger
+ * /auth/password/reset:
+ *   post:
+ *     summary: Set a new password after confirming the phone with a code
+ *     description: >
+ *       Needs the verificationToken from POST /auth/otp/verify. Answers 403
+ *       RESET_UNAVAILABLE while only the mock code exists in production.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [role, phone, verificationToken, newPassword]
+ *             properties:
+ *               role:
+ *                 type: string
+ *                 enum: [client, barber]
+ *               phone:
+ *                 type: string
+ *               verificationToken:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password changed
+ *       400:
+ *         description: Validation error or phone not verified
+ *       403:
+ *         description: Reset is not available
+ *       404:
+ *         description: No account for this phone
+ */
+router.post(
+  '/password/reset',
+  loginLimiter,
+  [
+    body('role').isIn(['client', 'barber']).withMessage('Role is required'),
+    body('phone').isString().notEmpty().withMessage('Phone is required'),
+    body('verificationToken').isString().notEmpty(),
+    body('newPassword')
+      .isString()
+      .isLength({ min: MIN_PASSWORD_LENGTH })
+      .withMessage(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+      ),
+  ],
+  async (req: Request, res: Response) => {
+    try {
+      if (handleValidationErrors(req, res)) return;
+      if (!otpService.canResetPassword()) {
+        return res.status(403).json({
+          ok: false,
+          error: 'Password reset is not available',
+          code: 'RESET_UNAVAILABLE',
+        });
+      }
+      const { role, phone, verificationToken, newPassword } = req.body;
+      if (!otpService.isTokenFor(phone, verificationToken)) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Phone number is not verified',
+          code: 'PHONE_NOT_VERIFIED',
+        });
+      }
+      const result = await authService.resetPassword(
+        role,
+        normalizePhone(phone) as string,
+        newPassword
+      );
+      if (result.ok) return res.json({ ok: true });
+      if (result.error === 'Account not found') {
+        return res.status(404).json({ ...result, code: 'ACCOUNT_NOT_FOUND' });
+      }
+      return res.status(500).json(result);
+    } catch (error) {
+      logger.error('Password reset error:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
     }
   }
 );

@@ -42,13 +42,13 @@ export default function SignupHoursScreen() {
     setFailure(null);
     Keyboard.dismiss();
     setDraft({ role: 'barber', body: form.body });
-    router.push('/(auth)/signup-password' as any);
+    router.push('/(auth)/otp' as any);
   }
 
   return (
     <SignupStep
       step={3}
-      total={4}
+      total={5}
       scrollRef={scrollRef}
       title={t('signup.hoursTitle')}
       body={t('signup.hoursBody')}

@@ -29,6 +29,13 @@ export const config = {
   get barberAutoApprove() {
     return process.env.BARBER_AUTO_APPROVE === 'true';
   },
+  otpMockCode: '000000',
+  get otpMockReset() {
+    return process.env.OTP_MOCK_RESET !== 'false';
+  },
+  get otpRequired() {
+    return process.env.OTP_REQUIRED === 'true';
+  },
   get adminApiKey() {
     return process.env.ADMIN_API_KEY?.trim() || undefined;
   },

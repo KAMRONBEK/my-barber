@@ -84,7 +84,7 @@ export default function SignupScreen() {
     setFailure(null);
     Keyboard.dismiss();
     setDraft({ role: 'client', body: form.body });
-    router.push('/(auth)/signup-password' as any);
+    router.push('/(auth)/otp' as any);
   }
 
   const next = (name: FieldName) => ({
@@ -96,7 +96,7 @@ export default function SignupScreen() {
   return (
     <SignupStep
       step={1}
-      total={isBarber ? 4 : 2}
+      total={isBarber ? 5 : 3}
       scrollRef={scrollRef}
       showBack={canGoBack}
       action={

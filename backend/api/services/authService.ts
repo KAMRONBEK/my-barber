@@ -327,6 +327,38 @@ export class AuthServiceClass {
     }
   }
 
+  /** Sets a new password for the account that owns this phone number. */
+  async resetPassword(
+    kind: 'client' | 'barber',
+    phone: string,
+    newPassword: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      if (kind === 'client') {
+        const client = await clientService.getClientByPhone(phone);
+        if (!client) return { ok: false, error: 'Account not found' };
+        await clientService.updateClientCredentials(
+          client.id,
+          client.username,
+          newPassword
+        );
+      } else {
+        const barber = await barberService.getBarberByPhone(phone);
+        if (!barber) return { ok: false, error: 'Account not found' };
+        await barberService.updateBarberCredentials(
+          barber.id,
+          barber.username,
+          newPassword
+        );
+      }
+      logger.info('Password reset', { kind });
+      return { ok: true };
+    } catch (error) {
+      logger.error('Error resetting password:', error);
+      return { ok: false, error: 'Failed to reset password' };
+    }
+  }
+
   verifyToken(token: string): TokenPayload | null {
     try {
       const decoded = jwt.verify(token, config.jwtSecret) as TokenPayload;

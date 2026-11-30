@@ -53,6 +53,17 @@ export interface Config {
   rateLimitMax: number;
   /** While true, a barber still waiting for review counts as approved. */
   barberAutoApprove: boolean;
+  /** The code every phone gets while OTP is a mock (no SMS provider yet). */
+  otpMockCode: string;
+  /** When true, registration needs a verified phone (see middleware/phoneVerification.ts). */
+  otpRequired: boolean;
+  /**
+   * Lets a mock code reset a password. Anyone who knows a phone number could take
+   * over that account. On while the app is a test build everywhere; set
+   * OTP_MOCK_RESET=false before the public launch, or once a real SMS
+   * provider is connected.
+   */
+  otpMockReset: boolean;
   /** When set, rate limiting uses Redis so limits apply across all serverless instances (e.g. Vercel). */
   redisUrl?: string;
   awsRegion: string;
@@ -151,6 +162,9 @@ function validateConfig(): Config {
       10
     ),
     barberAutoApprove: parseBarberAutoApprove(process.env.BARBER_AUTO_APPROVE),
+    otpMockCode: process.env.OTP_MOCK_CODE?.trim() || '000000',
+    otpRequired: process.env.OTP_REQUIRED === 'true',
+    otpMockReset: process.env.OTP_MOCK_RESET !== 'false',
     redisUrl: process.env.REDIS_URL?.trim() || undefined,
     awsRegion: process.env.AWS_REGION!,
     awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID!,

@@ -568,5 +568,30 @@
     "forgotSubject": "My Barber: kirishni tiklash",
     "consent": "Tugmani bosib, siz quyidagilarga rozilik bildirasiz",
     "and": "va"
+  },
+  "otp": {
+    "title": "Raqamni tasdiqlang",
+    "body": "{{phone}} raqamiga kod yubordik.",
+    "label": "Xabardagi kod",
+    "confirm": "Tasdiqlash",
+    "resendIn": "Kodni qayta yuborish: {{seconds}} soniyadan keyin",
+    "resend": "Kodni qayta yuborish",
+    "wrongCode": "Kod noto'g'ri. Qayta urinib ko'ring.",
+    "sendFailed": "Kodni yuborib bo'lmadi.",
+    "verifyFailed": "Kodni tekshirib bo'lmadi."
+  },
+  "reset": {
+    "title": "Parolni tiklash",
+    "phoneBody": "Akkaunt ro'yxatdan o'tgan telefon raqamini kiriting. Kod yuboramiz.",
+    "sendCode": "Kod yuborish",
+    "newPasswordTitle": "Yangi parol",
+    "newPasswordBody": "Kirish uchun yangi parol o'ylab toping.",
+    "newPassword": "Yangi parol",
+    "save": "Parolni saqlash",
+    "doneTitle": "Parol o'zgartirildi",
+    "doneBody": "Endi yangi parol bilan kiring.",
+    "unavailable": "Hozir tiklash mavjud emas. Qo'llab-quvvatlashga yozing, yordam beramiz.",
+    "notFound": "Bu raqam bilan akkaunt topilmadi.",
+    "failed": "Parolni o'zgartirib bo'lmadi."
   }
 }

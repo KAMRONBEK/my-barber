@@ -30,7 +30,6 @@ import { useAuthStore } from '../lib/auth';
 import { authErrorKey } from '../lib/authErrors';
 import { useEntryStore } from '../lib/entry';
 import type { AppTheme } from '../lib/restyle';
-import { supportMailto } from '../lib/links';
 import { useCanGoBack } from '../lib/useCanGoBack';
 
 // There is no self-service password reset (no email or SMS), so the link calls
@@ -79,9 +78,9 @@ export const LoginScreen: React.FC = () => {
     }
   }
 
-  // Passwords are reset by support: the link opens a letter to them.
+  // The reset asks for the phone, a code, then a new password.
   function onForgotPassword() {
-    void Linking.openURL(supportMailto(t('help.forgotSubject')));
+    router.push('/(auth)/reset' as any);
   }
 
   // function onAppleSignIn() {

@@ -22,7 +22,10 @@ export function createLoginLimiter() {
     keyGenerator: req => {
       // Routes behind a token have no username in the body.
       const username = String(
-        req.body?.username ?? (req as { user?: { id?: string } }).user?.id ?? ''
+        req.body?.username ??
+          req.body?.phone ??
+          (req as { user?: { id?: string } }).user?.id ??
+          ''
       )
         .toLowerCase()
         .replace(/[\s()-]/g, '');

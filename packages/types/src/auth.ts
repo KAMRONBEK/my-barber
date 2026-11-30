@@ -28,6 +28,8 @@ export const ClientRegisterRequestSchema = z.object({
   lastName: z.string().max(50).optional(),
   phone: z.string(),
   password: z.string().min(MIN_PASSWORD_LENGTH),
+  /** From POST /auth/otp/verify; needed when the API requires a verified phone. */
+  verificationToken: z.string().optional(),
 });
 export type ClientRegisterRequest = z.infer<typeof ClientRegisterRequestSchema>;
 
@@ -52,5 +54,7 @@ export const BarberRegisterRequestSchema = z.object({
   birthDate: z.string(),
   /** `HH:MM - HH:MM` */
   workingHours: z.string(),
+  /** From POST /auth/otp/verify; needed when the API requires a verified phone. */
+  verificationToken: z.string().optional(),
 });
 export type BarberRegisterRequest = z.infer<typeof BarberRegisterRequestSchema>;

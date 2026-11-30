@@ -76,6 +76,17 @@ export class BarberServiceClass {
     }
   }
 
+  async getBarberByPhone(phone: string): Promise<Barber | null> {
+    const snapshot = await this.firestore
+      .collection(COLLECTIONS.BARBERS)
+      .where('phone', '==', phone)
+      .limit(1)
+      .get();
+    if (snapshot.empty) return null;
+    const doc = snapshot.docs[0];
+    return { id: doc.id, ...doc.data() } as Barber;
+  }
+
   async getBarberByUsername(username: string): Promise<Barber | null> {
     try {
       const snapshot = await this.firestore

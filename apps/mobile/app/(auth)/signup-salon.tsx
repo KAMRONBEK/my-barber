@@ -68,7 +68,7 @@ export default function SignupSalonScreen() {
   return (
     <SignupStep
       step={2}
-      total={4}
+      total={5}
       scrollRef={scrollRef}
       title={t('signup.salonTitle')}
       body={t('signup.salonBody')}
