@@ -7,9 +7,20 @@ export function Footer() {
         <span>
           © {new Date().getFullYear()} {APP_NAME}
         </span>
-        <a className="underline-offset-2 hover:underline" href={`mailto:${SUPPORT_EMAIL}`}>
-          {SUPPORT_EMAIL}
-        </a>
+        <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          <a className="underline-offset-2 hover:underline" href="/privacy">
+            Privacy
+          </a>
+          <a className="underline-offset-2 hover:underline" href="/terms">
+            Terms
+          </a>
+          <a className="underline-offset-2 hover:underline" href="/delete-account">
+            Delete account
+          </a>
+          <a className="underline-offset-2 hover:underline" href={`mailto:${SUPPORT_EMAIL}`}>
+            {SUPPORT_EMAIL}
+          </a>
+        </nav>
       </div>
     </footer>
   );
