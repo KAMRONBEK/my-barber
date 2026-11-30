@@ -3,9 +3,10 @@
 // notification rows with icon badges, relative timestamps, tap-to-deep-link,
 // and barber-only Accept/Reject inline actions for booking-request types.
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,7 +21,10 @@ import { Button } from '../src/atoms/Button';
 import { Icon, type IconName } from '../src/atoms/Icon';
 import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
-import { api, patchBookingStatus } from '../src/lib/api';
+import { api, getBarberBookings, patchBookingStatus } from '../src/lib/api';
+import { barberActions, invalidateBarberBookings } from '../src/lib/bookingActions';
+import { bookingErrorKey } from '../src/lib/bookingErrors';
+import { timeAgo } from '../src/lib/format';
 import { useAuthStore } from '../src/lib/auth';
 import {
   invalidateQueriesForNotification,
@@ -99,17 +103,6 @@ async function fetchNotifications(): Promise<NotificationItem[]> {
   }));
 }
 
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'Hozirgina';
-  if (mins < 60) return `${mins} daq. oldin`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} soat oldin`;
-  const days = Math.floor(hrs / 24);
-  return `${days} kun oldin`;
-}
-
 const TYPE_CONFIG: Record<
   NotificationItem['type'],
   { icon: IconName; color: string }
@@ -139,6 +132,21 @@ export default function NotificationsScreen() {
   });
 
   const notifications = data ?? [];
+
+  // A request notification offers its buttons only while the booking still
+  // waits for an answer; the notification itself never changes.
+  const bookingsQuery = useQuery({
+    queryKey: ['barber-bookings'],
+    queryFn: () => getBarberBookings(),
+    staleTime: 15_000,
+    enabled: role === 'barber',
+  });
+  const awaitingAnswer = new Set(
+    (bookingsQuery.data ?? [])
+      .filter((b) => barberActions(b.status, b.timestamp).includes('confirm'))
+      .map((b) => b.bookingId),
+  );
+  const [answering, setAnswering] = useState<string | null>(null);
 
   async function markAllRead() {
     try {
@@ -172,14 +180,17 @@ export default function NotificationsScreen() {
     notif: NotificationItem,
     status: 'confirmed' | 'declined',
   ) {
-    if (!notif.bookingId) return;
+    if (!notif.bookingId || answering) return;
+    setAnswering(notif.bookingId);
     try {
       await patchBookingStatus(notif.bookingId, status);
       void markRead(notif.id);
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      void queryClient.invalidateQueries({ queryKey: ['barber-bookings'] });
-    } catch {
-      // Fail silently — best-effort
+    } catch (error) {
+      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+    } finally {
+      invalidateBarberBookings(queryClient);
+      await bookingsQuery.refetch();
+      setAnswering(null);
     }
   }
 
@@ -307,7 +318,7 @@ export default function NotificationsScreen() {
                         marginLeft: 8,
                       }}
                     >
-                      {relativeTime(notif.createdAt)}
+                      {timeAgo(notif.createdAt)}
                     </Text>
                   </View>
                   <Text
@@ -325,11 +336,12 @@ export default function NotificationsScreen() {
                   {/* Inline Accept/Reject — barber-only, matches the
                       barber-only booking_request notification type. */}
                   {notif.type === 'booking_request' &&
-                  role === 'barber' &&
-                  notif.bookingId ? (
+                  notif.bookingId &&
+                  awaitingAnswer.has(notif.bookingId) ? (
                     <View style={styles.actions}>
                       <Pressable
                         onPress={() => handleBookingAction(notif, 'confirmed')}
+                        disabled={answering !== null}
                         style={[
                           styles.actionBtn,
                           { backgroundColor: theme.colors.successSoft },
@@ -347,6 +359,7 @@ export default function NotificationsScreen() {
                       </Pressable>
                       <Pressable
                         onPress={() => handleBookingAction(notif, 'declined')}
+                        disabled={answering !== null}
                         style={[
                           styles.actionBtn,
                           { backgroundColor: theme.colors.dangerSoft },

@@ -3,14 +3,12 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  Pressable,
 } from 'react-native';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from '../../src/atoms/Text';
-import { Icon } from '../../src/atoms/Icon';
 import { Badge } from '../../src/atoms/Badge';
 import { ScreenHeader } from '../../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
@@ -21,27 +19,27 @@ import {
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../src/navigation/BarberTabBar';
 import type { AppTheme } from '../../src/lib/restyle';
+import { serviceMinutes } from '../../src/lib/duration';
+import {
+  addDays,
+  formatDayMonth,
+  formatTimeOfDay,
+  formatUZS,
+  formatWeekdayShort,
+  startOfDay,
+  toDateKey,
+} from '../../src/lib/format';
 
-function isoDate(d: Date) {
-  return d.toISOString().split('T')[0];
-}
-
+/** Monday 00:00 of the week `d` is in. */
 function startOfWeek(d: Date) {
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  return new Date(d.setDate(diff));
-}
-
-function addDays(d: Date, days: number) {
-  const nd = new Date(d);
-  nd.setDate(nd.getDate() + days);
-  return nd;
+  return addDays(startOfDay(d), -((d.getDay() + 6) % 7));
 }
 
 function groupByDay(bookings: any[]) {
   const groups: Record<string, any[]> = {};
   bookings.forEach((b) => {
-    const key = isoDate(new Date(b.timestamp));
+    // The local day: a UTC date would move early visits to the day before.
+    const key = toDateKey(new Date(b.timestamp));
     if (!groups[key]) groups[key] = [];
     groups[key].push(b);
   });
@@ -77,18 +75,15 @@ export default function BarberPendingScreen() {
   const nextBooking = sorted.find((b) => new Date(b.timestamp) >= now);
 
   const weekStart = startOfWeek(new Date());
-  const weekEnd = addDays(new Date(weekStart), 6);
+  const nextWeekStart = addDays(weekStart, 7);
   const thisWeek = sorted.filter((b) => {
     const d = new Date(b.timestamp);
-    return d >= weekStart && d <= weekEnd;
+    return d >= weekStart && d < nextWeekStart;
   });
 
   const totalHours = thisWeek.reduce((acc, b) => {
     const dur =
-      b.services?.reduce(
-        (s: number, svc: any) => s + (svc.durationMinutes ?? 45),
-        0,
-      ) ?? 45;
+      serviceMinutes(b.services);
     return acc + dur / 60;
   }, 0);
 
@@ -120,7 +115,7 @@ export default function BarberPendingScreen() {
                   color: theme.colors.success,
                 }}
               >
-                {sorted.length} ta band
+                {t('pending.countPill', { count: sorted.length })}
               </Text>
             </View>
           ) : undefined
@@ -158,7 +153,9 @@ export default function BarberPendingScreen() {
                 fontWeight: '500',
                 textTransform: 'uppercase',
                 letterSpacing: 0.08,
-                color: 'rgba(255,255,255,0.62)',
+                // The card is inverted, so its text follows the background colour.
+                color: theme.colors.bg,
+                opacity: 0.62,
               }}
             >
               {t('pending.nextAppointment')}
@@ -172,10 +169,7 @@ export default function BarberPendingScreen() {
               }}
             >
               {nextBooking
-                ? new Date(nextBooking.timestamp).toLocaleTimeString('uz-UZ', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
+                ? formatTimeOfDay(new Date(nextBooking.timestamp))
                 : '--'}
             </Text>
           </View>
@@ -250,11 +244,7 @@ export default function BarberPendingScreen() {
           const isToday = date.toDateString() === new Date().toDateString();
           const label = isToday
             ? t('pending.today')
-            : date.toLocaleDateString('uz-UZ', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              });
+            : `${formatWeekdayShort(date)}, ${formatDayMonth(date)}`;
           const remaining = dayBookings.filter(
             (b) => new Date(b.timestamp) >= new Date(),
           ).length;
@@ -274,7 +264,7 @@ export default function BarberPendingScreen() {
                   {label}
                 </Text>
                 <Text style={{ fontSize: 12, color: theme.colors.muted }}>
-                  {remaining} ta qoldi
+                  {t('pending.remaining', { count: remaining })}
                 </Text>
               </View>
               {dayBookings.map((b) => {
@@ -289,16 +279,9 @@ export default function BarberPendingScreen() {
                     0,
                   ) ?? 0;
                 const duration =
-                  b.services?.reduce(
-                    (s: number, svc: any) =>
-                      s + (svc.durationMinutes ?? 45),
-                    0,
-                  ) ?? 45;
+                  serviceMinutes(b.services);
                 const d = new Date(b.timestamp);
-                const timeStr = d.toLocaleTimeString('uz-UZ', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
+                const timeStr = formatTimeOfDay(d);
 
                 return (
                   <View
@@ -340,8 +323,9 @@ export default function BarberPendingScreen() {
                           fontSize: 10,
                           fontWeight: '500',
                           color: isNext
-                            ? 'rgba(255,255,255,0.78)'
+                            ? theme.colors.onAccent
                             : theme.colors.muted,
+                          opacity: isNext ? 0.78 : 1,
                           marginTop: 4,
                         }}
                       >
@@ -384,55 +368,8 @@ export default function BarberPendingScreen() {
                             color: theme.colors.fg,
                           }}
                         >
-                          {totalPrice.toLocaleString('uz-UZ')} so'm
+                          {formatUZS(totalPrice)}
                         </Text>
-                        <View style={{ flexDirection: 'row', gap: 6 }}>
-                          <Pressable
-                            style={[
-                              styles.iconBtn,
-                              {
-                                backgroundColor: theme.colors.surface2,
-                                borderColor: theme.colors.border,
-                              },
-                            ]}
-                          >
-                            <Icon
-                              name="mail"
-                              size={14}
-                              color={theme.colors.muted}
-                            />
-                          </Pressable>
-                          <Pressable
-                            style={[
-                              styles.iconBtn,
-                              {
-                                backgroundColor: theme.colors.surface2,
-                                borderColor: theme.colors.border,
-                              },
-                            ]}
-                          >
-                            <Icon
-                              name="phone"
-                              size={14}
-                              color={theme.colors.muted}
-                            />
-                          </Pressable>
-                          <Pressable
-                            style={[
-                              styles.iconBtn,
-                              {
-                                backgroundColor: theme.colors.surface2,
-                                borderColor: theme.colors.border,
-                              },
-                            ]}
-                          >
-                            <Icon
-                              name="more-horizontal"
-                              size={14}
-                              color={theme.colors.muted}
-                            />
-                          </Pressable>
-                        </View>
                       </View>
                     </View>
                   </View>
@@ -508,14 +445,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  iconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
   },
 });

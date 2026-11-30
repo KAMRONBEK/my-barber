@@ -59,6 +59,21 @@ export function formatDayMonth(d: Date): string {
   return i18n.language === 'ru' ? `${day} ${month}` : `${day}-${month}`;
 }
 
+// "5 min ago" in the app language.
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return i18n.t('time.justNow');
+  if (minutes < 60) return i18n.t('time.minutesAgo', { count: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return i18n.t('time.hoursAgo', { count: hours });
+  return i18n.t('time.daysAgo', { count: Math.floor(hours / 24) });
+}
+
+// A month as a heading, "Noyabr 2026" — Russian dates use another word form.
+export function formatMonthYear(d: Date): string {
+  return `${i18n.t(`monthName.${d.getMonth()}`)} ${d.getFullYear()}`;
+}
+
 // Render "1 soat 15 min" / "45 min".
 export function formatDurationMinutes(minutes: number): string {
   const safe = Math.max(0, Math.round(minutes));

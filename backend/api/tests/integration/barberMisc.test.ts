@@ -300,7 +300,7 @@ describe('barber misc routes', () => {
   });
 
   describe('DELETE /barber/services/:serviceId', () => {
-    it('soft-deletes service and returns updated list', async () => {
+    it('removes the service from the returned list', async () => {
       seedApprovedBarber('softdel1');
       seedDoc(COLLECTIONS.BARBER_SERVICES, 'svc-soft-1', {
         id: 'svc-soft-1',
@@ -315,7 +315,7 @@ describe('barber misc routes', () => {
         .delete('/barber/services/svc-soft-1')
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
-      expect(res.body.data.services[0].is_active).toBe(false);
+      expect(res.body.data.services).toEqual([]);
     });
 
     it('returns 404 for unknown service', async () => {
