@@ -147,7 +147,7 @@ export default function BarberSettingsScreen() {
 
   return (
     <ScreenLayout>
-      <ScreenHeader title={t('profileEdit.title')} />
+      <ScreenHeader title={t('barberSettings.menuTitle')} />
       {!values ? (
         <View style={styles.center}>
           {meQuery.isError ? (

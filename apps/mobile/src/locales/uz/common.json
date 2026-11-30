@@ -5,7 +5,8 @@
   },
   "barberSettings": {
     "pointKept": "Xaritadagi nuqta o'zgarmadi. Ko'chgan bo'lsangiz, nuqtani qayta tanlang.",
-    "hoursTitle": "Ish vaqti"
+    "hoursTitle": "Ish vaqti",
+    "menuTitle": "Aloqa va ish vaqti"
   },
   "time": {
     "justNow": "Hozirgina",
@@ -389,7 +390,7 @@
     "keepEditing": "Davom etish",
     "discard": "Chiqish",
     "sections": {
-      "profile": "Profil",
+      "profile": "Ommaviy profil",
       "services": "Xizmatlar va narxlar",
       "photos": "Ish suratlari"
     }

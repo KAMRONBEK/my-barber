@@ -275,8 +275,8 @@ export default function BarberProfileScreen() {
         <SectionHeading title={t('profile.section.account')} />
         <Menu>
           <MenuRow
-            icon="user"
-            label={t('profileEdit.title')}
+            icon="phone"
+            label={t('barberSettings.menuTitle')}
             onPress={() => router.push('/settings')}
           />
           <MenuRow
