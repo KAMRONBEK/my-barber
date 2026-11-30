@@ -716,6 +716,13 @@ describe('booking validation', () => {
     });
   });
 
+  it('refuses a booking after closing when the hours use AM/PM', async () => {
+    seedBarber(BARBER, { workingHours: '9:00 AM - 6:00 PM' });
+    // 18:30 in Tashkent
+    await book('2099-03-02T13:30:00.000Z').expect(400);
+    await book(AT_10).expect(201);
+  });
+
   it('applies the same rules to rescheduling', async () => {
     seedBooking('mine', AT_10, 'confirmed');
     seedBooking('other', AT_12, 'confirmed');
