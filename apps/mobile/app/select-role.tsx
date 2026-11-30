@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { BackButton } from '../src/atoms/BackButton';
 import { Icon } from '../src/atoms/Icon';
 import { PressableScale } from '../src/atoms/PressableScale';
@@ -60,7 +60,7 @@ export default function SelectRoleScreen() {
     <ScreenLayout>
       <AuthTopBar>{canGoBack ? <BackButton /> : null}</AuthTopBar>
 
-      <Animated.View entering={FadeInDown.duration(360)} style={styles.head}>
+      <Animated.View entering={FadeIn.duration(240)} style={styles.head}>
         <Text style={[styles.eyebrow, { color: theme.colors.muted }]}>
           {t('selectRole.eyebrow')}
         </Text>
@@ -68,12 +68,10 @@ export default function SelectRoleScreen() {
       </Animated.View>
 
       <View style={styles.cards}>
-        {ROLES.map((item, i) => (
+        {ROLES.map((item) => (
           <Animated.View
             key={item.role}
-            entering={FadeInDown.delay(110 + i * 90)
-              .springify()
-              .damping(18)}
+            entering={FadeIn.duration(240)}
             style={styles.cell}
           >
             <PressableScale

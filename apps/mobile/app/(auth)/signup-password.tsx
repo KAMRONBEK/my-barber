@@ -7,7 +7,7 @@ import { Keyboard, StyleSheet, View, type TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Icon } from '../../src/atoms/Icon';
 import { Input } from '../../src/atoms/Input';
 import { Text } from '../../src/atoms/Text';
@@ -142,7 +142,7 @@ const Rule: React.FC<{ met: boolean; label: string }> = ({ met, label }) => {
         style={[styles.mark, { borderColor: met ? theme.colors.success : theme.colors.border }]}
       >
         {met ? (
-          <Animated.View entering={ZoomIn.springify().damping(14)}>
+          <Animated.View entering={FadeIn.duration(160)}>
             <Icon name="check" size={12} color={theme.colors.success} strokeWidth={2.6} />
           </Animated.View>
         ) : null}

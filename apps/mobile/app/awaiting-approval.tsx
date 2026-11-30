@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../src/atoms/Text';
 import { Button } from '../src/atoms/Button';
 import { Icon } from '../src/atoms/Icon';
@@ -75,7 +75,7 @@ export default function AwaitingApprovalScreen() {
       <ScreenLayout>
         <Animated.View entering={FadeIn.duration(300)} style={styles.content}>
           <Animated.View
-            entering={ZoomIn.delay(120).springify().damping(20)}
+            entering={FadeIn.delay(120).duration(240)}
             style={[styles.badge, { backgroundColor: theme.colors.accent }]}
           >
             <Icon name="check" size={32} color={theme.colors.onAccent} strokeWidth={2.4} />
