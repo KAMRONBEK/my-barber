@@ -246,5 +246,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: StyleSheet.hairlineWidth,
+    // The strip under the sheet continues it, so no line separates them.
+    borderBottomWidth: 0,
   },
 });

@@ -9,14 +9,19 @@ import type { AppTheme } from '../lib/restyle';
 /** The map is shown after this long even if it never reports being loaded. */
 export const MAP_COVER_TIMEOUT_MS = 3_000;
 
-export const MapCover: React.FC<{ loaded: boolean }> = ({ loaded }) => {
+interface Props {
+  loaded: boolean;
+  timeoutMs?: number;
+}
+
+export const MapCover: React.FC<Props> = ({ loaded, timeoutMs = MAP_COVER_TIMEOUT_MS }) => {
   const theme = useTheme<AppTheme>();
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setTimedOut(true), MAP_COVER_TIMEOUT_MS);
+    const timer = setTimeout(() => setTimedOut(true), timeoutMs);
     return () => clearTimeout(timer);
-  }, []);
+  }, [timeoutMs]);
 
   if (loaded || timedOut) return null;
   return (

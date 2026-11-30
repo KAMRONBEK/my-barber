@@ -5,7 +5,9 @@
 
 import { MapCover } from '../molecules/MapCover';
 import { useMapTheme } from '../lib/useMapTheme';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMapFraming } from '../lib/useMapFraming';
+import { initialsOf } from '../lib/initials';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -14,6 +16,7 @@ import {
   View,
   Dimensions,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
@@ -34,7 +37,7 @@ import { Icon } from '../atoms/Icon';
 import { ScreenLayout } from '../templates/ScreenLayout';
 import { getBarbers, type ApiBarberFull } from '../lib/api';
 import { queryKeys, STALE } from '../lib/query';
-import { formatUZS } from '../lib/format';
+import { formatPriceRange } from '../lib/format';
 import {
   TAB_BAR_PILL_HEIGHT,
   TAB_BAR_BOTTOM_OFFSET,
@@ -46,6 +49,11 @@ import { openState } from '../lib/openState';
 import { useUserCoordinate } from '../lib/useUserCoordinate';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+
+// Loading the barbers and framing their pins takes longer than a bare map.
+const COVER_TIMEOUT_MS = 4_000;
+// Header, search field and chips below the top inset, plus the height of a pin.
+const HEADER_SPACE = 220;
 
 const CARD_GRADIENTS = [
   ['#2c2c2c', '#1a1a1a'] as const,
@@ -76,7 +84,6 @@ export const BarbersMapScreen: React.FC = () => {
   const [activeChip, setActiveChip] = useState<BarberFilter>('all');
   const { coordinate: user, request: requestUser } = useUserCoordinate();
   const [mapLoaded, setMapLoaded] = useState(false);
-  const didFitRef = useRef(false);
 
   const barbersQuery = useQuery({
     queryKey: queryKeys.barbers,
@@ -104,13 +111,19 @@ export const BarbersMapScreen: React.FC = () => {
     [barbers]
   );
 
-  // Once the map has loaded and barbers are in, frame every pin so the user
-  // sees the whole set instead of the default Tashkent camera. Runs once.
-  useEffect(() => {
-    if (!mapLoaded || didFitRef.current || coords.length < 2) return;
-    didFitRef.current = true;
-    void mapRef.current?.fitMarkers(coords, { durationSeconds: 0.3 });
-  }, [mapLoaded, coords]);
+  // Frames every pin between the header and the sheet before the map shows.
+  const framed = useMapFraming({
+    mapRef,
+    mapLoaded,
+    pending: barbersQuery.isLoading,
+    points: coords,
+    edgePadding: {
+      top: insets.top + HEADER_SPACE,
+      right: 40,
+      bottom: Math.round(SCREEN_H * 0.28) + 24,
+      left: 40,
+    },
+  });
 
   const tabBarPadding =
     TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
@@ -195,7 +208,7 @@ export const BarbersMapScreen: React.FC = () => {
           ))}
         </YandexMapView>
 
-        <MapCover loaded={mapLoaded} />
+        <MapCover loaded={framed} timeoutMs={COVER_TIMEOUT_MS} />
 
         {/* Floating header */}
         <View style={[styles.mapHeader, { paddingTop: insets.top + 12 }]}>
@@ -422,6 +435,18 @@ export const BarbersMapScreen: React.FC = () => {
                           start={{ x: 0.5, y: 0 }}
                           end={{ x: 0.5, y: 1 }}
                         />
+                        {barber.avatar ? (
+                          <Image
+                            source={{ uri: barber.avatar }}
+                            style={StyleSheet.absoluteFillObject}
+                          />
+                        ) : (
+                          <View style={styles.hCardInitials}>
+                            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>
+                              {initialsOf(displayName)}
+                            </Text>
+                          </View>
+                        )}
                         {/* Open pill */}
                         {state ? (
                         <View
@@ -523,8 +548,7 @@ export const BarbersMapScreen: React.FC = () => {
                               color: theme.colors.fg,
                             }}
                           >
-                            {formatUZS(priceRange.min)} –{' '}
-                            {formatUZS(priceRange.max)}
+                            {formatPriceRange(priceRange.min, priceRange.max)}
                           </Text>
                         )}
                       </View>
@@ -641,6 +665,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
+  },
+  hCardInitials: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   openPill: {
     position: 'absolute',

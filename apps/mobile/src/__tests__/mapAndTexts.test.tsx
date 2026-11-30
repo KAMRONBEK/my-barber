@@ -1,9 +1,11 @@
 import React from 'react';
-import { act } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import { renderWithProviders } from '../../tests/render-utils';
 import { MapCover, MAP_COVER_TIMEOUT_MS } from '../molecules/MapCover';
 import { initialsOf } from '../lib/initials';
 import { formatDistanceKm } from '../lib/maps';
+import { formatPriceRange } from '../lib/format';
+import { useMapFraming, MAP_SETTLE_MS } from '../lib/useMapFraming';
 import i18n from '../lib/i18n';
 
 jest.mock('react-native-reanimated', () => {
@@ -54,5 +56,60 @@ describe('map cover', () => {
       jest.advanceTimersByTime(MAP_COVER_TIMEOUT_MS);
     });
     expect(view.toJSON()).toBeNull();
+  });
+});
+
+describe('price range', () => {
+  it('shows one price when both ends match', () => {
+    expect(formatPriceRange(82000, 82000)).not.toContain('–');
+    expect(formatPriceRange(50000, 80000)).toContain('–');
+  });
+});
+
+describe('map framing', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const points = [
+    { latitude: 41.31, longitude: 69.27 },
+    { latitude: 41.35, longitude: 69.29 },
+  ];
+  const edgePadding = { top: 200, right: 40, bottom: 260, left: 40 };
+
+  it('frames the pins without animation before uncovering the map', () => {
+    const fitMarkers = jest.fn();
+    const mapRef = { current: { fitMarkers } } as never;
+    const hook = renderHook(
+      (props: { mapLoaded: boolean; pending: boolean }) =>
+        useMapFraming({ mapRef, points, edgePadding, ...props }),
+      { initialProps: { mapLoaded: false, pending: true } },
+    );
+    expect(fitMarkers).not.toHaveBeenCalled();
+
+    hook.rerender({ mapLoaded: true, pending: false });
+    expect(fitMarkers).toHaveBeenCalledWith(points, { durationSeconds: 0, edgePadding });
+    expect(hook.result.current).toBe(false);
+
+    act(() => {
+      jest.advanceTimersByTime(MAP_SETTLE_MS);
+    });
+    expect(hook.result.current).toBe(true);
+    expect(fitMarkers).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the map covered while the pins are loading', () => {
+    const hook = renderHook(() =>
+      useMapFraming({
+        mapRef: { current: null },
+        mapLoaded: true,
+        pending: true,
+        points: [],
+        edgePadding,
+      }),
+    );
+    act(() => {
+      jest.advanceTimersByTime(MAP_SETTLE_MS * 4);
+    });
+    expect(hook.result.current).toBe(false);
   });
 });
