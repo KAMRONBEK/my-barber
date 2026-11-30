@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '@shopify/restyle';
 import { Text } from './Text';
+import { photoSource } from '../lib/photoSource';
 import type { AppTheme } from '../lib/restyle';
 
 export interface AvatarProps {
@@ -42,7 +43,7 @@ export const Avatar: React.FC<AvatarProps> = ({
     >
       {uri ? (
         <Image
-          source={{ uri }}
+          source={photoSource(uri)}
           style={{
             width: size,
             height: size,

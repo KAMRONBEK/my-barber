@@ -29,8 +29,7 @@ import { queryClient } from '../src/lib/query';
 import { useAuthStore } from '../src/lib/auth';
 import { useAppearanceStore } from '../src/lib/appearance';
 import { useLocaleStore } from '../src/lib/locale';
-import { getItem } from '../src/lib/storage';
-import { ONBOARDING_SEEN_KEY } from './onboarding';
+import { signedOutHome, useEntryStore } from '../src/lib/entry';
 import {
   ensureNotificationPermission,
   isArrivalCheckinNotification,
@@ -40,10 +39,7 @@ import {
   isBookingLifecyclePushData,
   resolveNotificationRoute,
 } from '../src/lib/notificationRouting';
-import {
-  registerPushToken,
-  subscribeToPushTokenRotation,
-} from '../src/lib/pushToken';
+import { registerPushToken, subscribeToPushTokenRotation } from '../src/lib/pushToken';
 import { syncLocaleToBackend } from '../src/lib/localeSync';
 import { isBarberApproved, useBarberApprovalSync } from '../src/lib/approval';
 import { useArrivalCheckStore } from '../src/lib/arrivalCheck';
@@ -54,9 +50,9 @@ import { ArrivalConfirmationSheet } from '../src/molecules/ArrivalConfirmationSh
 let startNetworkLogging: (() => void) | undefined;
 let startReactotronNetworkBridge: (() => void) | undefined;
 let NetworkDebugButton: React.FC<{ onPress: () => void }> | undefined;
-let NetworkDebugSheet: React.ForwardRefExoticComponent<
-  React.RefAttributes<{ open: () => void }>
-> | undefined;
+let NetworkDebugSheet:
+  | React.ForwardRefExoticComponent<React.RefAttributes<{ open: () => void }>>
+  | undefined;
 
 if (__DEV__) {
   ({ startNetworkLogging } = require('react-native-network-logger'));
@@ -81,6 +77,10 @@ export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
   const barberApproved = useAuthStore((s) => isBarberApproved(s.barber));
   const welcoming = useAuthStore((s) => s.welcoming);
+  const entryReady = useEntryStore((s) => s.ready);
+  const seenOnboarding = useEntryStore((s) => s.seenOnboarding);
+  const hasAccount = useEntryStore((s) => s.hasAccount);
+  const hydrateEntry = useEntryStore((s) => s.hydrate);
   const segments = useSegments();
   const router = useRouter();
 
@@ -88,7 +88,11 @@ export default function RootLayout() {
     void hydrate();
     void hydrateAppearance();
     void hydrateLocale();
-  }, [hydrate, hydrateAppearance, hydrateLocale]);
+    void hydrateEntry();
+  }, [hydrate, hydrateAppearance, hydrateLocale, hydrateEntry]);
+
+  // Screens wait for both, so they open knowing the session and the role.
+  const booting = status === 'unknown' || !entryReady;
 
   // Request notification permission once authenticated, then register this
   // device's Expo push token with the backend — without this, server-sent
@@ -178,8 +182,8 @@ export default function RootLayout() {
     const receivedSub = Notifications.addNotificationReceivedListener((n) => {
       onArrivalCheckinData(n.request.content.data);
     });
-    const responseSub = Notifications.addNotificationResponseReceivedListener(
-      (r) => onNotificationTap(r.notification.request.content.data),
+    const responseSub = Notifications.addNotificationResponseReceivedListener((r) =>
+      onNotificationTap(r.notification.request.content.data),
     );
 
     return () => {
@@ -189,9 +193,9 @@ export default function RootLayout() {
   }, [router]);
 
   useEffect(() => {
-    if (status === 'unknown') return;
+    if (booting) return;
 
-    async function navigate() {
+    function navigate() {
       const onAuthRoute = segments[0] === '(auth)';
       const onOnboarding = segments[0] === 'onboarding' || segments[0] === 'select-role';
       const onTabs = segments[0] === '(tabs)';
@@ -244,9 +248,8 @@ export default function RootLayout() {
       }
 
       if (status === 'unauthenticated') {
-        const seen = await getItem(ONBOARDING_SEEN_KEY);
-        if (!seen && !onOnboarding) {
-          router.replace('/onboarding');
+        if (!seenOnboarding) {
+          if (!onOnboarding) router.replace('/select-role');
         } else if (
           !onAuthRoute &&
           !onOnboarding &&
@@ -255,13 +258,13 @@ export default function RootLayout() {
         ) {
           // Drop the signed-in screens, or "back" would return to them.
           if (router.canDismiss()) router.dismissAll();
-          router.replace('/(auth)/login');
+          router.replace(signedOutHome({ seenOnboarding, hasAccount }) as any);
         }
       }
     }
 
-    void navigate();
-  }, [status, segments, router, barberApproved, welcoming]);
+    navigate();
+  }, [booting, status, segments, router, barberApproved, welcoming, seenOnboarding, hasAccount]);
 
   // Consumes a deep link queued by the notification-tap effect above because
   // it arrived before auth hydration settled (cold start). Declared after
@@ -287,7 +290,7 @@ export default function RootLayout() {
 
   const sheetRef = useRef<{ open: () => void }>(null);
 
-  if (status === 'unknown') {
+  if (booting) {
     return (
       <SafeAreaProvider>
         <ThemeProvider theme={restyleTheme}>
@@ -309,7 +312,16 @@ export default function RootLayout() {
                   headerShown: false,
                   contentStyle: { backgroundColor: restyleTheme.colors.bg },
                 }}
-              />
+              >
+                {/* Crossing between signed out and signed in fades instead of
+                    sliding in like a page opened by the user. */}
+                <Stack.Screen name="index" options={{ animation: 'none' }} />
+                <Stack.Screen name="select-role" options={{ animation: 'fade' }} />
+                <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="(barber)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="awaiting-approval" options={{ animation: 'fade' }} />
+              </Stack>
 
               <ArrivalConfirmationSheet />
 

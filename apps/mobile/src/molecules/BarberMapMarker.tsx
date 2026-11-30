@@ -11,6 +11,7 @@ import { Marker } from 'expo-yandex-mapkit';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { MARKER_ANCHOR, type LatLng } from '../lib/maps';
+import { photoSource } from '../lib/photoSource';
 import type { AppTheme } from '../lib/restyle';
 
 export interface BarberMapMarkerProps {
@@ -81,7 +82,7 @@ export const BarberMapMarker = React.memo(function BarberMapMarker({
         >
           {avatarUri ? (
             <Image
-              source={{ uri: avatarUri }}
+              source={photoSource(avatarUri)}
               style={{ width: inner, height: inner, borderRadius: inner / 2 }}
               contentFit="cover"
               transition={0}

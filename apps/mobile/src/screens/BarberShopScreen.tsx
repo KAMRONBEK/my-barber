@@ -3,6 +3,7 @@
 // book CTA, then a segmented tab control: Schedule / Services / Portfolio /
 // Reviews.
 
+import { formatWorkingHours } from '@my-barber/types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -59,6 +60,8 @@ import {
 } from '@my-barber/types';
 import type { AppTheme } from '../lib/restyle';
 import { BarberMapPreview } from '../molecules/BarberMapPreview';
+import { ShopSkeleton } from '../molecules/ShopSkeleton';
+import { photoSource } from '../lib/photoSource';
 import {
   distanceKm,
   extractBarberCoordinate,
@@ -67,6 +70,12 @@ import {
   openBarberDirections,
 } from '../lib/maps';
 import { useUserCoordinate } from '../lib/useUserCoordinate';
+import {
+  COVER_HEIGHT,
+  headerSolidRange,
+  shopHeaderHeight,
+  tabContentMinHeight,
+} from '../lib/shopLayout';
 
 type TabKey = 'bio' | 'services' | 'portfolio' | 'reviews';
 
@@ -78,14 +87,14 @@ export const BarberShopScreen: React.FC = () => {
   const tabBarPadding = TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
   const { id } = useLocalSearchParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<TabKey>('bio');
-  const { favoriteIds, pendingIds, toggleFavorite } = useFavoriteBarbers();
+  const { favoriteIds, toggleFavorite } = useFavoriteBarbers();
 
   // The header (back/share/heart) is fixed in screen space, overlaid on the
   // photo hero — its glass/white styling only reads once the dark photo is
   // still behind it. Past HEADER_SOLID_RANGE of scroll, the photo has
   // scrolled out from under the fixed header into the light content below,
   // so the pills crossfade to an opaque light background + dark icons.
-  const HEADER_SOLID_RANGE: [number, number] = [150, 300];
+  const HEADER_SOLID_RANGE = headerSolidRange(insets.top);
   const scrollY = useSharedValue(0);
   const [headerSolid, setHeaderSolid] = useState(false);
   const onScroll = useAnimatedScrollHandler({
@@ -136,7 +145,7 @@ export const BarberShopScreen: React.FC = () => {
   // this RN/Yoga version, so the tile size is computed from the window width
   // instead (matches styles.section's paddingHorizontal:20 and
   // styles.portfolioGrid's gap:8).
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const portfolioTileWidth = (windowWidth - 20 * 2 - 8) / 2;
   const portfolioTileHeight = portfolioTileWidth / 0.85;
 
@@ -189,10 +198,8 @@ export const BarberShopScreen: React.FC = () => {
 
   if (barbersQuery.isLoading && !barber) {
     return (
-      <ScreenLayout>
-        <View style={styles.center}>
-          <Text style={{ color: theme.colors.muted }}>{t('common.loading')}</Text>
-        </View>
+      <ScreenLayout edgeToEdgeTop>
+        <ShopSkeleton coverHeight={COVER_HEIGHT} />
       </ScreenLayout>
     );
   }
@@ -221,20 +228,16 @@ export const BarberShopScreen: React.FC = () => {
     `${barber.firstName} ${barber.lastName}`;
   const initials = `${barber.firstName[0] ?? ''}${barber.lastName[0] ?? ''}`;
   const isFavorited = favoriteIds.has(barber.id);
-  const isFavoritePending = pendingIds.has(barber.id);
 
   const TABS: Array<{ key: TabKey; label: string }> = [
-    { key: 'bio', label: t('barber.schedule') },
+    { key: 'bio', label: t('barber.scheduleTab') },
     { key: 'services', label: t('barber.services') },
     { key: 'portfolio', label: t('barber.portfolio') },
     { key: 'reviews', label: t('barber.reviews') },
   ];
 
   return (
-    // contentStyle backgroundColor matches the cover's dark fallback/scrim
-    // tone so the iOS overscroll bounce at the top reveals more of the same
-    // dark cover instead of flashing the screen's light bg.
-    <ScreenLayout edgeToEdgeTop contentStyle={{ backgroundColor: '#0a0a0a' }}>
+    <ScreenLayout edgeToEdgeTop>
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -244,11 +247,18 @@ export const BarberShopScreen: React.FC = () => {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Pulling past the top shows more dark cover. The bottom bounce keeps
+            the page colour. */}
+        <View
+          style={[styles.overscrollFill, { backgroundColor: barber.avatar ? '#0a0a0a' : '#2c2c2c' }]}
+          pointerEvents="none"
+        />
+
         {/* Cover: barber's avatar, or a neutral gradient + initials if unset */}
         <View style={styles.cover}>
           {barber.avatar ? (
             <Image
-              source={{ uri: barber.avatar }}
+              source={photoSource(barber.avatar)}
               style={StyleSheet.absoluteFillObject}
               contentFit="cover"
               transition={150}
@@ -343,7 +353,8 @@ export const BarberShopScreen: React.FC = () => {
         {/* Inline book CTA */}
         <View style={styles.section}>
           <Button
-            label={t('barber.bookSeat')}
+            label={t(barber.services?.length ? 'barber.bookSeat' : 'barber.noServices')}
+            disabled={!barber.services?.length}
             fullWidth
             onPress={() => router.push(`/booking/${barber.id}`)}
           />
@@ -368,6 +379,7 @@ export const BarberShopScreen: React.FC = () => {
         </View>
 
         {/* Tab content */}
+        <View style={{ minHeight: tabContentMinHeight(windowHeight, insets.top) }}>
         {activeTab === 'bio' ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
@@ -398,7 +410,9 @@ export const BarberShopScreen: React.FC = () => {
                       </Text>
                     </View>
                     <Text style={{ fontSize: 14, color: theme.colors.muted }}>
-                      {barber.workingHours ?? String.fromCharCode(8212)}
+                      {barber.workingHours
+                        ? formatWorkingHours(barber.workingHours)
+                        : String.fromCharCode(8212)}
                     </Text>
                   </View>
                 );
@@ -526,7 +540,7 @@ export const BarberShopScreen: React.FC = () => {
                     ]}
                   >
                     <Image
-                      source={{ uri }}
+                      source={photoSource(uri)}
                       style={StyleSheet.absoluteFillObject}
                       contentFit="cover"
                       transition={120}
@@ -603,6 +617,8 @@ export const BarberShopScreen: React.FC = () => {
           </View>
         ) : null}
 
+        </View>
+
         <View style={{ height: 40 }} />
       </Animated.ScrollView>
 
@@ -619,7 +635,7 @@ export const BarberShopScreen: React.FC = () => {
         style={[
           styles.headerBar,
           {
-            height: insets.top + 64,
+            height: shopHeaderHeight(insets.top),
             backgroundColor: theme.colors.bg,
             borderBottomColor: theme.colors.border,
           },
@@ -649,27 +665,18 @@ export const BarberShopScreen: React.FC = () => {
               hapticToggle();
               toggleFavorite(barber.id);
             }}
-            disabled={isFavoritePending}
             style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel={t('barber.saveToggle')}
           >
             <Animated.View style={[StyleSheet.absoluteFillObject, styles.iconBtnPill, headerPillStyle]} />
-            {isFavoritePending ? (
-              <ActivityIndicator size="small" color={headerSolid ? theme.colors.fg : '#fff'} />
-            ) : (
-              <Icon
-                name={isFavorited ? 'heart-filled' : 'heart'}
-                size={18}
-                color={
-                  !headerSolid
-                    ? '#fff'
-                    : isFavorited
-                      ? theme.colors.accent
-                      : theme.colors.fg
-                }
-              />
-            )}
+            <Icon
+              name={isFavorited ? 'heart-filled' : 'heart'}
+              size={18}
+              color={
+                !headerSolid ? '#fff' : isFavorited ? theme.colors.accent : theme.colors.fg
+              }
+            />
           </Pressable>
         </View>
       </View>
@@ -789,8 +796,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  overscrollFill: {
+    position: 'absolute',
+    top: -600,
+    left: 0,
+    right: 0,
+    height: 600,
+  },
   cover: {
-    height: 380,
+    height: COVER_HEIGHT,
     position: 'relative',
   },
   coverInitialsWrap: {

@@ -1,5 +1,5 @@
 // Ephemeral hand-off between the map location picker and whichever screen
-// opened it (currently profile-edit). Avoids threading picked coordinates
+// opened it (barber sign-up and barber settings). Avoids threading coordinates
 // through expo-router params across a screen that's already mounted.
 
 import { create } from 'zustand';

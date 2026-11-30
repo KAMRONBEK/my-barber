@@ -56,23 +56,47 @@ export function occupiesSlot(status: BookingStatus): boolean {
   return status !== 'cancelled' && status !== 'declined';
 }
 
+const TIME = String.raw`(\d{1,2})(?::(\d{2}))?(?:\s*([ap])\.?m\.?)?`;
+const RANGE = new RegExp(`${TIME}\\s*[-–—]\\s*${TIME}`, 'gi');
+const DAY_MINUTES = 24 * 60;
+
+function minutesOf(
+  hour: string,
+  minute?: string,
+  half?: string
+): number | null {
+  // A bare number ("9-5") is too ambiguous to be a time.
+  if (minute === undefined && !half) return null;
+  const h = Number(hour);
+  const m = Number(minute ?? 0);
+  if (m > 59) return null;
+  if (half) {
+    if (h < 1 || h > 12) return null;
+    return ((h % 12) + (half.toLowerCase() === 'p' ? 12 : 0)) * 60 + m;
+  }
+  const total = h * 60 + m;
+  return total <= DAY_MINUTES ? total : null;
+}
+
 /**
  * `workingHours` is free text. Return a window only when it holds exactly one
- * unambiguous `HH:MM - HH:MM` range; anything else must never block a booking.
+ * readable range, in 24-hour or AM/PM form; anything else must never block a
+ * booking. Mirrors `parseWorkingWindow` in `@my-barber/types`.
  */
 export function parseWorkingWindow(
   text: unknown
 ): { open: number; close: number } | null {
   if (typeof text !== 'string') return null;
-  const matches = [
-    ...text.matchAll(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g),
-  ];
-  if (matches.length !== 1) return null;
-  const [, oh, om, ch, cm] = matches[0].map(Number);
-  if (oh > 23 || om > 59 || ch > 24 || cm > 59) return null;
-  const open = oh * 60 + om;
-  const close = ch * 60 + cm;
-  return close > open ? { open, close } : null;
+  const windows: { open: number; close: number }[] = [];
+  for (const [, oh, om, oHalf, ch, cm, cHalf] of text.matchAll(RANGE)) {
+    const open = minutesOf(oh, om, oHalf);
+    let close = minutesOf(ch, cm, cHalf);
+    // "12:00 AM" as a closing time is the end of the day.
+    if (close === 0 && cHalf) close = DAY_MINUTES;
+    if (open === null || close === null) continue;
+    if (close > open) windows.push({ open, close });
+  }
+  return windows.length === 1 ? windows[0] : null;
 }
 
 export function fitsWorkingHours(

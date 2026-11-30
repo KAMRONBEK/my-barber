@@ -10,6 +10,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
+import { Skeleton } from '../atoms/Skeleton';
 import { Text } from '../atoms/Text';
 import { SlotChip } from '../molecules/SlotChip';
 import type { AppTheme } from '../lib/restyle';
@@ -21,6 +22,8 @@ export interface SlotGridProps {
   onSelect: (startAt: Date) => void;
   /** ISO time strings for slots that should be shown as unavailable. */
   unavailableSlots?: string[];
+  /** While the day's bookings load, nothing is offered as free. */
+  loading?: boolean;
 }
 
 export const SlotGrid: React.FC<SlotGridProps> = ({
@@ -28,6 +31,7 @@ export const SlotGrid: React.FC<SlotGridProps> = ({
   selected,
   onSelect,
   unavailableSlots = [],
+  loading = false,
 }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
@@ -37,6 +41,16 @@ export const SlotGrid: React.FC<SlotGridProps> = ({
       <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
         {t('booking.noSlotsToday')}
       </Text>
+    );
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.grid} testID="slots-loading">
+        {slots.map((s) => (
+          <Skeleton key={s.startAt.toISOString()} style={styles.placeholder} />
+        ))}
+      </View>
     );
   }
 
@@ -81,4 +95,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  // The size of a slot chip, so nothing moves when the times arrive.
+  placeholder: { width: 72, height: 40, borderRadius: 999 },
 });

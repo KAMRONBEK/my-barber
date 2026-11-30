@@ -22,7 +22,7 @@ import {
 import { Text } from '../atoms/Text';
 import { Button } from '../atoms/Button';
 import { ServiceRow } from '../molecules/ServiceRow';
-import { DateStrip } from './DateStrip';
+import { DATE_STRIP_DAYS, DateStrip } from './DateStrip';
 import { SlotGrid } from './SlotGrid';
 import {
   formatDayMonth,
@@ -30,10 +30,9 @@ import {
   formatUZS,
   formatWeekdayShort,
   formatWeekdayLong,
-  startOfDay,
   toDateKey,
 } from '../lib/format';
-import { deriveSlots, workingWindowForWeekday } from '../lib/slots';
+import { deriveSlots, firstDayWithTimes, workingWindowForWeekday } from '../lib/slots';
 import {
   type ApiBarberFull,
   createBooking,
@@ -63,7 +62,14 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
     return services[0] ? [services[0].id] : [];
   });
-  const [selectedDay, setSelectedDay] = useState<Date>(startOfDay(new Date()));
+  // Late in the day the form opens on tomorrow instead of a day of greyed times.
+  const [selectedDay, setSelectedDay] = useState<Date>(() =>
+    firstDayWithTimes({
+      totalMinutes: calculateTotalDuration(services.slice(0, 1)),
+      working: workingWindowForWeekday(new Date().getDay(), barber.workingHours),
+      days: DATE_STRIP_DAYS,
+    }),
+  );
   const [selectedSlot, setSelectedSlot] = useState<Date | null>(null);
 
   const selectedServices = useMemo(
@@ -161,7 +167,10 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   };
 
   const ctaDisabled =
-    selectedIds.length === 0 || !selectedSlot || createMut.isPending;
+    selectedIds.length === 0 ||
+    !selectedSlot ||
+    !bookingsQuery.data ||
+    createMut.isPending;
 
   return (
     <ScrollView
@@ -183,6 +192,11 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         >
           {t('booking.pickService')}
         </Text>
+        {services.length > 1 ? (
+          <Text style={{ color: theme.colors.muted, fontSize: 13, marginTop: -6, marginBottom: 12 }}>
+            {t('booking.pickSeveral')}
+          </Text>
+        ) : null}
         <View style={{ gap: 8 }}>
           {services.length === 0 ? (
             <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
@@ -248,9 +262,18 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
             {t('booking.noServiceSelected')}
           </Text>
+        ) : bookingsQuery.isError && !bookingsQuery.data ? (
+          // Without the day's bookings every time would look free.
+          <View style={{ gap: 12, alignItems: 'flex-start' }}>
+            <Text style={{ color: theme.colors.danger, fontSize: 13 }}>
+              {t('common.error')}
+            </Text>
+            <Button label={t('common.retry')} onPress={() => bookingsQuery.refetch()} />
+          </View>
         ) : (
           <SlotGrid
             slots={slots}
+            loading={bookingsQuery.isPending}
             selected={selectedSlot}
             onSelect={setSelectedSlot}
           />
