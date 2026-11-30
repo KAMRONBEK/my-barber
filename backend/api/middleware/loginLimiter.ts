@@ -20,7 +20,10 @@ export function createLoginLimiter() {
     // Off in tests unless a test asks for it explicitly.
     skip: () => isTest && !(configured > 0),
     keyGenerator: req => {
-      const username = String(req.body?.username ?? '')
+      // Routes behind a token have no username in the body.
+      const username = String(
+        req.body?.username ?? (req as { user?: { id?: string } }).user?.id ?? ''
+      )
         .toLowerCase()
         .replace(/[\s()-]/g, '');
       return `${ipKeyGenerator(req.ip ?? '')}:${req.path}:${username}`;

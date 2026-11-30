@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config/config';
+import { accountDeletionService } from './accountDeletionService';
 import { logger } from '../utils/logger';
 import { barberService } from './barberService';
 import { clientService } from './clientService';
@@ -295,6 +296,34 @@ export class AuthServiceClass {
         ok: false,
         error: 'Failed to update credentials',
       };
+    }
+  }
+
+  /** Deletes the signed-in person's account after they confirm the password. */
+  async deleteAccount(
+    kind: 'client' | 'barber',
+    id: string,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const user =
+        kind === 'client'
+          ? await clientService.getClientById(id)
+          : await barberService.getBarberById(id);
+      if (!user) return { ok: true };
+
+      const matches =
+        !!user.password &&
+        (await (kind === 'client'
+          ? clientService.validatePassword(password, user.password)
+          : barberService.validatePassword(password, user.password)));
+      if (!matches) return { ok: false, error: 'Invalid credentials' };
+
+      await accountDeletionService.deleteAccount(kind, id);
+      return { ok: true };
+    } catch (error) {
+      logger.error('Error deleting account:', error);
+      return { ok: false, error: 'Failed to delete account' };
     }
   }
 

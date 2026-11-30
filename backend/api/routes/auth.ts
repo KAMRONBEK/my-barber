@@ -6,6 +6,7 @@ import { toBarberApproval } from '../utils/barberVisibility';
 
 import { normalizePhone } from '../utils/phone';
 import { isValidBarberLocation } from '../utils/barberLocation';
+import { authenticateToken } from '../middleware/auth';
 import { createLoginLimiter } from '../middleware/loginLimiter';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 
@@ -393,6 +394,68 @@ router.post(
         ok: false,
         error: 'Internal server error',
       });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /auth/delete-account:
+ *   post:
+ *     summary: Delete the signed-in account (client or barber)
+ *     description: >
+ *       Removes the profile, photos, saved barbers, notifications and reviews,
+ *       and cancels upcoming bookings. Needs the password as confirmation.
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [password]
+ *             properties:
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Account deleted
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Wrong password or missing token
+ *       500:
+ *         description: Internal server error
+ */
+router.post(
+  '/delete-account',
+  authenticateToken,
+  loginLimiter,
+  [body('password').isString().notEmpty().withMessage('Password is required')],
+  async (req: Request, res: Response) => {
+    try {
+      if (handleValidationErrors(req, res)) return;
+
+      const user = (req as Request & { user: { id: string; type: string } })
+        .user;
+      const result = await authService.deleteAccount(
+        user.type === 'barber' ? 'barber' : 'client',
+        user.id,
+        req.body.password
+      );
+
+      if (result.ok) {
+        res.json({ ok: true });
+      } else if (result.error === 'Invalid credentials') {
+        res.status(401).json(result);
+      } else {
+        res.status(500).json(result);
+      }
+    } catch (error) {
+      logger.error('Account deletion error:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
     }
   }
 );
