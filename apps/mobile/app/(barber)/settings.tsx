@@ -191,7 +191,7 @@ export default function BarberSettingsScreen() {
             >
               <Icon name={point || savedPoint ? 'check' : 'pin'} size={16} color={theme.colors.accent} />
               <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '600' }}>
-                {t(point || savedPoint ? 'signup.pointSelected' : 'signup.pickOnMap')}
+                {t(point || savedPoint ? 'signup.changePoint' : 'signup.pickOnMap')}
               </Text>
             </Pressable>
             {pointKept ? (
