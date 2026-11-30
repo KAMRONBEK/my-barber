@@ -9,12 +9,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Location from 'expo-location';
 import Animated, {
   interpolate,
   interpolateColor,
@@ -26,7 +26,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useAppearanceStore } from '../lib/appearance';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
@@ -63,8 +65,8 @@ import {
   formatBarberAddress,
   formatDistanceKm,
   openBarberDirections,
-  parseBarberCoordinate,
 } from '../lib/maps';
+import { useUserCoordinate } from '../lib/useUserCoordinate';
 
 type TabKey = 'bio' | 'services' | 'portfolio' | 'reviews';
 
@@ -120,6 +122,16 @@ export const BarberShopScreen: React.FC = () => {
     };
   });
 
+  // A solid bar fades in behind the header and the status bar, so scrolled
+  // content does not run underneath the buttons.
+  const headerBarStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, HEADER_SOLID_RANGE, [0, 1], 'clamp'),
+  }));
+  const isFocused = useIsFocused();
+  const colorScheme = useColorScheme();
+  const appearanceMode = useAppearanceStore((s) => s.mode);
+  const isDark = (appearanceMode === 'system' ? colorScheme : appearanceMode) === 'dark';
+
   // Percentage width + aspectRatio on portfolioTile collapses to zero size on
   // this RN/Yoga version, so the tile size is computed from the window width
   // instead (matches styles.section's paddingHorizontal:20 and
@@ -154,32 +166,9 @@ export const BarberShopScreen: React.FC = () => {
     return barber.services.reduce((min, s) => (s.price < min ? s.price : min), barber.services[0].price);
   }, [barber]);
 
-  // Real distance needs the user's own position — only computed when
-  // permission is granted; otherwise the stat honestly shows "—" below
-  // rather than a guessed number.
-  const [userCoordinate, setUserCoordinate] = useState<
-    { latitude: number; longitude: number } | null
-  >(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted' || cancelled) return;
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      if (!cancelled) {
-        setUserCoordinate({
-          latitude: loc.coords.latitude,
-          longitude: loc.coords.longitude,
-        });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Distance is shown only when the user's position and the barber's map
+  // point are both known; otherwise the stat shows "—".
+  const { coordinate: userCoordinate } = useUserCoordinate(true);
 
   const reviewsQuery = useQuery({
     queryKey: ['barber-reviews', id],
@@ -220,14 +209,8 @@ export const BarberShopScreen: React.FC = () => {
   }
 
   const rating = barber.ratingAverage ?? 0;
-  const barberIndex = (barbersQuery.data ?? []).findIndex((b) => b.id === id);
-  const mapCoordinate = parseBarberCoordinate(
-    barber.location,
-    barberIndex >= 0 ? barberIndex : 0,
-  );
-  // Only a *real* barber coordinate counts — parseBarberCoordinate above
-  // falls back to an approximate fixed point for map display, which must
-  // never be used to compute a distance number presented as fact.
+  // Only a real map point counts: without one there is no map, no directions
+  // and no distance.
   const realBarberCoordinate = extractBarberCoordinate(barber.location);
   const distanceLabel =
     userCoordinate && realBarberCoordinate
@@ -298,7 +281,6 @@ export const BarberShopScreen: React.FC = () => {
                 <Text style={styles.coverName} numberOfLines={1}>
                   {barber.firstName} {barber.lastName}
                 </Text>
-                <Icon name="verified" size={16} color={theme.colors.muted2} />
               </View>
               {barber.title ? (
                 <Text style={styles.coverTitle} numberOfLines={1}>
@@ -433,13 +415,15 @@ export const BarberShopScreen: React.FC = () => {
                 },
               ]}
             >
-              <BarberMapPreview
-                coordinate={mapCoordinate}
-                avatarUri={barber.avatar}
-                initials={initials}
-                rating={rating}
-                height={160}
-              />
+              {realBarberCoordinate ? (
+                <BarberMapPreview
+                  coordinate={realBarberCoordinate}
+                  avatarUri={barber.avatar}
+                  initials={initials}
+                  rating={rating}
+                  height={160}
+                />
+              ) : null}
               <View style={styles.mapMeta}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
                   <Icon name="pin" size={16} color={theme.colors.accent} />
@@ -449,10 +433,11 @@ export const BarberShopScreen: React.FC = () => {
                     </Text>
                   </View>
                 </View>
+                {realBarberCoordinate ? (
                 <Pressable
                   style={[styles.navBtn, { backgroundColor: theme.colors.fg }]}
                   onPress={() =>
-                    void openBarberDirections(mapCoordinate, { title: addressLabel })
+                    void openBarberDirections(realBarberCoordinate, { title: addressLabel })
                   }
                   accessibilityRole="button"
                   accessibilityLabel={t('barber.directions')}
@@ -462,6 +447,7 @@ export const BarberShopScreen: React.FC = () => {
                     {t('barber.directions')}
                   </Text>
                 </Pressable>
+                ) : null}
               </View>
             </View>
           </View>
@@ -623,6 +609,23 @@ export const BarberShopScreen: React.FC = () => {
       {/* Fixed header — stays put while the cover/content scroll beneath it.
           Crossfades from glass/white (over the photo) to a solid light pill
           with dark icons once scrolled past it, via headerPillStyle. */}
+      {/* Light status bar icons over the dark cover, the theme's below it.
+          Only while focused, or it would carry over to the next screen. */}
+      {isFocused ? (
+        <StatusBar style={!headerSolid || isDark ? 'light' : 'dark'} />
+      ) : null}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.headerBar,
+          {
+            height: insets.top + 64,
+            backgroundColor: theme.colors.bg,
+            borderBottomColor: theme.colors.border,
+          },
+          headerBarStyle,
+        ]}
+      />
       <View
         style={[styles.coverTop, { top: insets.top + 12 }]}
         pointerEvents="box-none"
@@ -800,6 +803,13 @@ const styles = StyleSheet.create({
     fontSize: 56,
     fontWeight: '700',
     letterSpacing: -1,
+  },
+  headerBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   coverTop: {
     position: 'absolute',

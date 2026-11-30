@@ -25,29 +25,30 @@ export default ({ config }: ConfigContext) => {
     ? (['expo-yandex-mapkit', { apiKey: yandexMapKitApiKey }] as const)
     : ('expo-yandex-mapkit' as const);
 
-  return {
-    ...config,
-    plugins: [
-      'expo-router',
-      'expo-secure-store',
-      'expo-localization',
-      'expo-image',
-      [
-        'expo-image-picker',
-        {
-          photosPermission:
-            'Allow My Barber Shop to access your photos so you can set a profile picture.',
-        },
-      ],
-      'react-native-map-link',
-      yandexMapKitPlugin,
-      [
-        'expo-location',
-        {
-          locationWhenInUsePermission:
-            'Allow My Barber Shop to use your location to show nearby barbers on the map.',
-        },
-      ],
+  const plugins: NonNullable<typeof config.plugins> = [
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Allow My Barber Shop to access your photos so you can set a profile picture.',
+      },
     ],
-  };
+    'react-native-map-link',
+    yandexMapKitPlugin as string | [string, unknown],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Allow My Barber Shop to use your location to show nearby barbers on the map.',
+      },
+    ],
+  ];
+
+  // Plugins from app.json stay, except the ones configured again above.
+  const pluginName = (plugin: (typeof plugins)[number]) =>
+    Array.isArray(plugin) ? plugin[0] : plugin;
+  const configured = new Set(plugins.map(pluginName));
+  const fromAppJson = (config.plugins ?? []).filter((p) => !configured.has(pluginName(p)));
+
+  return { ...config, plugins: [...fromAppJson, ...plugins] };
 };

@@ -499,10 +499,12 @@ export class BarberServiceClass {
         .where('barberId', '==', barberId)
         .get();
 
-      return snapshot.docs.map(doc => ({
+      const services = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),
       })) as BarberService[];
+      // Removed services are only read through the bookings that used them.
+      return services.filter(s => !s.deletedAt);
     } catch (error) {
       logger.error('Error getting barber services:', error);
       throw error;
@@ -633,6 +635,7 @@ export class BarberServiceClass {
       .doc(serviceId)
       .update({
         isActive: false,
+        deletedAt: new Date(),
         updatedAt: new Date(),
       });
     return true;
@@ -880,10 +883,8 @@ export class BarberServiceClass {
       .doc(barberId)
       .update({
         approvalStatus: input.status,
-        approvalMessage:
-          input.message !== undefined
-            ? input.message
-            : (barber.approvalMessage ?? null),
+        // An older note (e.g. "under review") must not outlive its status.
+        approvalMessage: input.message ?? null,
         updatedAt: new Date(),
       });
 

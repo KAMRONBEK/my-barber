@@ -23,6 +23,12 @@ import {
 } from '../../../src/navigation/BarberTabBar';
 import { getBarberEarnings, type EarningsResponse } from '../../../src/lib/api';
 import type { AppTheme } from '../../../src/lib/restyle';
+import {
+  formatDayMonth,
+  formatMonthYear,
+  formatTimeOfDay,
+  formatUZS,
+} from '../../../src/lib/format';
 
 function startOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -37,24 +43,6 @@ function formatISODate(d: Date) {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}`;
-}
-
-function monthYearLabel(d: Date, t: (k: string) => string) {
-  const months = [
-    'month.0',
-    'month.1',
-    'month.2',
-    'month.3',
-    'month.4',
-    'month.5',
-    'month.6',
-    'month.7',
-    'month.8',
-    'month.9',
-    'month.10',
-    'month.11',
-  ];
-  return `${t(months[d.getMonth()])} ${d.getFullYear()}`;
 }
 
 export default function BarberEarningsScreen() {
@@ -140,7 +128,7 @@ export default function BarberEarningsScreen() {
               color: theme.colors.fg,
             }}
           >
-            {monthYearLabel(cursor, t)}
+            {formatMonthYear(cursor)}
           </Text>
         </View>
 
@@ -203,8 +191,7 @@ export default function BarberEarningsScreen() {
                   letterSpacing: -0.8,
                 }}
               >
-                {data.summary.gross_total.toLocaleString('uz-UZ')}{' '}
-                {t('common.sum')}
+                {formatUZS(data.summary.gross_total)}
               </Text>
               <View style={{ flexDirection: 'row', marginTop: 12, gap: 8 }}>
                 <Badge
@@ -325,10 +312,7 @@ export default function BarberEarningsScreen() {
                 {data.bookings.map((b, idx) => {
                   const isCompleted = b.status === 'completed';
                   const dateObj = new Date(b.timestamp);
-                  const timeStr = dateObj.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+                  const timeStr = `${formatDayMonth(dateObj)} · ${formatTimeOfDay(dateObj)}`;
                   return (
                     <View
                       key={b.booking_id}
@@ -390,8 +374,7 @@ export default function BarberEarningsScreen() {
                             : theme.colors.fg,
                         }}
                       >
-                        +{b.service_total.toLocaleString('uz-UZ')}{' '}
-                        {t('common.sum')}
+                        +{formatUZS(b.service_total)}
                       </Text>
                     </View>
                   );
@@ -468,6 +451,8 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     width: '100%',
+    // One or two days of income would otherwise stretch into a solid block.
+    maxWidth: 40,
     height: 100,
     justifyContent: 'flex-end',
     borderRadius: 6,

@@ -236,6 +236,20 @@ describe('security', () => {
       .expect(400);
   });
 
+  it('rejects an upload whose content is not an image', async () => {
+    const dataUrl = `data:image/jpeg;base64,${Buffer.from('not an image').toString('base64')}`;
+    await request(app)
+      .put('/barber/update-avatar')
+      .set('Authorization', asBarber())
+      .send({ avatar: dataUrl })
+      .expect(400);
+    await request(app)
+      .post('/barber/add-image')
+      .set('Authorization', asBarber())
+      .send({ images: [dataUrl] })
+      .expect(400);
+  });
+
   it('does not send CORS credentials with a wildcard origin', async () => {
     const res = await request(app).get('/health').set('Origin', 'https://x.y');
     expect(res.headers['access-control-allow-origin']).toBe('*');
@@ -299,6 +313,48 @@ describe('client sign-up with a phone number', () => {
     expect(again.body.error).toBe('Phone already registered');
   });
 
+  it('moves the phone sign-in along when the number is changed', async () => {
+    const signUp = async (phone: string) =>
+      (
+        await request(app)
+          .post('/auth/client/register')
+          .send({ phone, password: 'password1', firstName: 'Ali' })
+          .expect(201)
+      ).body.data;
+    const ali = await signUp('+998901110001');
+    await signUp('+998901110002');
+    const change = (phone: string) =>
+      request(app)
+        .put('/client/update')
+        .set('Authorization', `Bearer ${ali.token}`)
+        .send({ firstName: 'Ali', phone });
+    const signIn = (username: string) =>
+      request(app)
+        .post('/auth/client/login')
+        .send({ username, password: 'password1' });
+
+    const taken = await change('+998901110002').expect(400);
+    expect(taken.body.error).toBe('Phone already registered');
+
+    await change('90 111 00 03').expect(200);
+    await signIn('+998901110003').expect(200);
+    await signIn('+998901110001').expect(401);
+    // The old number is free again.
+    await signUp('+998901110001');
+  });
+
+  it('leaves an older username sign-in unchanged', async () => {
+    await request(app)
+      .put('/client/update')
+      .set('Authorization', asClient())
+      .send({ phone: '+998901110009' })
+      .expect(200);
+    expect(await stored(COLLECTIONS.CLIENTS, CLIENT)).toMatchObject({
+      username: `login_${CLIENT}`,
+      phone: '+998901110009',
+    });
+  });
+
   it('creates one account for simultaneous sign-ups', async () => {
     const send = () =>
       request(app).post('/auth/client/register').send({
@@ -343,6 +399,161 @@ describe('client sign-up with a phone number', () => {
     expect(normalizePhone('+99890123456')).toBeNull();
     expect(normalizePhone('client@test.local')).toBeNull();
     expect(normalizePhone('barber1')).toBeNull();
+  });
+});
+
+describe('barber application', () => {
+  const body = (location: unknown) => ({
+    username: `loc_${Math.random().toString(36).slice(2)}`,
+    password: 'password1',
+    firstName: 'A',
+    lastName: 'B',
+    phone: '+998901234567',
+    location,
+    birthDate: '1990-01-01',
+    workingHours: '09:00 - 18:00',
+  });
+  const point = {
+    address: 'Amir Temur 1',
+    coords: { latitude: 41.3, longitude: 69.2 },
+  };
+
+  it('accepts an address with a map point', async () => {
+    const res = await request(app)
+      .post('/auth/barber/register')
+      .send(body(point))
+      .expect(201);
+    expect(res.body.data.barber.location).toEqual(point);
+  });
+
+  it.each([
+    [''],
+    [{ address: 'x' }],
+    [{ coords: { latitude: 100, longitude: 0 } }],
+  ])('rejects the location %j', async location => {
+    await request(app)
+      .post('/auth/barber/register')
+      .send(body(location))
+      .expect(400);
+  });
+
+  it('lets a pending barber sync language and push token, nothing more', async () => {
+    seedBarber('af-wait', { approvalStatus: 'pending' });
+    const auth = asBarber('af-wait');
+    await request(app)
+      .put('/barber/locale')
+      .set('Authorization', auth)
+      .send({ locale: 'ru' })
+      .expect(200);
+    await request(app)
+      .delete('/barber/push-token')
+      .set('Authorization', auth)
+      .expect(200);
+    await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', auth)
+      .expect(403);
+  });
+
+  it('drops the old review note when the status changes', async () => {
+    seedBarber('af-wait', {
+      approvalStatus: 'pending',
+      approvalMessage: 'Your account is under review',
+    });
+    process.env.ADMIN_API_KEY = 'key-2';
+    try {
+      const res = await request(app)
+        .patch('/admin/barbers/af-wait/approval')
+        .set('X-Admin-Api-Key', 'key-2')
+        .send({ status: 'rejected' })
+        .expect(200);
+      expect(res.body.data.approvalMessage ?? null).toBeNull();
+    } finally {
+      delete process.env.ADMIN_API_KEY;
+    }
+  });
+});
+
+describe('barber auto-approval', () => {
+  beforeEach(() => {
+    process.env.BARBER_AUTO_APPROVE = 'true';
+  });
+  afterEach(() => {
+    delete process.env.BARBER_AUTO_APPROVE;
+  });
+
+  it('lets a new barber in straight away and lists them for clients', async () => {
+    const created = await request(app)
+      .post('/auth/barber/register')
+      .send({
+        username: 'auto_barber',
+        password: 'password1',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '+998901234567',
+        location: 'Tashkent',
+        birthDate: '1990-01-01',
+        workingHours: '09:00 - 18:00',
+      })
+      .expect(201);
+    const { barber, token } = created.body.data;
+    expect(barber.approval_status).toBe('approved');
+    expect(barber.approval_message).toBeNull();
+    // Kept as pending, so an admin can still review the account later.
+    expect((await stored(COLLECTIONS.BARBERS, barber.id))?.approvalStatus).toBe(
+      'pending'
+    );
+
+    const auth = `Bearer ${token}`;
+    await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', auth)
+      .expect(200);
+    const me = await request(app)
+      .get('/barber/getMe')
+      .set('Authorization', auth)
+      .expect(200);
+    expect(me.body.data.barber.approval_status).toBe('approved');
+
+    const list = await request(app)
+      .get('/client/barbers')
+      .set('Authorization', asClient())
+      .expect(200);
+    const listed = list.body.data.find(
+      (b: { id: string }) => b.id === barber.id
+    );
+    expect(listed?.approvalStatus).toBe('approved');
+  });
+
+  it('accepts bookings for a barber still waiting for review', async () => {
+    seedBarber(BARBER, { approvalStatus: 'pending' });
+    await book(AT_10).expect(201);
+  });
+
+  it.each(['rejected', 'suspended'])('keeps a %s barber out', async status => {
+    seedBarber('af-out', {
+      approvalStatus: status,
+      approvalMessage: 'Contact support',
+    });
+    await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', asBarber('af-out'))
+      .expect(403);
+    const me = await request(app)
+      .get('/barber/getMe')
+      .set('Authorization', asBarber('af-out'))
+      .expect(200);
+    expect(me.body.data.barber).toMatchObject({
+      approval_status: status,
+      approval_message: 'Contact support',
+    });
+    const list = await request(app)
+      .get('/client/barbers')
+      .set('Authorization', asClient())
+      .expect(200);
+    expect(list.body.data.map((b: { id: string }) => b.id)).not.toContain(
+      'af-out'
+    );
   });
 });
 
@@ -421,6 +632,11 @@ describe('booking statuses', () => {
 });
 
 describe('booking validation', () => {
+  it('returns service durations with the booking', async () => {
+    const res = await book(AT_10).expect(201);
+    expect(res.body.data.booking.services[0].durationMinutes).toBe(40);
+  });
+
   it('stores the time in UTC and reads a bare time as Tashkent', async () => {
     const res = await book('2099-03-02T10:00:00').expect(201);
     expect(res.body.data.booking.timestamp).toBe(AT_10);
@@ -529,6 +745,59 @@ describe('booking validation', () => {
   );
 });
 
+describe('finishing a visit', () => {
+  const history = async () =>
+    (
+      await request(app)
+        .get('/client/bookings?status=past')
+        .set('Authorization', asClient())
+        .expect(200)
+    ).body.data.items as Array<{ id: string; reviewed?: boolean }>;
+  const review = () =>
+    request(app)
+      .post('/client/bookings/done/review')
+      .set('Authorization', asClient())
+      .send({ rating: 5, comment: 'Great' });
+
+  beforeEach(() => {
+    seedBooking('done', '2026-01-05T05:00:00.000Z', 'confirmed');
+  });
+
+  it('lets the barber complete it, then the client review it once', async () => {
+    await request(app)
+      .post('/barber/bookings/done/complete')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect((await history())[0]).toMatchObject({ reviewed: false });
+
+    const results = await Promise.all([review(), review()]);
+    expect(results.map(r => r.status).sort()).toEqual([201, 409]);
+    expect((await history())[0]).toMatchObject({ reviewed: true });
+    expect(await stored(COLLECTIONS.BARBERS, BARBER)).toMatchObject({
+      ratingAverage: 5,
+      ratingCount: 1,
+    });
+
+    const earnings = await request(app)
+      .get('/barber/earnings?from=2026-01-01&to=2099-12-31')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect(earnings.body.data.summary).toMatchObject({
+      gross_total: 1000,
+      completed_bookings: 1,
+    });
+  });
+
+  it('records a missed visit without income', async () => {
+    const res = await request(app)
+      .post('/barber/bookings/done/no-show')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect(res.body.data.booking.status).toBe('no_show');
+    expect((await history())[0].reviewed).toBeUndefined();
+  });
+});
+
 describe('notification time', () => {
   it('is written in Tashkent time', () => {
     const deliveries = getBookingLifecycleDeliveries('booking_rescheduled', {
@@ -538,5 +807,84 @@ describe('notification time', () => {
       timestamp: '2026-11-28T09:00:00.000Z',
     });
     expect(JSON.stringify(deliveries)).toContain('28.11.2026, 14:00');
+  });
+});
+
+describe('removing a service', () => {
+  const line = (catalogId: string) => ({
+    catalog_service_id: catalogId,
+    name: 'Shave',
+    price: 2000,
+    duration_minutes: 30,
+    is_active: true,
+  });
+
+  beforeEach(() => {
+    seedBarber(BARBER);
+    seedClient(CLIENT);
+    seedService('removed-svc', BARBER, { catalogServiceId: 'cat-1' });
+    seedBooking('old-visit', AT_10, 'confirmed');
+    seedDoc(COLLECTIONS.BOOKING_SERVICES, 'link-old-visit', {
+      bookingId: 'old-visit',
+      serviceId: 'removed-svc',
+    });
+  });
+
+  const asBarber = () => `Bearer ${signBarberToken(BARBER)}`;
+
+  it('drops it from the barber list and keeps it on past bookings', async () => {
+    await request(app)
+      .delete('/barber/services/removed-svc')
+      .set('Authorization', asBarber())
+      .expect(200);
+
+    const list = await request(app)
+      .get('/barber/services')
+      .set('Authorization', asBarber())
+      .expect(200);
+    const ids = list.body.data.services.map((s: { id: string }) => s.id);
+    expect(ids).not.toContain('removed-svc');
+
+    const bookings = await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect(bookings.body.data[0].services[0].name).toBe('Cut');
+  });
+
+  it('does not rewrite the removed service when its id is used again', async () => {
+    await request(app)
+      .delete('/barber/services/removed-svc')
+      .set('Authorization', asBarber())
+      .expect(200);
+
+    const saved = await request(app)
+      .put('/barber/services')
+      .set('Authorization', asBarber())
+      .send({ services: [line('cat-1')] })
+      .expect(200);
+
+    expect(saved.body.data.services[0].id).not.toBe('removed-svc');
+  });
+
+  it('keeps a switched-off service in the list', async () => {
+    await request(app)
+      .put('/barber/services')
+      .set('Authorization', asBarber())
+      .send({ services: [{ ...line('cat-1'), is_active: false }] })
+      .expect(200);
+
+    const list = await request(app)
+      .get('/barber/services')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect(list.body.data.services).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          catalog_service_id: 'cat-1',
+          is_active: false,
+        }),
+      ])
+    );
   });
 });

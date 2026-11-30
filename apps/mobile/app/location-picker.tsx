@@ -3,7 +3,7 @@
 // every pan. Confirm hands the result to whichever screen opened this one
 // via useLocationPickerStore (see src/lib/locationPicker.ts).
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import {
   YandexMapView,
@@ -11,7 +11,7 @@ import {
   type CameraPositionChangeEvent,
 } from 'expo-yandex-mapkit';
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
 import { DEFAULT_CAMERA, FOCUS_ZOOM, WARM_DARK_MAP_STYLE } from '../src/lib/maps';
 import { useLocationPickerStore } from '../src/lib/locationPicker';
+import { readUserCoordinate } from '../src/lib/useUserCoordinate';
 import type { AppTheme } from '../src/lib/restyle';
 
 function formatAddress(place: Location.LocationGeocodedAddress): string {
@@ -42,9 +43,18 @@ export default function LocationPickerScreen() {
   const mapRef = useRef<YandexMapViewRef>(null);
   const setResult = useLocationPickerStore((s) => s.setResult);
 
+  // Opens on the caller's current point when it has one.
+  const params = useLocalSearchParams<{ latitude?: string; longitude?: string }>();
+  const [initialCamera] = useState(() => {
+    const latitude = Number(params.latitude);
+    const longitude = Number(params.longitude);
+    return params.latitude && params.longitude && !Number.isNaN(latitude + longitude)
+      ? { ...DEFAULT_CAMERA, latitude, longitude, zoom: FOCUS_ZOOM }
+      : DEFAULT_CAMERA;
+  });
   const [coordinate, setCoordinate] = useState({
-    latitude: DEFAULT_CAMERA.latitude,
-    longitude: DEFAULT_CAMERA.longitude,
+    latitude: initialCamera.latitude,
+    longitude: initialCamera.longitude,
   });
   const [address, setAddress] = useState('');
   const [resolving, setResolving] = useState(false);
@@ -61,6 +71,11 @@ export default function LocationPickerScreen() {
       setResolving(false);
     }
   }, []);
+
+  // The map only reports movement, so the first address is looked up here.
+  useEffect(() => {
+    void resolveAddress(initialCamera);
+  }, [initialCamera, resolveAddress]);
 
   // Yandex fires this continuously while the camera moves; only reverse-geocode
   // once the gesture settles (finished) to mirror onRegionChangeComplete.
@@ -81,12 +96,8 @@ export default function LocationPickerScreen() {
   const handleLocateMe = useCallback(async () => {
     setLocating(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const coord = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+      const coord = await readUserCoordinate(true);
+      if (!coord) return;
       void mapRef.current?.setCenter(
         { ...coord, zoom: FOCUS_ZOOM },
         { durationSeconds: 0.5 },
@@ -113,7 +124,7 @@ export default function LocationPickerScreen() {
         <YandexMapView
           ref={mapRef}
           style={StyleSheet.absoluteFillObject}
-          cameraPosition={DEFAULT_CAMERA}
+          cameraPosition={initialCamera}
           nightMode
           mapStyle={WARM_DARK_MAP_STYLE}
           rotateGesturesEnabled={false}

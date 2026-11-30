@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from './auth';
 import { barberService } from '../services/barberService';
+import { effectiveApprovalStatus } from '../utils/barberVisibility';
 
 /** Paths on barber router reachable before admin approval */
 const ALLOW_WITHOUT_APPROVAL = new Set([
@@ -11,6 +12,8 @@ const ALLOW_WITHOUT_APPROVAL = new Set([
   '/update-avatar',
   '/add-image',
   '/update-device-id',
+  '/locale',
+  '/push-token',
 ]);
 
 export async function barberApprovalGate(
@@ -31,7 +34,7 @@ export async function barberApprovalGate(
     }
 
     const barber = await barberService.getBarberById(req.user.id);
-    const status = barber?.approvalStatus ?? 'approved';
+    const status = effectiveApprovalStatus(barber ?? {});
 
     if (status !== 'approved') {
       res.status(403).json({
