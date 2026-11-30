@@ -218,8 +218,10 @@ export const HomeScreen: React.FC = () => {
                 ? `${upcomingBarber.firstName} ${upcomingBarber.lastName}`
                 : undefined
             }
-            isError={upcomingQuery.isError}
-            onPress={() => router.push('/bookings')}
+            isError={upcomingQuery.isError && !upcoming}
+            isLoading={upcomingQuery.isPending}
+            // With nothing booked the card invites the client to find a barber.
+            onPress={() => router.push((upcoming ? '/bookings' : '/(tabs)/search') as any)}
           />
         </View>
 

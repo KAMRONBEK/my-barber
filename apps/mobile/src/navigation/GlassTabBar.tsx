@@ -22,7 +22,6 @@ import type { AppTheme } from '../lib/restyle';
 const ROUTE_ICONS: Record<string, IconName> = {
   index: 'home',
   search: 'search',
-  bookings: 'calendar',
   profile: 'user',
 };
 
@@ -73,22 +72,6 @@ export const GlassTabBar: React.FC<BottomTabBarProps> = ({
           <View style={styles.tabs}>
             {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
-            // Expo Router's `href: null` (used to hide e.g. the "bookings"
-            // tab while keeping the route reachable) doesn't survive as
-            // `options.href` — Expo Router strips that key out and instead
-            // sets `tabBarItemStyle: { display: 'none' }` on the descriptor
-            // it hands to the tab bar. This custom tab bar renders its own
-            // items and ignores tabBarItemStyle otherwise, so check for that
-            // marker explicitly to skip the route.
-            const itemStyle = options.tabBarItemStyle;
-            const isHidden =
-              !!itemStyle &&
-              (Array.isArray(itemStyle) ? itemStyle : [itemStyle]).some(
-                (s) => s && typeof s === 'object' && 'display' in s && s.display === 'none',
-              );
-            if (isHidden) {
-              return null;
-            }
             const label =
               typeof options.tabBarLabel === 'string'
                 ? options.tabBarLabel

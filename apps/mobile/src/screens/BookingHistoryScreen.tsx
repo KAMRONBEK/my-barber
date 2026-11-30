@@ -4,15 +4,15 @@
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,14 +24,18 @@ import {
 import { Text } from '../atoms/Text';
 import { Button } from '../atoms/Button';
 import { ScreenHeader } from '../molecules/ScreenHeader';
+import { BookingListSkeleton } from '../molecules/BookingListSkeleton';
 import { ScreenLayout } from '../templates/ScreenLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  TAB_BAR_PILL_HEIGHT,
-  TAB_BAR_BOTTOM_OFFSET,
-} from '../navigation/GlassTabBar';
 import { cancelBooking, getBarbers } from '../lib/api';
-import { UPCOMING_QUERY_KEY, fetchClientBookings, type ClientBooking } from '../lib/bookings';
+import {
+  PAST_QUERY_KEY,
+  UPCOMING_QUERY_KEY,
+  fetchClientBookings,
+  listState,
+  showCancelledBooking,
+  type ClientBooking,
+} from '../lib/bookings';
 import { bookingErrorKey } from '../lib/bookingErrors';
 import { queryKeys, STALE } from '../lib/query';
 import {
@@ -126,7 +130,6 @@ export const BookingHistoryScreen: React.FC = () => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const tabBarPadding = TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
   const [segment, setSegment] = useState<Segment>('upcoming');
 
   const [activeItem, setActiveItem] = useState<BookingHistoryItem | null>(null);
@@ -147,9 +150,9 @@ export const BookingHistoryScreen: React.FC = () => {
 
   const cancelMutation = useMutation({
     mutationFn: (bookingId: string) => cancelBooking(bookingId),
-    onSuccess: () => {
+    onSuccess: (_booking, bookingId) => {
       sheetRef.current?.dismiss();
-      void qc.invalidateQueries({ queryKey: ['bookings'] });
+      void showCancelledBooking(qc, bookingId);
     },
     onError: (error) => {
       Alert.alert(t('common.error'), t(bookingErrorKey(error)));
@@ -159,8 +162,21 @@ export const BookingHistoryScreen: React.FC = () => {
 
   function openDetails(item: BookingHistoryItem) {
     setActiveItem(item);
-    sheetRef.current?.present();
+    // Presented after the content has rendered, so the sheet can measure it.
+    requestAnimationFrame(() => sheetRef.current?.present());
   }
+
+  // Data that went stale while another screen was open is refreshed on return.
+  // Leaving closes the sheet, so it cannot appear over a different screen.
+  useFocusEffect(
+    useCallback(() => {
+      void qc.refetchQueries(
+        { queryKey: ['bookings'], type: 'active', stale: true },
+        { cancelRefetch: false },
+      );
+      return () => sheetRef.current?.dismiss();
+    }, [qc]),
+  );
 
   function handleCancel() {
     if (!activeItem) return;
@@ -189,16 +205,20 @@ export const BookingHistoryScreen: React.FC = () => {
     staleTime: 30_000,
   });
   const pastQuery = useQuery({
-    queryKey: ['bookings', 'past'],
+    queryKey: PAST_QUERY_KEY,
     queryFn: () => fetchClientBookings('past'),
     staleTime: 30_000,
   });
-  const isLoading = upcomingQuery.isLoading || pastQuery.isLoading;
-  const isError = upcomingQuery.isError || pastQuery.isError;
-  const refetch = () => {
-    upcomingQuery.refetch();
-    pastQuery.refetch();
-  };
+  const refetch = () => Promise.all([upcomingQuery.refetch(), pastQuery.refetch()]);
+  const [refreshing, setRefreshing] = useState(false);
+  async function onRefresh() {
+    setRefreshing(true);
+    try {
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   // Shares BarberShopScreen/HomeScreen's query key/cache — used only to
   // resolve barber_id -> display name (there's no get-barber-by-id endpoint).
@@ -232,6 +252,13 @@ export const BookingHistoryScreen: React.FC = () => {
     );
   }, [segment, upcomingQuery.data, pastQuery.data]);
   const grouped = groupByWeek(items, t);
+  // The past tab also draws on the upcoming list (expired requests).
+  const queries = segment === 'upcoming' ? [upcomingQuery] : [upcomingQuery, pastQuery];
+  const state = listState({
+    count: items.length,
+    isPending: queries.some((q) => q.isPending),
+    isError: queries.some((q) => q.isError),
+  });
 
   return (
     <ScreenLayout>
@@ -278,15 +305,20 @@ export const BookingHistoryScreen: React.FC = () => {
         style={styles.flex}
         contentContainerStyle={[
           styles.scroll,
-          { backgroundColor: theme.colors.bg, paddingBottom: tabBarPadding },
+          { backgroundColor: theme.colors.bg, paddingBottom: insets.bottom + 16 },
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.muted}
+          />
+        }
       >
-        {isLoading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.colors.accent} />
-          </View>
-        ) : isError ? (
+        {state === 'loading' ? (
+          <BookingListSkeleton />
+        ) : state === 'error' ? (
           <View style={styles.center}>
             <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>
               {t('common.error')}
@@ -295,7 +327,7 @@ export const BookingHistoryScreen: React.FC = () => {
               <Button label={t('common.retry')} onPress={() => refetch()} />
             </View>
           </View>
-        ) : items.length === 0 ? (
+        ) : state === 'empty' ? (
           <View style={styles.empty}>
             <Text
               style={{
@@ -318,7 +350,7 @@ export const BookingHistoryScreen: React.FC = () => {
                 <View style={{ alignSelf: 'center' }}>
                   <Button
                     label={t('home.browse')}
-                    onPress={() => router.replace('/(tabs)')}
+                    onPress={() => router.dismissTo('/(tabs)/search' as any)}
                   />
                 </View>
               </>
@@ -706,7 +738,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: 20,
-    paddingBottom: 120,
     flexGrow: 1,
   },
   center: {

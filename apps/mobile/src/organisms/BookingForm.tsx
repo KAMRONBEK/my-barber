@@ -39,6 +39,7 @@ import {
   createBooking,
   getBookingsForBarberDay,
 } from '../lib/api';
+import { showCreatedBooking } from '../lib/bookings';
 import { queryKeys, STALE } from '../lib/query';
 import { bookingErrorKey } from '../lib/bookingErrors';
 import type { AppTheme } from '../lib/restyle';
@@ -124,9 +125,16 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       });
     },
     onSuccess: (booking) => {
-      qc.invalidateQueries({
-        queryKey: queryKeys.bookings(barber.id, dateKey),
-      });
+      // The new booking is in the client's lists before they open them.
+      if (booking) {
+        void showCreatedBooking(qc, {
+          id: booking.id,
+          timestamp: booking.timestamp,
+          status: booking.status,
+          barber_id: barber.id,
+          services: booking.services?.length ? booking.services : selectedServices,
+        });
+      }
       // Prime the confirmation screen's cache lookup with barber display info
       // so ConfirmationScreen doesn't need to hardcode shop name/address.
       qc.setQueryData(['lastBooking'], {
