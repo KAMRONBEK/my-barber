@@ -1,7 +1,7 @@
 // Search / All Barbers screen. Large display title, horizontally scrollable
 // filter chips, result count, and BarberCard with open/closed badge + heart.
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -54,7 +54,25 @@ export default function SearchScreen() {
     user: coordinate,
   });
 
+  // A new filter or search shows its results from the top.
+  const listRef = useRef<ScrollView>(null);
+  const showFromTop = () => listRef.current?.scrollTo({ y: 0, animated: false });
+  // The distance order only applies once the position arrives.
+  const sortedByDistance = activeFilter === 'distance' && coordinate !== null;
+  useEffect(() => {
+    if (sortedByDistance) showFromTop();
+  }, [sortedByDistance]);
+
+  // The chosen filter is brought into view if it sits past the edge.
+  const chipsRef = useRef<ScrollView>(null);
+  const chipOffsets = useRef<Partial<Record<BarberFilter, number>>>({});
+
   function selectFilter(key: BarberFilter) {
+    showFromTop();
+    chipsRef.current?.scrollTo({
+      x: Math.max(0, (chipOffsets.current[key] ?? 0) - 20),
+      animated: true,
+    });
     setActiveFilter(key);
     // Sorting by distance needs the user's position.
     if (key === 'distance' && !coordinate) void request();
@@ -116,7 +134,10 @@ export default function SearchScreen() {
         <Icon name="search" size={16} color={theme.colors.muted2} />
         <TextInput
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            showFromTop();
+            setQuery(text);
+          }}
           placeholder={t('tabs.search')}
           placeholderTextColor={theme.colors.muted2}
           style={[
@@ -132,6 +153,7 @@ export default function SearchScreen() {
 
       {/* Filter chips */}
       <ScrollView
+        ref={chipsRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
@@ -143,6 +165,9 @@ export default function SearchScreen() {
             <Pressable
               key={key}
               onPress={() => selectFilter(key)}
+              onLayout={(event) => {
+                chipOffsets.current[key] = event.nativeEvent.layout.x;
+              }}
               style={[
                 styles.chip,
                 {
@@ -192,6 +217,7 @@ export default function SearchScreen() {
       ) : null}
 
       <ScrollView
+        ref={listRef}
         contentContainerStyle={[
           styles.scroll,
           { backgroundColor: theme.colors.bg },

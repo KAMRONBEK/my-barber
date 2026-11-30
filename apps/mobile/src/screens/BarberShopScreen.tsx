@@ -68,6 +68,12 @@ import {
   openBarberDirections,
 } from '../lib/maps';
 import { useUserCoordinate } from '../lib/useUserCoordinate';
+import {
+  COVER_HEIGHT,
+  headerSolidRange,
+  shopHeaderHeight,
+  tabContentMinHeight,
+} from '../lib/shopLayout';
 
 type TabKey = 'bio' | 'services' | 'portfolio' | 'reviews';
 
@@ -86,7 +92,7 @@ export const BarberShopScreen: React.FC = () => {
   // still behind it. Past HEADER_SOLID_RANGE of scroll, the photo has
   // scrolled out from under the fixed header into the light content below,
   // so the pills crossfade to an opaque light background + dark icons.
-  const HEADER_SOLID_RANGE: [number, number] = [150, 300];
+  const HEADER_SOLID_RANGE = headerSolidRange(insets.top);
   const scrollY = useSharedValue(0);
   const [headerSolid, setHeaderSolid] = useState(false);
   const onScroll = useAnimatedScrollHandler({
@@ -137,7 +143,7 @@ export const BarberShopScreen: React.FC = () => {
   // this RN/Yoga version, so the tile size is computed from the window width
   // instead (matches styles.section's paddingHorizontal:20 and
   // styles.portfolioGrid's gap:8).
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const portfolioTileWidth = (windowWidth - 20 * 2 - 8) / 2;
   const portfolioTileHeight = portfolioTileWidth / 0.85;
 
@@ -369,6 +375,7 @@ export const BarberShopScreen: React.FC = () => {
         </View>
 
         {/* Tab content */}
+        <View style={{ minHeight: tabContentMinHeight(windowHeight, insets.top) }}>
         {activeTab === 'bio' ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
@@ -606,6 +613,8 @@ export const BarberShopScreen: React.FC = () => {
           </View>
         ) : null}
 
+        </View>
+
         <View style={{ height: 40 }} />
       </Animated.ScrollView>
 
@@ -622,7 +631,7 @@ export const BarberShopScreen: React.FC = () => {
         style={[
           styles.headerBar,
           {
-            height: insets.top + 64,
+            height: shopHeaderHeight(insets.top),
             backgroundColor: theme.colors.bg,
             borderBottomColor: theme.colors.border,
           },
@@ -793,7 +802,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cover: {
-    height: 380,
+    height: COVER_HEIGHT,
     position: 'relative',
   },
   coverInitialsWrap: {
