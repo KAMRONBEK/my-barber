@@ -405,8 +405,8 @@
   "signup": {
     "clientTitle": "Mijoz ro'yxatdan o'tishi.",
     "clientBody": "Ism va telefon raqami, so'ng parol.",
-    "barberTitle": "Sartarosh arizasi.",
-    "barberBody": "Administrator tekshirgandan so'ng kirish ochiladi.",
+    "barberTitle": "Sartarosh ro'yxatdan o'tishi.",
+    "barberBody": "O'zingiz va salon haqida ma'lumot, so'ng parol.",
     "firstName": "Ism",
     "lastName": "Familiya",
     "lastNameOptional": "Familiya (ixtiyoriy)",
@@ -438,6 +438,10 @@
     "passwordHint": "Kamida 8 ta belgi"
   },
   "approval": {
+    "welcome": {
+      "title": "Kabinetingiz tayyorlanmoqda",
+      "body": "Bu bir necha soniya davom etadi."
+    },
     "pending": {
       "title": "Ariza tekshirilmoqda",
       "body": "Administrator ma'lumotlaringizni tekshirmoqda. Tasdiqlangach, kirish darhol ochiladi."

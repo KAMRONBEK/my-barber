@@ -1,9 +1,9 @@
-// What a barber sees until an admin approves the account, or after it was
-// rejected or suspended. The root layout leaves this screen automatically as
-// soon as the stored status becomes "approved".
+// What a barber sees for a few seconds after signing up, while the account is
+// waiting for review, or after it was rejected or suspended. The root layout
+// leaves this screen once the account is approved and the short wait is over.
 
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
@@ -11,7 +11,11 @@ import { Text } from '../src/atoms/Text';
 import { Button } from '../src/atoms/Button';
 import { Icon } from '../src/atoms/Icon';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
-import { refreshBarberProfile } from '../src/lib/approval';
+import {
+  isBarberApproved,
+  refreshBarberProfile,
+  useWelcomeTimer,
+} from '../src/lib/approval';
 import { useAuthStore } from '../src/lib/auth';
 import { authErrorKey } from '../src/lib/authErrors';
 import { clearPushToken } from '../src/lib/pushToken';
@@ -28,10 +32,13 @@ export default function AwaitingApprovalScreen() {
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // An approved barber is only passing through. Signing out clears the profile.
+  const approved = barber !== null && isBarberApproved(barber);
   const status =
     barber?.approval_status === 'rejected' || barber?.approval_status === 'suspended'
       ? barber.approval_status
       : 'pending';
+  useWelcomeTimer();
 
   useEffect(() => {
     if (status !== 'pending') return undefined;
@@ -58,6 +65,22 @@ export default function AwaitingApprovalScreen() {
     // Needs the still-valid token, so it runs before the session is cleared.
     await clearPushToken('barber');
     await signOut();
+  }
+
+  if (approved) {
+    return (
+      <ScreenLayout>
+        <View style={styles.content}>
+          <ActivityIndicator size="large" color={theme.colors.accent} style={styles.spinner} />
+          <Text style={[styles.title, { color: theme.colors.fg }]} testID="approval-welcome">
+            {t('approval.welcome.title')}
+          </Text>
+          <Text style={[styles.body, { color: theme.colors.muted }]}>
+            {t('approval.welcome.body')}
+          </Text>
+        </View>
+      </ScreenLayout>
+    );
   }
 
   return (
@@ -121,6 +144,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 32,
   },
+  spinner: { marginBottom: 24 },
   badge: {
     width: 72,
     height: 72,
