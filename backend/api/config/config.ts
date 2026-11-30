@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { parseBarberAutoApprove } from '../utils/autoApprove';
 
 // Load environment-specific variables
 const env = process.env.NODE_ENV || 'development';
@@ -50,6 +51,8 @@ export interface Config {
   expoAccessToken?: string;
   corsOrigin: string;
   rateLimitMax: number;
+  /** While true, a barber still waiting for review counts as approved. */
+  barberAutoApprove: boolean;
   /** When set, rate limiting uses Redis so limits apply across all serverless instances (e.g. Vercel). */
   redisUrl?: string;
   awsRegion: string;
@@ -147,6 +150,7 @@ function validateConfig(): Config {
       process.env.RATE_LIMIT_MAX || defaultRateLimit.toString(),
       10
     ),
+    barberAutoApprove: parseBarberAutoApprove(process.env.BARBER_AUTO_APPROVE),
     redisUrl: process.env.REDIS_URL?.trim() || undefined,
     awsRegion: process.env.AWS_REGION!,
     awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID!,

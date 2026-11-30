@@ -25,6 +25,10 @@ export const config = {
       .map(s => s.trim())
       .filter(Boolean);
   },
+  /** Off unless a test turns it on, so the moderation rules stay covered. */
+  get barberAutoApprove() {
+    return process.env.BARBER_AUTO_APPROVE === 'true';
+  },
   get adminApiKey() {
     return process.env.ADMIN_API_KEY?.trim() || undefined;
   },

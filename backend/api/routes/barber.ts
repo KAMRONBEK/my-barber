@@ -6,6 +6,7 @@ import { authenticateToken } from '../middleware/auth';
 import { barberService } from '../services/barberService';
 import { authService } from '../services/authService';
 import { logger } from '../utils/logger';
+import { toBarberApproval } from '../utils/barberVisibility';
 import { sendBookingError } from '../utils/bookingErrors';
 import { isValidBarberLocation } from '../utils/barberLocation';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
@@ -262,8 +263,7 @@ router.get('/getMe', authenticateToken, async (req: Request, res: Response) => {
       data: {
         barber: {
           ...rest,
-          approval_status: approvalStatus ?? 'approved',
-          approval_message: approvalMessage ?? null,
+          ...toBarberApproval({ approvalStatus, approvalMessage }),
         },
         services,
       },

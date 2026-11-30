@@ -51,8 +51,16 @@ interface AuthState {
   client: ClientProfile | null;
   barber: BarberProfile | null;
   role: UserRole | null;
+  /** Set right after a barber signs up; keeps the short waiting screen up. */
+  welcoming: boolean;
   hydrate: () => Promise<void>;
-  signIn: (token: string, user: ClientProfile | BarberProfile, role: UserRole) => Promise<void>;
+  signIn: (
+    token: string,
+    user: ClientProfile | BarberProfile,
+    role: UserRole,
+    options?: { welcome?: boolean },
+  ) => Promise<void>;
+  finishWelcome: () => void;
   setClient: (client: ClientProfile) => Promise<void>;
   setBarber: (barber: BarberProfile) => Promise<void>;
   signOut: () => Promise<void>;
@@ -65,6 +73,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   client: null,
   barber: null,
   role: null,
+  welcoming: false,
 
   hydrate: async () => {
     const [token, roleRaw, clientRaw, barberRaw] = await Promise.all([
@@ -97,19 +106,36 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  signIn: async (token, user, role) => {
+  signIn: async (token, user, role, options) => {
+    const welcoming = options?.welcome ?? false;
     await setItem(STORAGE_KEYS.jwt, token);
     await setItem(STORAGE_KEYS.role, role);
     if (role === 'barber') {
       await setItem(STORAGE_KEYS.barber, JSON.stringify(user));
       await removeItem(STORAGE_KEYS.client);
-      set({ status: 'authenticated', token, barber: user as BarberProfile, client: null, role });
+      set({
+        status: 'authenticated',
+        token,
+        barber: user as BarberProfile,
+        client: null,
+        role,
+        welcoming,
+      });
     } else {
       await setItem(STORAGE_KEYS.client, JSON.stringify(user));
       await removeItem(STORAGE_KEYS.barber);
-      set({ status: 'authenticated', token, client: user as ClientProfile, barber: null, role });
+      set({
+        status: 'authenticated',
+        token,
+        client: user as ClientProfile,
+        barber: null,
+        role,
+        welcoming,
+      });
     }
   },
+
+  finishWelcome: () => set({ welcoming: false }),
 
   setClient: async (client) => {
     await setItem(STORAGE_KEYS.client, JSON.stringify(client));
@@ -126,7 +152,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     await removeItem(STORAGE_KEYS.client);
     await removeItem(STORAGE_KEYS.barber);
     // STORAGE_KEYS.role stays: it is also the login screen's chosen role.
-    set({ status: 'unauthenticated', token: null, client: null, barber: null, role: null });
+    set({
+      status: 'unauthenticated',
+      token: null,
+      client: null,
+      barber: null,
+      role: null,
+      welcoming: false,
+    });
     // The QueryClient is a module-level singleton shared across roles — without
     // this, signing in as a different account (or switching barber/client on
     // the same device) can keep serving cached data fetched under the
@@ -140,7 +173,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     await removeItem(STORAGE_KEYS.client);
     await removeItem(STORAGE_KEYS.barber);
     // STORAGE_KEYS.role stays: it is also the login screen's chosen role.
-    set({ status: 'unauthenticated', token: null, client: null, barber: null, role: null });
+    set({
+      status: 'unauthenticated',
+      token: null,
+      client: null,
+      barber: null,
+      role: null,
+      welcoming: false,
+    });
     queryClient.clear();
   },
 }));
