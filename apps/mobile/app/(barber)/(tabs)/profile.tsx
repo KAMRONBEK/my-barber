@@ -3,6 +3,7 @@
 
 import React, { useRef } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +23,7 @@ import { ScreenLayout } from '../../../src/templates/ScreenLayout';
 import { HelpSheet, type HelpSheetRef } from '../../../src/molecules/HelpSheet';
 import { useAuthStore } from '../../../src/lib/auth';
 import { clearPushToken } from '../../../src/lib/pushToken';
+import { cancelAllCompletionReminders } from '../../../src/lib/completionReminders';
 import { useAppearanceStore, type AppearanceMode } from '../../../src/lib/appearance';
 import { useLocaleStore } from '../../../src/lib/locale';
 import type { SupportedLocale } from '../../../src/lib/i18n';
@@ -32,6 +34,7 @@ import {
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../../src/navigation/BarberTabBar';
 import { formatPhone } from '../../../src/lib/phone';
+import { formatAmountGrouped } from '../../../src/lib/format';
 import { isSameMonth } from '../../../src/lib/timeline';
 import type { AppTheme } from '../../../src/lib/restyle';
 
@@ -79,10 +82,18 @@ export default function BarberProfileScreen() {
     Math.max(insets.bottom, BARBER_TAB_BAR_BOTTOM_OFFSET) +
     8;
 
-  async function onSignOut() {
+  function onSignOut() {
+    Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmBarberBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.signOut'), style: 'destructive', onPress: () => void signOutNow() },
+    ]);
+  }
+
+  async function signOutNow() {
     // Best-effort — needs the still-valid JWT, so this must run before
     // signOut() clears it. A failure here shouldn't block sign-out.
     await clearPushToken('barber');
+    await cancelAllCompletionReminders();
     await signOut();
   }
 
@@ -252,7 +263,7 @@ export default function BarberProfileScreen() {
                 fontVariant: ['tabular-nums'],
               }}
             >
-              {(earningsTotal / 1000).toFixed(0)}k
+              {formatAmountGrouped(earningsTotal)}
             </Text>
             <Text style={{ fontSize: 12, color: theme.colors.muted, marginTop: 2 }}>
               {t('tabs.earnings')}
@@ -264,19 +275,24 @@ export default function BarberProfileScreen() {
         <SectionHeading title={t('profile.section.account')} />
         <Menu>
           <MenuRow
-            icon="clock"
-            label={t('pending.title')}
-            onPress={() => router.push('/pending')}
-          />
-          <MenuRow
             icon="user"
             label={t('profileEdit.title')}
             onPress={() => router.push('/settings')}
           />
           <MenuRow
+            icon="user"
+            label={t('portfolioEdit.sections.profile')}
+            onPress={() => router.push({ pathname: '/portfolio-edit', params: { section: 'profile' } })}
+          />
+          <MenuRow
+            icon="list"
+            label={t('portfolioEdit.sections.services')}
+            onPress={() => router.push({ pathname: '/portfolio-edit', params: { section: 'services' } })}
+          />
+          <MenuRow
             icon="camera"
-            label={t('barber.portfolio')}
-            onPress={() => router.push('/portfolio-edit')}
+            label={t('portfolioEdit.sections.photos')}
+            onPress={() => router.push({ pathname: '/portfolio-edit', params: { section: 'photos' } })}
           />
         </Menu>
 

@@ -171,9 +171,22 @@ export default function RootLayout() {
       }
     };
 
+    // The barber's "mark the visit" reminder opens the calendar.
+    const onCompletionReminderTap = (data: unknown) => {
+      if ((data as { kind?: string } | null)?.kind !== 'booking_complete_reminder') return;
+      void queryClient.invalidateQueries({ queryKey: ['barber-bookings'] });
+      const target = '/(barber)/(tabs)/calendar';
+      if (useAuthStore.getState().status === 'authenticated') {
+        router.push(target as any);
+      } else {
+        pendingDeepLinkRef.current = target;
+      }
+    };
+
     const onNotificationTap = (data: unknown) => {
       onArrivalCheckinData(data);
       onLifecyclePushTap(data);
+      onCompletionReminderTap(data);
     };
 
     // Cold start: app was killed and the user tapped a push to launch it.

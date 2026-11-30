@@ -433,6 +433,8 @@ export interface BarberBookingDetail {
   bookingId: string;
   clientFirstName: string;
   clientLastName: string;
+  /** Empty when the API does not send it. */
+  clientPhone?: string;
   timestamp: string;
   services: { name: string; price: number; durationMinutes?: number }[];
   status?: string;

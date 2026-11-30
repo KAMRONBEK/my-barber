@@ -16,6 +16,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Icon, type IconName } from '../atoms/Icon';
+import { Text } from '../atoms/Text';
+import { useIncomingRequestCount } from '../hooks/useIncomingRequestCount';
 import { hapticSelection } from '../lib/haptics';
 import type { AppTheme } from '../lib/restyle';
 
@@ -36,6 +38,7 @@ export const BarberTabBar: React.FC<BottomTabBarProps> = ({
 }) => {
   const theme = useTheme<AppTheme>();
   const insets = useSafeAreaInsets();
+  const incoming = useIncomingRequestCount();
 
   return (
     <View
@@ -103,6 +106,7 @@ export const BarberTabBar: React.FC<BottomTabBarProps> = ({
                     iconName={iconName}
                     label={label}
                     theme={theme}
+                    badge={route.name === 'requests' ? incoming : 0}
                   />
                 );
               })}
@@ -121,7 +125,8 @@ const TabButton: React.FC<{
   iconName: IconName;
   label: string;
   theme: AppTheme;
-}> = ({ onPress, isFocused, iconName, label, theme }) => {
+  badge?: number;
+}> = ({ onPress, isFocused, iconName, label, theme, badge = 0 }) => {
   const progress = useSharedValue(isFocused ? 1 : 0);
 
   useEffect(() => {
@@ -151,6 +156,14 @@ const TabButton: React.FC<{
           size={isFocused ? 18 : 20}
           color={isFocused ? theme.colors.onAccent : theme.colors.muted2}
         />
+        {badge > 0 ? (
+          <View
+            style={[styles.badge, { backgroundColor: theme.colors.danger }]}
+            testID="tab-badge-requests"
+          >
+            <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
+          </View>
+        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -196,6 +209,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: '100%',
   },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -10,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   activePill: {
     flexDirection: 'row',
     alignItems: 'center',

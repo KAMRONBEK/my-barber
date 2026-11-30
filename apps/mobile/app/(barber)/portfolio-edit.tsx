@@ -12,7 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -66,9 +66,6 @@ export default function BarberPortfolioEditScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const photoCellSize = (windowWidth - 20 * 2 - 8 * 2) / 3;
 
-  const [displayName, setDisplayName] = useState(
-    barber ? `${barber.firstName} ${barber.lastName}` : ''
-  );
   const [title, setTitle] = useState('');
   const [experienceYears, setExperienceYears] = useState('');
   const [bio, setBio] = useState('');
@@ -116,7 +113,6 @@ export default function BarberPortfolioEditScreen() {
     const saved = barberMeQuery.data?.barber;
     if (!saved || profileLoadedRef.current) return;
     profileLoadedRef.current = true;
-    setDisplayName(`${saved.firstName} ${saved.lastName}`.trim());
     if (typeof saved.experienceYears === 'number') {
       setExperienceYears(String(saved.experienceYears));
     }
@@ -201,10 +197,7 @@ export default function BarberPortfolioEditScreen() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const [firstName = '', ...rest] = displayName.trim().split(/\s+/);
       await updateBarberProfile({
-        firstName,
-        lastName: rest.join(' '),
         experienceYears: experienceYears.trim() === '' ? undefined : Number(experienceYears),
         title: title.trim(),
         bio: bio.trim(),
@@ -231,6 +224,7 @@ export default function BarberPortfolioEditScreen() {
       onProfileChanged();
       // The profile tab reads the name from the session; offline can wait.
       await refreshBarberProfile().catch(() => {});
+      leaveAllowedRef.current = true;
       router.back();
     },
     onError: (error) => {
@@ -239,9 +233,7 @@ export default function BarberPortfolioEditScreen() {
   });
 
   function onSave() {
-    if (!displayName.trim()) {
-      Alert.alert(t('common.error'), t('portfolioEdit.nameRequired'));
-    } else if (hasIncompleteService(services)) {
+    if (hasIncompleteService(services)) {
       Alert.alert(t('common.error'), t('portfolioEdit.serviceIncomplete'));
     } else {
       saveMutation.mutate();
@@ -280,16 +272,57 @@ export default function BarberPortfolioEditScreen() {
     ]);
   }
 
+  function confirmRemoveService(index: number) {
+    Alert.alert(t('portfolioEdit.removeServiceTitle'), t('portfolioEdit.removeServiceBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('portfolioEdit.removeService'), style: 'destructive', onPress: () => removeService(index) },
+    ]);
+  }
+
   function removeService(index: number) {
     setServices((prev) => prev.filter((_, i) => i !== index));
   }
 
   const isSaving = saveMutation.isPending;
 
+  // The profile menu opens this screen on one part of it.
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const show = (name: 'profile' | 'services' | 'photos') => !section || section === name;
+  const screenTitle =
+    section === 'profile' || section === 'services' || section === 'photos'
+      ? t(`portfolioEdit.sections.${section}`)
+      : t('barber.portfolio');
+
+  // Leaving with edits that were not saved asks first.
+  const navigation = useNavigation();
+  const savedMe = barberMeQuery.data?.barber;
+  const dirty =
+    profileLoaded &&
+    ((savedMe?.title ?? '') !== title ||
+      (savedMe?.bio ?? '') !== bio ||
+      String(savedMe?.experienceYears ?? '') !== experienceYears ||
+      (servicesQuery.data !== undefined &&
+        JSON.stringify(servicesQuery.data) !== JSON.stringify(services)));
+  const leaveAllowedRef = useRef(false);
+  useEffect(() => {
+    return navigation.addListener('beforeRemove', (e) => {
+      if (!dirty || leaveAllowedRef.current) return;
+      e.preventDefault();
+      Alert.alert(t('portfolioEdit.discardTitle'), t('portfolioEdit.discardBody'), [
+        { text: t('portfolioEdit.keepEditing'), style: 'cancel' },
+        {
+          text: t('portfolioEdit.discard'),
+          style: 'destructive',
+          onPress: () => navigation.dispatch(e.data.action),
+        },
+      ]);
+    });
+  }, [navigation, dirty, t]);
+
   return (
     <ScreenLayout>
       <ScreenHeader
-        title={t('barber.portfolio')}
+        title={screenTitle}
         right={
           <Pressable
             onPress={onSave}
@@ -316,6 +349,8 @@ export default function BarberPortfolioEditScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {show('profile') && (
+          <>
         {/* Cover — shows the same photo as the avatar below it (the app has
             no separate banner image; this is the barber's one public photo,
             also used as the hero image on their client-facing shop page). */}
@@ -394,6 +429,11 @@ export default function BarberPortfolioEditScreen() {
           </View>
         </View>
 
+          </>
+        )}
+
+        {show('profile') && (
+          <>
         {/* Public profile */}
         <View style={styles.section}>
           <Text
@@ -419,12 +459,6 @@ export default function BarberPortfolioEditScreen() {
             ]}
           >
             <Input
-              label={t('portfolioEdit.displayName')}
-              value={displayName}
-              onChangeText={setDisplayName}
-              placeholder={t('portfolioEdit.displayNamePlaceholder')}
-            />
-            <Input
               label={t('portfolioEdit.title')}
               value={title}
               onChangeText={setTitle}
@@ -449,6 +483,11 @@ export default function BarberPortfolioEditScreen() {
           </View>
         </View>
 
+          </>
+        )}
+
+        {show('services') && (
+          <>
         {/* Services */}
         <View style={styles.section}>
           <Text
@@ -486,15 +525,6 @@ export default function BarberPortfolioEditScreen() {
                       marginBottom: 10,
                     }}
                   >
-                    <View
-                      style={[
-                        styles.dragHandle,
-                        { backgroundColor: theme.colors.surface2 },
-                      ]}
-                    >
-                      <View style={styles.dragDot} />
-                      <View style={styles.dragDot} />
-                    </View>
                     <Text
                       style={{
                         flex: 1,
@@ -503,7 +533,7 @@ export default function BarberPortfolioEditScreen() {
                         color: theme.colors.fg,
                       }}
                     >
-                      {t('portfolioEdit.service')} #{idx + 1}
+                      {svc.name.trim() || t('portfolioEdit.newService')}
                     </Text>
                     <Switch
                       value={svc.isActive ?? true}
@@ -554,7 +584,7 @@ export default function BarberPortfolioEditScreen() {
                   </View>
 
                   <Pressable
-                    onPress={() => removeService(idx)}
+                    onPress={() => confirmRemoveService(idx)}
                     style={{ alignSelf: 'flex-start', marginTop: 4 }}
                     accessibilityRole="button"
                   >
@@ -581,6 +611,11 @@ export default function BarberPortfolioEditScreen() {
           )}
         </View>
 
+          </>
+        )}
+
+        {show('photos') && (
+          <>
         {/* Photo grid */}
         <View style={styles.section}>
           <Text
@@ -667,6 +702,8 @@ export default function BarberPortfolioEditScreen() {
             </Pressable>
           </View>
         </View>
+          </>
+        )}
       </ScrollView>
     </ScreenLayout>
   );

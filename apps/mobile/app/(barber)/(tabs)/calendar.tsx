@@ -29,6 +29,8 @@ import {
   getUnreadNotificationCount,
 } from '../../../src/lib/api';
 import { BarberBookingActions } from '../../../src/molecules/BarberBookingActions';
+import { CallClientButton } from '../../../src/molecules/CallClientButton';
+import { needsOutcome } from '../../../src/lib/completionReminders';
 import { isAgreed, occupiesTime } from '../../../src/lib/bookingActions';
 import {
   bookingStatusLabel,
@@ -57,6 +59,9 @@ import { timelineHours } from '../../../src/lib/timeline';
 // local midnight (see getWeekStartNormalized), so using toISOString() here
 // meant re-selecting a day (including "today" after navigating away) could
 // silently query bookings for the wrong date.
+// One hour on the day grid (a row can grow if its content needs more).
+const HOUR_ROW_HEIGHT = 80;
+
 function isoDate(d: Date) {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -190,6 +195,8 @@ export default function BarberCalendarScreen() {
   const [activeBooking, setActiveBooking] = useState<any | null>(null);
   const sheetRef = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const scrollRef = useRef<ScrollView>(null);
+  // Where the hour grid starts inside the scrolled content.
+  const timelineY = useRef(0);
 
   const renderSheetBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -247,6 +254,28 @@ export default function BarberCalendarScreen() {
   }, [bookingsQuery]);
 
   // Week slider data is computed below in the component body.
+
+  // A day opens at its first visit, not at the opening hour.
+  const bookingsLoaded = bookingsQuery.isSuccess;
+  useEffect(() => {
+    if (!bookingsLoaded) return;
+    const day = (bookingsQuery.data ?? []).filter(
+      (b) => occupiesTime(b.status) && isSameDay(new Date(b.timestamp), selectedDate),
+    );
+    if (day.length === 0) return;
+    const firstHour = Math.min(...day.map((b) => new Date(b.timestamp).getHours()));
+    const row = timelineHours(day.map((b) => new Date(b.timestamp).getHours())).indexOf(firstHour);
+    if (row < 0) return;
+    const id = setTimeout(() => {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, timelineY.current + row * HOUR_ROW_HEIGHT - 16),
+        animated: false,
+      });
+    }, 50);
+    return () => clearTimeout(id);
+    // Only when another day (or its data) arrives, not on every refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateStr, bookingsLoaded]);
 
   const todayBookings = useMemo(
     () =>
@@ -331,7 +360,10 @@ export default function BarberCalendarScreen() {
     setTimeout(() => {
       const row = hours.indexOf(today.getHours());
       if (row >= 0) {
-        scrollRef.current?.scrollTo({ y: Math.max(0, row * 64 - 100), animated: true });
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, timelineY.current + row * HOUR_ROW_HEIGHT - 100),
+          animated: true,
+        });
       }
     }, 300);
   };
@@ -603,8 +635,7 @@ export default function BarberCalendarScreen() {
                 {t('calendar.hoursBooked')}
               </Text>
               <Text style={[styles.statValue, { color: theme.colors.fg }]}>
-                {totalHours.toFixed(1)}{' '}
-                <Text style={{ color: theme.colors.accent }}>{t('calendar.hoursUnit')}</Text>
+                {formatDurationMinutes(Math.round(totalHours * 60))}
               </Text>
             </View>
             <View
@@ -620,7 +651,8 @@ export default function BarberCalendarScreen() {
                 {t('calendar.earnings')}
               </Text>
               <Text style={[styles.statValue, { color: theme.colors.fg }]}>
-                {formatAmountGrouped(earningsToday)}
+                {formatAmountGrouped(earningsToday)}{' '}
+                <Text style={{ color: theme.colors.accent }}>{t('common.sum')}</Text>
               </Text>
             </View>
           </View>
@@ -716,7 +748,12 @@ export default function BarberCalendarScreen() {
           </View>
 
           {/* Day timeline */}
-          <View style={styles.timeline}>
+          <View
+            style={styles.timeline}
+            onLayout={(e) => {
+              timelineY.current = e.nativeEvent.layout.y;
+            }}
+          >
             {hours.map((hour) => {
               const hourBookings = todayBookings.filter((b) => {
                 const { hour: h } = parseTime(b.timestamp);
@@ -793,6 +830,18 @@ export default function BarberCalendarScreen() {
                               .toString()
                               .padStart(2, '0')} – ${endStr} · ${serviceNames}`}
                           </Text>
+                          {needsOutcome(b, now.getTime()) ? (
+                            <Text
+                              style={{
+                                fontSize: 11,
+                                fontWeight: '600',
+                                color: theme.colors.accent,
+                                marginTop: 2,
+                              }}
+                            >
+                              {t('calendar.markOutcome')}
+                            </Text>
+                          ) : null}
                         </Pressable>
                       );
                     })}
@@ -804,7 +853,7 @@ export default function BarberCalendarScreen() {
                       style={[
                         styles.nowLine,
                         {
-                          top: (nowMinute / 60) * 64 + 4,
+                          top: (nowMinute / 60) * HOUR_ROW_HEIGHT + 4,
                           backgroundColor: theme.colors.danger,
                         },
                       ]}
@@ -975,6 +1024,7 @@ export default function BarberCalendarScreen() {
                 );
               })()}
 
+              <CallClientButton phone={activeBooking.clientPhone} />
               <BarberBookingActions
                 bookingId={activeBooking.bookingId}
                 status={activeBooking.status}
@@ -1019,6 +1069,8 @@ const styles = StyleSheet.create({
   },
   todayBtn: {
     height: 36,
+    flexDirection: 'row',
+    gap: 6,
     borderRadius: 999,
     paddingHorizontal: 14,
     alignItems: 'center',
@@ -1094,7 +1146,7 @@ const styles = StyleSheet.create({
   },
   hourRow: {
     flexDirection: 'row',
-    minHeight: 80,
+    minHeight: HOUR_ROW_HEIGHT,
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: 4,
     position: 'relative',

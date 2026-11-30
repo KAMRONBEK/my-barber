@@ -11,6 +11,7 @@
 
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import i18n from './i18n';
 
 const REMINDER_LEAD_MINUTES = 5;
 
@@ -77,8 +78,8 @@ export async function scheduleArrivalCheckin(
   await Notifications.scheduleNotificationAsync({
     identifier,
     content: {
-      title: 'Appointment starting soon',
-      body: isClient ? 'Are you at the barber?' : 'Is the client here?',
+      title: i18n.t('arrivalReminder.title'),
+      body: i18n.t(isClient ? 'arrivalReminder.clientBody' : 'arrivalReminder.barberBody'),
       data: {
         kind: 'booking_upcoming_checkin',
         booking_id: booking.id,

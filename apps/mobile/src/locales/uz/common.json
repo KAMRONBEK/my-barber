@@ -320,7 +320,8 @@
     },
     "deleteAccount": "Akkauntni o'chirish",
     "signOutConfirmTitle": "Akkauntdan chiqasizmi?",
-    "signOutConfirmBody": "Yana yozilish uchun qayta kirishingiz kerak."
+    "signOutConfirmBody": "Yana yozilish uchun qayta kirishingiz kerak.",
+    "signOutConfirmBarberBody": "Yana yozuvlarni qabul qilish uchun qayta kirishingiz kerak."
   },
   "calendar": {
     "now": "HOZIR",
@@ -332,12 +333,13 @@
     "legendBooked": "Band",
     "legendPending": "Kutilmoqda",
     "visitsUnit": "marta",
-    "hoursUnit": "soat"
+    "hoursUnit": "soat",
+    "markOutcome": "Tashrif natijasini belgilang"
   },
   "requests": {
     "newCount": "{{count}} ta yangi",
     "title": "So'rovlar",
-    "subtitle": "Qabul qilish bosing — o'rindiq ularniki. Rad etish bosing — ular xabardor bo'ladi.",
+    "subtitle": "So'rovni qabul qilsangiz, vaqt mijoz uchun band bo'ladi. Rad etsangiz, mijoz xabardor qilinadi.",
     "incoming": "Kiruvchi",
     "declined": "Rad etilgan",
     "service": "Xizmat",
@@ -346,17 +348,6 @@
     "declineBtn": "Rad etish",
     "acceptBtn": "Qabul qilish",
     "empty": "Hozircha so'rovlar yo'q"
-  },
-  "pending": {
-    "countPill": "{{count}} ta band",
-    "remaining": "{{count}} ta qoldi",
-    "title": "Kutilayotgan ishlar",
-    "subtitle": "Tasdiqlangan ishlar, navbatma-navbat tayyor. Kunlar bo'yicha guruhlangan.",
-    "nextAppointment": "Keyingi o'rindiq",
-    "thisWeek": "Shu hafta",
-    "hours": "Soat",
-    "today": "Bugun",
-    "empty": "Hozircha kutilayotgan ishlar yo'q"
   },
   "earnings": {
     "totalEarnings": "Jami daromad",
@@ -389,7 +380,19 @@
     "removeService": "O'chirish",
     "photos": "Portfolio rasmlari",
     "addPhoto": "Rasm qo'shish",
-    "removePhoto": "Rasmni o'chirish"
+    "removePhoto": "Rasmni o'chirish",
+    "newService": "Yangi xizmat",
+    "removeServiceTitle": "Xizmat o'chirilsinmi?",
+    "removeServiceBody": "Saqlangandan so'ng xizmat profilingizdan yo'qoladi.",
+    "discardTitle": "Saqlamasdan chiqasizmi?",
+    "discardBody": "O'zgarishlar yo'qoladi.",
+    "keepEditing": "Davom etish",
+    "discard": "Chiqish",
+    "sections": {
+      "profile": "Profil",
+      "services": "Xizmatlar va narxlar",
+      "photos": "Ish suratlari"
+    }
   },
   "weekday": {
     "short": {
@@ -503,6 +506,7 @@
     "language": "Til"
   },
   "barberActions": {
+    "call": "Mijozga qo'ng'iroq qilish",
     "confirm": {
       "label": "Qabul qilish",
       "title": "Arizani qabul qilasizmi?",
@@ -593,5 +597,14 @@
     "unavailable": "Hozir tiklash mavjud emas. Qo'llab-quvvatlashga yozing, yordam beramiz.",
     "notFound": "Bu raqam bilan akkaunt topilmadi.",
     "failed": "Parolni o'zgartirib bo'lmadi."
+  },
+  "completionReminder": {
+    "title": "Tashrif qanday o'tdi?",
+    "body": "Daromadga qo'shilishi uchun uni bajarilgan deb belgilang."
+  },
+  "arrivalReminder": {
+    "title": "Yozuv yaqinlashmoqda",
+    "clientBody": "Sartaroshning oldidamisiz?",
+    "barberBody": "Mijoz keldimi?"
   }
 }

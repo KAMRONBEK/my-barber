@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-  Alert,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -9,14 +9,13 @@ import {
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
 import { Text } from '../../../src/atoms/Text';
-import { Button } from '../../../src/atoms/Button';
-import { Badge } from '../../../src/atoms/Badge';
+import { BarberBookingActions } from '../../../src/molecules/BarberBookingActions';
+import { CallClientButton } from '../../../src/molecules/CallClientButton';
 import { ScreenLayout } from '../../../src/templates/ScreenLayout';
-import { getBarberBookings, patchBookingStatus } from '../../../src/lib/api';
-import { invalidateBarberBookings } from '../../../src/lib/bookingActions';
-import { bookingErrorKey } from '../../../src/lib/bookingErrors';
+import { getBarberBookings } from '../../../src/lib/api';
 import {
   BARBER_TAB_BAR_PILL_HEIGHT,
   BARBER_TAB_BAR_BOTTOM_OFFSET,
@@ -25,6 +24,7 @@ import type { AppTheme } from '../../../src/lib/restyle';
 import { serviceMinutes } from '../../../src/lib/duration';
 import {
   formatDayMonth,
+  formatDurationMinutes,
   formatTimeOfDay,
   formatUZS,
   formatWeekdayShort,
@@ -36,7 +36,6 @@ export default function BarberRequestsScreen() {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<FilterTab>('incoming');
 
   const tabBarPadding =
@@ -50,34 +49,30 @@ export default function BarberRequestsScreen() {
     staleTime: 30_000,
   });
 
+  // Opening the tab always asks the server: a request may have come in since.
+  const { refetch } = bookingsQuery;
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch]),
+  );
+
   const bookings = bookingsQuery.data ?? [];
 
-  const filtered = bookings.filter((b) => {
-    if (activeTab === 'incoming') return b.status === 'pending_confirmation';
-    return b.status === 'declined';
-  });
+  // The nearest visit first; declined ones the other way round, newest on top.
+  const filtered = bookings
+    .filter((b) => {
+      if (activeTab === 'incoming') return b.status === 'pending_confirmation';
+      return b.status === 'declined';
+    })
+    .sort((a, b) => {
+      const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+      return activeTab === 'incoming' ? diff : -diff;
+    });
 
   const incomingCount = bookings.filter(
     (b) => b.status === 'pending_confirmation',
   ).length;
-
-  const confirmMutation = useMutation({
-    mutationFn: (bookingId: string) =>
-      patchBookingStatus(bookingId, 'confirmed'),
-    onError: (error) => {
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
-    },
-    onSettled: () => invalidateBarberBookings(queryClient),
-  });
-
-  const declineMutation = useMutation({
-    mutationFn: (bookingId: string) =>
-      patchBookingStatus(bookingId, 'declined'),
-    onError: (error) => {
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
-    },
-    onSettled: () => invalidateBarberBookings(queryClient),
-  });
 
   const tabs: { key: FilterTab; label: string }[] = [
     { key: 'incoming', label: t('requests.incoming') },
@@ -163,9 +158,7 @@ export default function BarberRequestsScreen() {
                   style={[
                     styles.badge,
                     {
-                      backgroundColor: isActive
-                        ? theme.colors.accent
-                        : theme.colors.accent,
+                      backgroundColor: theme.colors.accent,
                     },
                   ]}
                 >
@@ -188,6 +181,13 @@ export default function BarberRequestsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
+        refreshControl={
+          <RefreshControl
+            refreshing={bookingsQuery.isRefetching}
+            onRefresh={() => void bookingsQuery.refetch()}
+            tintColor={theme.colors.muted}
+          />
+        }
       >
         {/* Request list */}
         <View style={styles.list}>
@@ -320,7 +320,7 @@ export default function BarberRequestsScreen() {
                         color: theme.colors.fg,
                       }}
                     >
-                      {duration} min
+                      {formatDurationMinutes(duration)}
                     </Text>
                   </View>
                 </View>
@@ -328,22 +328,13 @@ export default function BarberRequestsScreen() {
                 {/* Actions */}
                 {activeTab === 'incoming' && (
                   <View style={styles.actions}>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        variant="secondary"
-                        label={t('requests.declineBtn')}
-                        onPress={() => declineMutation.mutate(b.bookingId)}
-                        fullWidth
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        variant="primary"
-                        label={t('requests.acceptBtn')}
-                        onPress={() => confirmMutation.mutate(b.bookingId)}
-                        fullWidth
-                      />
-                    </View>
+                    <CallClientButton phone={b.clientPhone} />
+                    <BarberBookingActions
+                      bookingId={b.bookingId}
+                      status={b.status}
+                      timestamp={b.timestamp}
+                      onDone={() => {}}
+                    />
                   </View>
                 )}
               </View>
@@ -432,7 +423,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   actions: {
-    flexDirection: 'row',
     gap: 10,
     marginTop: 12,
   },

@@ -1,5 +1,5 @@
 // Barber workspace route group layout.
-// Stack that wraps the Tabs + modal/stack screens (portfolio-edit, pending, settings).
+// Stack that wraps the Tabs + modal/stack screens (portfolio-edit, settings).
 // Redirects non-barbers to client tabs.
 
 import React, { useEffect } from 'react';
@@ -20,7 +20,6 @@ export default function BarberLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="portfolio-edit" />
-      <Stack.Screen name="pending" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="bookings-history" />
     </Stack>

@@ -145,7 +145,12 @@ export default function LocationPickerScreen() {
         </View>
 
         {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <View
+          style={[
+            styles.header,
+            { paddingTop: insets.top + 12, paddingBottom: 8, backgroundColor: `${theme.colors.bg}E6` },
+          ]}
+        >
           <ScreenHeader title={t('map.selectLocation')} tone="light" />
         </View>
 
