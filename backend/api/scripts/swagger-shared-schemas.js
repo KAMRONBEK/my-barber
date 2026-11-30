@@ -44,6 +44,7 @@ function sharedSchemas() {
         id: { type: 'string' },
         name: { type: 'string' },
         price: { type: 'number', description: 'Price in minor units (e.g. UZS)' },
+        durationMinutes: { type: 'integer' },
       },
     },
     BookingContract: {
@@ -63,6 +64,10 @@ function sharedSchemas() {
           items: { $ref: '#/components/schemas/BookingServiceLine' },
         },
         updated_at: { type: 'string', format: 'date-time' },
+        reviewed: {
+          type: 'boolean',
+          description: 'On completed bookings in client history.',
+        },
       },
     },
     BookingCalendarRow: {

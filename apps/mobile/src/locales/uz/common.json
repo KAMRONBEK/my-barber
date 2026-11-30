@@ -1,8 +1,20 @@
 {
+  "barberSettings": {
+    "pointKept": "Xaritadagi nuqta o'zgarmadi. Ko'chgan bo'lsangiz, nuqtani qayta tanlang.",
+    "hoursTitle": "Ish vaqti"
+  },
+  "time": {
+    "justNow": "Hozirgina",
+    "minutesAgo": "{{count}} daq. oldin",
+    "hoursAgo": "{{count}} soat oldin",
+    "daysAgo": "{{count}} kun oldin"
+  },
   "app": {
     "name": "My Barber"
   },
   "common": {
+    "saveFailed": "Saqlab bo'lmadi. Qayta urinib ko'ring.",
+    "networkError": "Server bilan aloqa yo'q. Internetni tekshiring.",
     "back": "Orqaga",
     "cancel": "Bekor qilish",
     "save": "Saqlash",
@@ -46,7 +58,8 @@
     "greeting": "Salom, {{name}} —",
     "greetingPrefix": "Salom, ",
     "dateLine": "{{weekday}} · {{date}}",
-    "upcomingEyebrow": "Bo'lajak · Bugun",
+    "upcomingEyebrow": "Bo'lajak",
+    "today": "Bugun",
     "viewBooking": "Buyurtmani ko'rish",
     "bookAgain": "Yana band qilish",
     "seeAll": "Hammasi",
@@ -111,10 +124,6 @@
     "durationHrMin": "{{hours}} soat {{minutes}} min"
   },
   "confirmation": {
-    "eyebrow": "Buyurtma tasdiqlandi",
-    "title": "Siz o'rindiqdasiz.",
-    "body": "{{name}} sizni {{dayLong}}, {{date}}, soat {{time}} da kutadi. 24 soat oldin eslatib qo'yamiz.",
-    "status": "Tasdiqlangan",
     "addCalendar": "Kalendarga qo'shish",
     "viewBooking": "Buyurtmani ko'rish",
     "viewBookings": "Buyurtmalarim",
@@ -123,8 +132,18 @@
     "cancelConfirmTitle": "Bekor qilishni tasdiqlaysizmi?",
     "cancelConfirmBody": "Buyurtmani bekor qilsangiz, bu vaqt boshqalar uchun ochiladi.",
     "cancelledNote": "Buyurtma bekor qilindi.",
-    "footnote": "24 soat oldin bepul bekor qilish mumkin.",
-    "ref": "Buyurtma raqami"
+    "ref": "Buyurtma raqami",
+    "pending": {
+      "eyebrow": "Ariza yuborildi",
+      "title": "Javobni kutamiz.",
+      "body": "{{name}}: {{dayLong}}, {{date}}, soat {{time}}. Sartarosh yozuvni tasdiqlashi kerak."
+    },
+    "confirmed": {
+      "eyebrow": "Buyurtma tasdiqlandi",
+      "title": "Siz o'rindiqdasiz.",
+      "body": "{{name}} sizni {{dayLong}}, {{date}}, soat {{time}} da kutadi."
+    },
+    "footnote": "Yozuvni boshlanishigacha «Buyurtmalar» bo'limida bekor qilish mumkin."
   },
   "arrivalCheck": {
     "titleClient": "Uchrashuvingiz boshlanmoqda",
@@ -203,15 +222,17 @@
     "title": "Barcha sartaroshlar",
     "subtitle": "Yaqinidagi ustalarni toping",
     "filterLabel": "Filtrlar",
-    "filterRating": "★ 4.8+",
-    "filterDistance": "1.5 km",
+    "filterRating": "Reyting bo'yicha",
+    "filterDistance": "Avval yaqinlar",
     "filterOpen": "Hozir ochiq",
     "filterBeard": "Soqol",
     "resultCount": "{{count}} ta sartarosh",
     "open": "Ochiq",
     "closed": "Yopiq",
     "mapView": "Xarita ko'rinishi",
-    "listView": "Ro'yxat ko'rinishi"
+    "listView": "Ro'yxat ko'rinishi",
+    "filterAll": "Barchasi",
+    "locationNeeded": "Masofa bo'yicha saralash uchun joylashuvga ruxsat bering."
   },
   "map": {
     "title": "Xarita",
@@ -265,12 +286,19 @@
     }
   },
   "calendar": {
+    "now": "HOZIR",
     "today": "Bugun",
     "todayBookings": "Bugun",
     "hoursBooked": "Band",
-    "earnings": "Daromad"
+    "earnings": "Daromad",
+    "summary": "Tasdiqlangan: {{confirmed}}, kutilmoqda: {{pending}}",
+    "legendBooked": "Band",
+    "legendPending": "Kutilmoqda",
+    "visitsUnit": "marta",
+    "hoursUnit": "soat"
   },
   "requests": {
+    "newCount": "{{count}} ta yangi",
     "title": "So'rovlar",
     "subtitle": "Qabul qilish bosing — o'rindiq ularniki. Rad etish bosing — ular xabardor bo'ladi.",
     "incoming": "Kiruvchi",
@@ -283,6 +311,8 @@
     "empty": "Hozircha so'rovlar yo'q"
   },
   "pending": {
+    "countPill": "{{count}} ta band",
+    "remaining": "{{count}} ta qoldi",
     "title": "Kutilayotgan ishlar",
     "subtitle": "Tasdiqlangan ishlar, navbatma-navbat tayyor. Kunlar bo'yicha guruhlangan.",
     "nextAppointment": "Keyingi o'rindiq",
@@ -300,6 +330,9 @@
     "empty": "Bu davrda ishlar yo'q"
   },
   "portfolioEdit": {
+    "nameRequired": "Ismni kiriting.",
+    "serviceIncomplete": "Har bir xizmatning nomi va davomiyligini kiriting.",
+    "photoFailed": "Rasm bilan amal bajarilmadi. Qayta urinib ko'ring.",
     "portfolioEditTitle": "Portfolioni tahrirlash",
     "publicProfile": "Ommaviy profil",
     "displayName": "Ko'rsatiladigan ism",
@@ -341,6 +374,20 @@
       "6": "Shanba"
     }
   },
+  "monthName": {
+    "0": "Yanvar",
+    "1": "Fevral",
+    "2": "Mart",
+    "3": "Aprel",
+    "4": "May",
+    "5": "Iyun",
+    "6": "Iyul",
+    "7": "Avgust",
+    "8": "Sentyabr",
+    "9": "Oktyabr",
+    "10": "Noyabr",
+    "11": "Dekabr"
+  },
   "month": {
     "0": "yanvar",
     "1": "fevral",
@@ -358,8 +405,8 @@
   "signup": {
     "clientTitle": "Mijoz ro'yxatdan o'tishi.",
     "clientBody": "Ism va telefon raqami, so'ng parol.",
-    "barberTitle": "Sartarosh arizasi.",
-    "barberBody": "Administrator tekshirgandan so'ng kirish ochiladi.",
+    "barberTitle": "Sartarosh ro'yxatdan o'tishi.",
+    "barberBody": "O'zingiz va salon haqida ma'lumot, so'ng parol.",
     "firstName": "Ism",
     "lastName": "Familiya",
     "lastNameOptional": "Familiya (ixtiyoriy)",
@@ -391,6 +438,10 @@
     "passwordHint": "Kamida 8 ta belgi"
   },
   "approval": {
+    "welcome": {
+      "title": "Kabinetingiz tayyorlanmoqda",
+      "body": "Bu bir necha soniya davom etadi."
+    },
     "pending": {
       "title": "Ariza tekshirilmoqda",
       "body": "Administrator ma'lumotlaringizni tekshirmoqda. Tasdiqlangach, kirish darhol ochiladi."
@@ -406,5 +457,51 @@
     "check": "Holatni tekshirish",
     "unchanged": "Holat hozircha o'zgarmadi.",
     "language": "Til"
+  },
+  "barberActions": {
+    "confirm": {
+      "label": "Qabul qilish",
+      "title": "Arizani qabul qilasizmi?",
+      "body": "Mijoz tasdiq oladi."
+    },
+    "decline": {
+      "label": "Rad etish",
+      "title": "Arizani rad etasizmi?",
+      "body": "Mijoz xabar oladi, vaqt bo'shaydi."
+    },
+    "cancel": {
+      "label": "Yozuvni bekor qilish",
+      "title": "Yozuvni bekor qilasizmi?",
+      "body": "Mijoz xabar oladi, vaqt bo'shaydi."
+    },
+    "complete": {
+      "label": "Tashrifni yakunlash",
+      "title": "Tashrif bo'lib o'tdimi?",
+      "body": "Summa daromadga qo'shiladi, mijoz sharh qoldira oladi."
+    },
+    "noShow": {
+      "label": "Mijoz kelmadi",
+      "title": "Kelmaganini belgilaysizmi?",
+      "body": "Bu tashrif daromadga qo'shilmaydi."
+    }
+  },
+  "bookingErrors": {
+    "slotTaken": "Bu vaqt band. Boshqasini tanlang.",
+    "pastTime": "Bu vaqt o'tib ketgan.",
+    "outsideHours": "Sartarosh bu vaqtda ishlamaydi.",
+    "invalidServices": "Bu xizmatlar endi mavjud emas. Sahifani yangilang.",
+    "barberUnavailable": "Bu sartarosh hozir yozuv qabul qilmaydi.",
+    "notStarted": "Tashrif hali boshlanmagan.",
+    "changed": "Yozuv holati o'zgargan. Ro'yxat yangilandi."
+  },
+  "review": {
+    "title": "Sharh",
+    "question": "Tashrif qanday o'tdi? Baholang: {{name}}",
+    "barber": "sartarosh",
+    "comment": "Izoh (ixtiyoriy)",
+    "submit": "Yuborish",
+    "duplicate": "Siz bu tashrifni baholagansiz.",
+    "leave": "Sharh qoldirish",
+    "sent": "Sharh yuborilgan"
   }
 }

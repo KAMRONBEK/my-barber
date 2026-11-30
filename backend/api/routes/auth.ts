@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { body, validationResult } from 'express-validator';
 import { authService } from '../services/authService';
 import { logger } from '../utils/logger';
+import { toBarberApproval } from '../utils/barberVisibility';
 
 import { normalizePhone } from '../utils/phone';
 import { isValidBarberLocation } from '../utils/barberLocation';
@@ -135,8 +136,7 @@ router.post(
             token: result.token,
             barber: {
               ...rest,
-              approval_status: approvalStatus ?? 'approved',
-              approval_message: approvalMessage ?? null,
+              ...toBarberApproval({ approvalStatus, approvalMessage }),
             },
             services: result.services ?? [],
           },
@@ -229,8 +229,7 @@ router.post(
             token: result.token,
             barber: {
               ...rest,
-              approval_status: approvalStatus ?? 'approved',
-              approval_message: approvalMessage ?? null,
+              ...toBarberApproval({ approvalStatus, approvalMessage }),
             },
             services: result.services,
           },

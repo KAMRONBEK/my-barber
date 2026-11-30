@@ -17,6 +17,8 @@ export interface BarberService {
   catalogServiceId?: string;
   durationMinutes?: number;
   isActive?: boolean;
+  /** Removed by the barber. The document stays for past bookings. */
+  deletedAt?: unknown;
 }
 
 export interface Barber {

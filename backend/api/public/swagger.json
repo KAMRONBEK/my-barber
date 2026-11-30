@@ -254,6 +254,9 @@
           "price": {
             "type": "number",
             "description": "Price in minor units (e.g. UZS)"
+          },
+          "durationMinutes": {
+            "type": "integer"
           }
         }
       },
@@ -294,6 +297,10 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "description": "On completed bookings in client history."
           }
         }
       },

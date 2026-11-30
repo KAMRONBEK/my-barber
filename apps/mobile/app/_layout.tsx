@@ -80,6 +80,7 @@ export default function RootLayout() {
   const role = useAuthStore((s) => s.role);
   const hydrate = useAuthStore((s) => s.hydrate);
   const barberApproved = useAuthStore((s) => isBarberApproved(s.barber));
+  const welcoming = useAuthStore((s) => s.welcoming);
   const segments = useSegments();
   const router = useRouter();
 
@@ -199,9 +200,9 @@ export default function RootLayout() {
         const role = useAuthStore.getState().role;
         const onBarber = segments[0] === '(barber)';
 
-        if (role === 'barber' && !barberApproved) {
-          // Until an admin approves, only the waiting screen and the
-          // appearance/language settings are reachable.
+        if (role === 'barber' && (!barberApproved || welcoming)) {
+          // Right after sign-up, and while the account is not approved, only
+          // the waiting screen and appearance/language are reachable.
           const allowed = ['awaiting-approval', 'appearance', 'language'];
           if (!allowed.includes(segments[0] as string)) {
             router.replace('/awaiting-approval' as any);
@@ -211,6 +212,7 @@ export default function RootLayout() {
           // notifications are shared top-level screens both roles can reach.
           const onValidBarberScreen =
             onBarber ||
+            segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
             segments[0] === 'notifications';
@@ -229,9 +231,9 @@ export default function RootLayout() {
             segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
-            segments[0] === 'settings' ||
             segments[0] === 'notifications' ||
             segments[0] === 'bookings' ||
+            (segments[0] as string) === 'review' ||
             segments[0] === 'cuts-history' ||
             segments[0] === 'saved-barbers';
           if (!onValidClientScreen) {
@@ -251,13 +253,15 @@ export default function RootLayout() {
           // Barber sign-up opens the map to pick the shop's location.
           (segments[0] as string) !== 'location-picker'
         ) {
+          // Drop the signed-in screens, or "back" would return to them.
+          if (router.canDismiss()) router.dismissAll();
           router.replace('/(auth)/login');
         }
       }
     }
 
     void navigate();
-  }, [status, segments, router, barberApproved]);
+  }, [status, segments, router, barberApproved, welcoming]);
 
   // Consumes a deep link queued by the notification-tap effect above because
   // it arrived before auth hydration settled (cold start). Declared after

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -24,18 +23,23 @@ import {
 } from '@gorhom/bottom-sheet';
 import { Text } from '../../../src/atoms/Text';
 import { Icon } from '../../../src/atoms/Icon';
-import { Button } from '../../../src/atoms/Button';
 import { ScreenLayout } from '../../../src/templates/ScreenLayout';
 import {
   getBarberBookings,
   getUnreadNotificationCount,
-  patchBookingStatus,
 } from '../../../src/lib/api';
+import { BarberBookingActions } from '../../../src/molecules/BarberBookingActions';
+import { isAgreed, occupiesTime } from '../../../src/lib/bookingActions';
 import {
   bookingStatusLabel,
   bookingStatusTone,
+  formatAmountGrouped,
+  formatDayMonth,
   formatDurationMinutes,
+  formatMonthYear,
+  formatTimeOfDay,
   formatTimeRange,
+  formatWeekdayLong,
   formatUZS,
 } from '../../../src/lib/format';
 import { hapticToggle } from '../../../src/lib/haptics';
@@ -44,8 +48,8 @@ import {
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../../src/navigation/BarberTabBar';
 import type { AppTheme } from '../../../src/lib/restyle';
-
-const HOURS = Array.from({ length: 12 }, (_, i) => i + 9); // 09:00 – 20:00
+import { serviceMinutes } from '../../../src/lib/duration';
+import { timelineHours } from '../../../src/lib/timeline';
 
 // Local calendar date, not UTC — .toISOString() converts through UTC first,
 // which rolls a local midnight back to the previous day in any timezone
@@ -85,16 +89,6 @@ function isSameDay(a: Date, b: Date) {
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate()
   );
-}
-
-function monthYearLabel(d: Date, t: (k: string) => string) {
-  const months = [
-    'month.0', 'month.1', 'month.2', 'month.3', 'month.4', 'month.5',
-    'month.6', 'month.7', 'month.8', 'month.9', 'month.10', 'month.11',
-  ];
-  const monthName = t(months[d.getMonth()]);
-  const capitalized = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-  return `${capitalized} ${d.getFullYear()}`;
 }
 
 function getWeekStartNormalized(d: Date) {
@@ -236,7 +230,10 @@ export default function BarberCalendarScreen() {
     staleTime: 30_000,
   });
 
-  const bookings = bookingsQuery.data ?? [];
+  const bookings = useMemo(
+    () => (bookingsQuery.data ?? []).filter((b) => occupiesTime(b.status)),
+    [bookingsQuery.data],
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
@@ -257,16 +254,22 @@ export default function BarberCalendarScreen() {
     [bookings, selectedDate]
   );
 
+  const hours = useMemo(
+    () => timelineHours(todayBookings.map((b) => new Date(b.timestamp).getHours())),
+    [todayBookings],
+  );
+
   const totalHours = useMemo(() => {
     return todayBookings.reduce((acc, b) => {
       const dur =
-        b.services?.reduce((s: number, svc: any) => s + (svc.durationMinutes ?? 45), 0) ?? 45;
+        serviceMinutes(b.services);
       return acc + dur / 60;
     }, 0);
   }, [todayBookings]);
 
   const earningsToday = useMemo(() => {
-    return todayBookings.reduce((acc, b) => {
+    // Money counts once the visit is completed, as on the earnings screen.
+    return todayBookings.filter((b) => b.status === 'completed').reduce((acc, b) => {
       return acc + (b.services?.reduce((s: number, svc: any) => s + (svc.price ?? 0), 0) ?? 0);
     }, 0);
   }, [todayBookings]);
@@ -326,10 +329,9 @@ export default function BarberCalendarScreen() {
     const today = new Date();
     setSelectedDate(today);
     setTimeout(() => {
-      const hour = today.getHours();
-      if (hour >= 9 && hour <= 20) {
-        const y = (hour - 9) * 64;
-        scrollRef.current?.scrollTo({ y: Math.max(0, y - 100), animated: true });
+      const row = hours.indexOf(today.getHours());
+      if (row >= 0) {
+        scrollRef.current?.scrollTo({ y: Math.max(0, row * 64 - 100), animated: true });
       }
     }, 300);
   };
@@ -468,46 +470,6 @@ export default function BarberCalendarScreen() {
     sheetRef.current?.present();
   };
 
-  const handleCancelBooking = () => {
-    if (!activeBooking) return;
-    sheetRef.current?.dismiss();
-    Alert.alert(
-      t('confirmation.cancelConfirmTitle'),
-      t('confirmation.cancelConfirmBody'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('confirmation.cancelBooking'),
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await patchBookingStatus(activeBooking.bookingId, 'cancelled');
-              bookingsQuery.refetch();
-            } catch {
-              Alert.alert(t('common.error'), t('booking.createError'));
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleBlockTime = (hour: number) => {
-    Alert.alert(
-      'Vaqtni bloklash',
-      `${hour}:00 – ${hour + 1}:00 vaqtini bloklashni xohlaysizmi?`,
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: 'Bloklash',
-          onPress: () => {
-            // TODO: wire to availability API when ready
-          },
-        },
-      ]
-    );
-  };
-
   const isToday = isSameDay(selectedDate, now);
   const nowHour = now.getHours();
   const nowMinute = now.getMinutes();
@@ -530,7 +492,7 @@ export default function BarberCalendarScreen() {
               textAlign: 'center',
             }}
           >
-            {monthYearLabel(selectedDate, t)}
+            {formatMonthYear(selectedDate)}
           </Text>
           <Pressable onPress={goNextMonth} style={styles.iconBtn}>
             <Icon name="chevron-right" size={18} color={theme.colors.fg} />
@@ -625,7 +587,7 @@ export default function BarberCalendarScreen() {
               </Text>
               <Text style={[styles.statValue, { color: theme.colors.fg }]}>
                 {todayBookings.length}{' '}
-                <Text style={{ color: theme.colors.accent }}>marta</Text>
+                <Text style={{ color: theme.colors.accent }}>{t('calendar.visitsUnit')}</Text>
               </Text>
             </View>
             <View
@@ -642,7 +604,7 @@ export default function BarberCalendarScreen() {
               </Text>
               <Text style={[styles.statValue, { color: theme.colors.fg }]}>
                 {totalHours.toFixed(1)}{' '}
-                <Text style={{ color: theme.colors.accent }}>soat</Text>
+                <Text style={{ color: theme.colors.accent }}>{t('calendar.hoursUnit')}</Text>
               </Text>
             </View>
             <View
@@ -658,7 +620,7 @@ export default function BarberCalendarScreen() {
                 {t('calendar.earnings')}
               </Text>
               <Text style={[styles.statValue, { color: theme.colors.fg }]}>
-                {earningsToday.toLocaleString('uz-UZ')}
+                {formatAmountGrouped(earningsToday)}
               </Text>
             </View>
           </View>
@@ -707,11 +669,7 @@ export default function BarberCalendarScreen() {
                   color: theme.colors.fg,
                 }}
               >
-                {selectedDate.toLocaleDateString('uz-UZ', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                })}
+                {`${formatWeekdayLong(selectedDate)}, ${formatDayMonth(selectedDate)}`}
               </Text>
               <Text
                 style={{
@@ -720,10 +678,11 @@ export default function BarberCalendarScreen() {
                   color: theme.colors.muted,
                 }}
               >
-                {todayBookings.filter((b) => b.status === 'confirmed').length} ta{' '}
-                tasdiqlangan,{' '}
-                {todayBookings.filter((b) => b.status === 'pending_confirmation').length}{' '}
-                ta kutilmoqda
+                {t('calendar.summary', {
+                  confirmed: todayBookings.filter((b) => isAgreed(b.status)).length,
+                  pending: todayBookings.filter((b) => b.status === 'pending_confirmation')
+                    .length,
+                })}
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -736,7 +695,9 @@ export default function BarberCalendarScreen() {
                     backgroundColor: theme.colors.success,
                   }}
                 />
-                <Text style={{ fontSize: 10, color: theme.colors.muted }}>Band</Text>
+                <Text style={{ fontSize: 10, color: theme.colors.muted }}>
+                  {t('calendar.legendBooked')}
+                </Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View
@@ -748,7 +709,7 @@ export default function BarberCalendarScreen() {
                   }}
                 />
                 <Text style={{ fontSize: 10, color: theme.colors.muted }}>
-                  Kutilmoqda
+                  {t('calendar.legendPending')}
                 </Text>
               </View>
             </View>
@@ -756,17 +717,15 @@ export default function BarberCalendarScreen() {
 
           {/* Day timeline */}
           <View style={styles.timeline}>
-            {HOURS.map((hour) => {
+            {hours.map((hour) => {
               const hourBookings = todayBookings.filter((b) => {
                 const { hour: h } = parseTime(b.timestamp);
                 return h === hour;
               });
 
               return (
-                <Pressable
+                <View
                   key={hour}
-                  onLongPress={() => handleBlockTime(hour)}
-                  delayLongPress={400}
                   style={[
                     styles.hourRow,
                     { borderBottomColor: theme.colors.border },
@@ -784,16 +743,17 @@ export default function BarberCalendarScreen() {
                   </Text>
                   <View style={{ flex: 1, gap: 4 }}>
                     {hourBookings.map((b) => {
-                      const isConfirmed = b.status === 'confirmed';
+                      const toneColor = {
+                        success: theme.colors.success,
+                        danger: theme.colors.danger,
+                        accent: theme.colors.warning,
+                      }[bookingStatusTone(b.status ?? '')];
                       const clientName = `${b.clientFirstName} ${b.clientLastName}`;
                       const serviceNames =
                         b.services?.map((s: any) => s.name).join(' + ') ?? '';
                       const { minute } = parseTime(b.timestamp);
                       const duration =
-                        b.services?.reduce(
-                          (s: number, svc: any) => s + (svc.durationMinutes ?? 45),
-                          0
-                        ) ?? 45;
+                        serviceMinutes(b.services);
                       const end = new Date(b.timestamp);
                       end.setMinutes(end.getMinutes() + duration);
                       const endStr = `${end.getHours().toString().padStart(2, '0')}:${end.getMinutes().toString().padStart(2, '0')}`;
@@ -807,13 +767,9 @@ export default function BarberCalendarScreen() {
                           style={[
                             styles.bookingBlock,
                             {
-                              backgroundColor: isConfirmed
-                                ? theme.colors.successSoft ?? 'rgba(34,197,94,0.12)'
-                                : theme.colors.warningSoft ?? 'rgba(234,179,8,0.12)',
+                              backgroundColor: `${toneColor}1f`,
                               borderLeftWidth: 3,
-                              borderLeftColor: isConfirmed
-                                ? theme.colors.success
-                                : theme.colors.warning,
+                              borderLeftColor: toneColor,
                             },
                           ]}
                         >
@@ -865,18 +821,19 @@ export default function BarberCalendarScreen() {
                       <Text
                         style={{
                           position: 'absolute',
-                          left: -44,
+                          // At the far end, clear of the hour labels.
+                          right: 0,
                           top: -16,
                           fontSize: 10,
                           fontWeight: '700',
                           color: theme.colors.danger,
                         }}
                       >
-                        HOZIR · {nowHour.toString().padStart(2, '0')}:{nowMinute.toString().padStart(2, '0')}
+                        {t('calendar.now')} · {formatTimeOfDay(now)}
                       </Text>
                     </View>
                   )}
-                </Pressable>
+                </View>
               );
             })}
           </View>
@@ -908,10 +865,7 @@ export default function BarberCalendarScreen() {
             <>
               {(() => {
                 const duration: number =
-                  activeBooking.services?.reduce(
-                    (s: number, svc: any) => s + (svc.durationMinutes ?? 45),
-                    0,
-                  ) ?? 45;
+                  serviceMinutes(activeBooking.services);
                 const price: number =
                   activeBooking.services?.reduce(
                     (s: number, svc: any) => s + (svc.price ?? 0),
@@ -1021,14 +975,12 @@ export default function BarberCalendarScreen() {
                 );
               })()}
 
-              {activeBooking.status !== 'cancelled' && (
-                <Button
-                  variant="destructive"
-                  label={t('confirmation.cancelBooking')}
-                  onPress={handleCancelBooking}
-                  fullWidth
-                />
-              )}
+              <BarberBookingActions
+                bookingId={activeBooking.bookingId}
+                status={activeBooking.status}
+                timestamp={activeBooking.timestamp}
+                onDone={() => sheetRef.current?.dismiss()}
+              />
             </>
           )}
         </BottomSheetView>

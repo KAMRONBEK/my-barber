@@ -30,7 +30,9 @@ import {
   TAB_BAR_PILL_HEIGHT,
   TAB_BAR_BOTTOM_OFFSET,
 } from '../navigation/GlassTabBar';
-import { api, cancelBooking, getBarbers } from '../lib/api';
+import { cancelBooking, getBarbers } from '../lib/api';
+import { UPCOMING_QUERY_KEY, fetchClientBookings, type ClientBooking } from '../lib/bookings';
+import { bookingErrorKey } from '../lib/bookingErrors';
 import { queryKeys, STALE } from '../lib/query';
 import {
   formatDurationMinutes,
@@ -41,6 +43,7 @@ import {
   effectiveBookingStatus,
 } from '../lib/format';
 import type { AppTheme } from '../lib/restyle';
+import { serviceMinutes } from '../lib/duration';
 
 // Statuses the client can still back out of. Declined/cancelled/completed/
 // no-show are terminal; a booking whose time already passed can't be
@@ -61,16 +64,7 @@ function isCancellable(item: BookingHistoryItem): boolean {
 
 type Segment = 'upcoming' | 'past';
 
-// Minimal shape from GET /client/bookings?status=... — the wire contract has
-// no embedded barber display info, only barber_id, so the name is resolved
-// client-side against /client/barbers (see barberById below).
-interface BookingHistoryItem {
-  id: string;
-  timestamp: string;
-  status: string;
-  barber_id: string;
-  services?: Array<{ name: string; price: number; durationMinutes?: number }>;
-}
+type BookingHistoryItem = ClientBooking;
 
 interface BookingsByWeek {
   label: string;
@@ -82,8 +76,9 @@ interface BookingsByWeek {
 // barber never answered stays "upcoming" forever once its time passes.
 function isExpiredPending(item: BookingHistoryItem): boolean {
   return (
-    item.status === 'pending_confirmation' &&
-    new Date(item.timestamp).getTime() < Date.now()
+    item.cancellation_reason === 'expired' ||
+    (item.status === 'pending_confirmation' &&
+      new Date(item.timestamp).getTime() < Date.now())
   );
 }
 
@@ -125,17 +120,6 @@ function groupByWeek(
   }));
 }
 
-// GET /client/bookings?status=... returns a cursor page — the array lives
-// under data.items, not data directly (matches BookingContract's shape from
-// @my-barber/types, but we only need the fields BookingHistoryItem uses).
-async function fetchBookings(status: Segment): Promise<BookingHistoryItem[]> {
-  const r = await api.get<{ ok: boolean; data: { items: BookingHistoryItem[] } }>(
-    '/client/bookings',
-    { params: { status } },
-  );
-  return r.data.data?.items ?? [];
-}
-
 export const BookingHistoryScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
@@ -167,8 +151,9 @@ export const BookingHistoryScreen: React.FC = () => {
       sheetRef.current?.dismiss();
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
-    onError: () => {
-      Alert.alert(t('common.error'), t('booking.createError'));
+    onError: (error) => {
+      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
   });
 
@@ -199,13 +184,13 @@ export const BookingHistoryScreen: React.FC = () => {
   // (see `items` below), and this also makes switching tabs instant since
   // neither query re-fires on segment change.
   const upcomingQuery = useQuery({
-    queryKey: ['bookings', 'upcoming'],
-    queryFn: () => fetchBookings('upcoming'),
+    queryKey: UPCOMING_QUERY_KEY,
+    queryFn: () => fetchClientBookings('upcoming'),
     staleTime: 30_000,
   });
   const pastQuery = useQuery({
     queryKey: ['bookings', 'past'],
-    queryFn: () => fetchBookings('past'),
+    queryFn: () => fetchClientBookings('past'),
     staleTime: 30_000,
   });
   const isLoading = upcomingQuery.isLoading || pastQuery.isLoading;
@@ -239,7 +224,10 @@ export const BookingHistoryScreen: React.FC = () => {
     if (segment === 'upcoming') {
       return upcomingRaw.filter((i) => !isExpiredPending(i));
     }
-    return [...pastRaw, ...upcomingRaw.filter(isExpiredPending)].sort((a, b) =>
+    // Newer APIs already list expired requests under "past".
+    const past = new Set(pastRaw.map((i) => i.id));
+    const expired = upcomingRaw.filter((i) => isExpiredPending(i) && !past.has(i.id));
+    return [...pastRaw, ...expired].sort((a, b) =>
       b.timestamp.localeCompare(a.timestamp),
     );
   }, [segment, upcomingQuery.data, pastQuery.data]);
@@ -367,6 +355,7 @@ export const BookingHistoryScreen: React.FC = () => {
                     const { label: statusLabel, tone } = effectiveBookingStatus(
                       item.status,
                       item.timestamp,
+                      item.cancellation_reason,
                     );
                     const toneColors = {
                       success: theme.colors.success,
@@ -518,10 +507,7 @@ export const BookingHistoryScreen: React.FC = () => {
             (() => {
               const start = new Date(activeItem.timestamp);
               const duration =
-                activeItem.services?.reduce(
-                  (s, svc) => s + (svc.durationMinutes ?? 45),
-                  0,
-                ) ?? 45;
+                serviceMinutes(activeItem.services);
               const total = (activeItem.services ?? []).reduce(
                 (sum, s) => sum + s.price,
                 0,
@@ -533,6 +519,7 @@ export const BookingHistoryScreen: React.FC = () => {
               const { label: statusLabel, tone } = effectiveBookingStatus(
                 activeItem.status,
                 activeItem.timestamp,
+                activeItem.cancellation_reason,
               );
               const toneColors = {
                 success: theme.colors.success,
@@ -646,6 +633,36 @@ export const BookingHistoryScreen: React.FC = () => {
                       </Text>
                     </View>
                   </View>
+
+                  {activeItem.status === 'completed' &&
+                  activeItem.reviewed === false ? (
+                    <Button
+                      fullWidth
+                      label={t('review.leave')}
+                      onPress={() => {
+                        sheetRef.current?.dismiss();
+                        router.push({
+                          pathname: '/review/[bookingId]',
+                          params: {
+                            bookingId: activeItem.id,
+                            barberName: barberName ?? '',
+                          },
+                        } as any);
+                      }}
+                      testID="booking-review"
+                    />
+                  ) : null}
+                  {activeItem.reviewed ? (
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        color: theme.colors.muted,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {t('review.sent')}
+                    </Text>
+                  ) : null}
 
                   {isCancellable(activeItem) ? (
                     <Button
