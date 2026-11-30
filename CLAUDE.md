@@ -11,7 +11,7 @@
 
 ```
 apps/
-  mobile/        @my-barber/mobile        Expo SDK 54 + Shopify Restyle
+  mobile/        @my-barber/mobile        Expo SDK 55 + Shopify Restyle
   web/           @my-barber/web           Next.js 16 + Tailwind v4 (landing, privacy, terms)
   admin/         @my-barber/admin         TailAdmin-based Next.js dashboard (port 3001)
 packages/
