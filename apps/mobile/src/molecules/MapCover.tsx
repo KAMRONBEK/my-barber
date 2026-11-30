@@ -1,6 +1,6 @@
 // Hides the map's empty grid while its tiles load, then fades away.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, type PropsWithChildren } from 'react';
 import { StyleSheet } from 'react-native';
 import { useTheme } from '@shopify/restyle';
 import Animated, { FadeOut } from 'react-native-reanimated';
@@ -14,7 +14,11 @@ interface Props {
   timeoutMs?: number;
 }
 
-export const MapCover: React.FC<Props> = ({ loaded, timeoutMs = MAP_COVER_TIMEOUT_MS }) => {
+export const MapCover: React.FC<PropsWithChildren<Props>> = ({
+  loaded,
+  timeoutMs = MAP_COVER_TIMEOUT_MS,
+  children,
+}) => {
   const theme = useTheme<AppTheme>();
   const [timedOut, setTimedOut] = useState(false);
 
@@ -28,7 +32,13 @@ export const MapCover: React.FC<Props> = ({ loaded, timeoutMs = MAP_COVER_TIMEOU
     <Animated.View
       exiting={FadeOut.duration(250)}
       pointerEvents="none"
-      style={[StyleSheet.absoluteFillObject, { backgroundColor: theme.colors.surface2 }]}
-    />
+      style={[styles.cover, { backgroundColor: theme.colors.surface2 }]}
+    >
+      {children}
+    </Animated.View>
   );
 };
+
+const styles = StyleSheet.create({
+  cover: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+});

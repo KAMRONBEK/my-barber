@@ -2,13 +2,15 @@
 // block in 07-dashboard.html.
 
 import React from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
 import { formatPriceFrom } from '../lib/format';
 import { initialsOf } from '../lib/initials';
+import { photoSource } from '../lib/photoSource';
 import type { AppTheme } from '../lib/restyle';
 import type { ApiBarber } from '../lib/api';
 
@@ -49,7 +51,11 @@ export const BarberCard: React.FC<BarberCardProps> = ({
         style={styles.listThumb}
       >
         {barber.avatar ? (
-          <Image source={{ uri: barber.avatar }} style={styles.listThumbImg} />
+          <Image
+            source={photoSource(barber.avatar)}
+            style={styles.listThumbImg}
+            transition={120}
+          />
         ) : (
           <View style={styles.listThumbFallback}>
             <Text style={{ color: '#fff', fontWeight: '700', fontSize: 18 }}>
@@ -141,7 +147,11 @@ export const BarberRailCard: React.FC<{
         style={styles.railPortrait}
       >
         {barber.avatar ? (
-          <Image source={{ uri: barber.avatar }} style={styles.railPortraitImg} />
+          <Image
+            source={photoSource(barber.avatar)}
+            style={styles.railPortraitImg}
+            transition={120}
+          />
         ) : (
           <View style={styles.railPortraitFallback}>
             <Text style={{ color: '#fff', fontWeight: '700', fontSize: 22 }}>
