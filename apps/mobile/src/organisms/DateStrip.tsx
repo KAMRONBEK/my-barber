@@ -6,6 +6,8 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { DayChip } from '../molecules/DayChip';
 import { addDays, startOfDay } from '../lib/format';
 
+export const DATE_STRIP_DAYS = 7;
+
 export interface DateStripProps {
   startDate: Date;
   days?: number;
@@ -15,7 +17,7 @@ export interface DateStripProps {
 
 export const DateStrip: React.FC<DateStripProps> = ({
   startDate,
-  days = 7,
+  days = DATE_STRIP_DAYS,
   selected,
   onSelect,
 }) => {

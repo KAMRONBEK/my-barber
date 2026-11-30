@@ -1,5 +1,6 @@
 import {
   EMPTY_SIGNUP_VALUES,
+  barberStepErrors,
   buildBarberSignup,
   buildClientSignup,
   maskDate,
@@ -56,25 +57,45 @@ describe('client sign-up form', () => {
 });
 
 describe('barber sign-up form', () => {
-  it('sends the address as text when no map point was picked', () => {
-    const result = buildBarberSignup(barber, null, NOW);
-    expect(result).toMatchObject({
+  const point = { address: 'old', latitude: 41.3, longitude: 69.2 };
+
+  it('needs a point on the map', () => {
+    expect(buildBarberSignup(barber, null, NOW)).toEqual({
+      ok: false,
+      errors: { address: 'signup.errors.mapPoint' },
+    });
+  });
+
+  it('builds the application from all three screens', () => {
+    expect(buildBarberSignup(barber, point, NOW)).toMatchObject({
       ok: true,
       body: {
         username: 'ali_barber',
-        location: 'Amir Temur 1',
         birthDate: '1995-03-05',
         workingHours: '09:00 - 18:00',
       },
     });
   });
 
+  it('checks each screen on its own fields only', () => {
+    const empty = { ...EMPTY_SIGNUP_VALUES, opensAt: '18:00', closesAt: '09:00' };
+    expect(Object.keys(barberStepErrors('about', empty, null, NOW)).sort()).toEqual([
+      'birthDate',
+      'firstName',
+      'lastName',
+      'phone',
+      'username',
+    ]);
+    expect(barberStepErrors('salon', { ...empty, address: '' }, point, NOW)).toEqual({
+      address: 'signup.errors.required',
+    });
+    expect(barberStepErrors('hours', empty, null, NOW)).toEqual({
+      closesAt: 'signup.errors.time',
+    });
+  });
+
   it('sends the picked point with the address as typed', () => {
-    const result = buildBarberSignup(
-      barber,
-      { address: 'old', latitude: 41.3, longitude: 69.2 },
-      NOW,
-    );
+    const result = buildBarberSignup(barber, point, NOW);
     expect(result.ok && result.body.location).toEqual({
       address: 'Amir Temur 1',
       coords: { latitude: 41.3, longitude: 69.2 },

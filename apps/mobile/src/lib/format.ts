@@ -25,6 +25,11 @@ export function formatUZS(amount: number): string {
   return `${formatAmountGrouped(amount)} ${i18n.t('common.sum')}`;
 }
 
+/** "80 000 so'm – 120 000 so'm", or a single price when both ends match. */
+export function formatPriceRange(min: number, max: number): string {
+  return min === max ? formatUZS(min) : `${formatUZS(min)} – ${formatUZS(max)}`;
+}
+
 export function formatPriceFrom(amount: number): string {
   // Uzbek "{n} so'mdan" / Russian "от {n} сум". The plural-aware suffix lives
   // in the locale file as `common.from`.
