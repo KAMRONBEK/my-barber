@@ -236,6 +236,20 @@ describe('security', () => {
       .expect(400);
   });
 
+  it('rejects an upload whose content is not an image', async () => {
+    const dataUrl = `data:image/jpeg;base64,${Buffer.from('not an image').toString('base64')}`;
+    await request(app)
+      .put('/barber/update-avatar')
+      .set('Authorization', asBarber())
+      .send({ avatar: dataUrl })
+      .expect(400);
+    await request(app)
+      .post('/barber/add-image')
+      .set('Authorization', asBarber())
+      .send({ images: [dataUrl] })
+      .expect(400);
+  });
+
   it('does not send CORS credentials with a wildcard origin', async () => {
     const res = await request(app).get('/health').set('Origin', 'https://x.y');
     expect(res.headers['access-control-allow-origin']).toBe('*');
@@ -710,5 +724,84 @@ describe('notification time', () => {
       timestamp: '2026-11-28T09:00:00.000Z',
     });
     expect(JSON.stringify(deliveries)).toContain('28.11.2026, 14:00');
+  });
+});
+
+describe('removing a service', () => {
+  const line = (catalogId: string) => ({
+    catalog_service_id: catalogId,
+    name: 'Shave',
+    price: 2000,
+    duration_minutes: 30,
+    is_active: true,
+  });
+
+  beforeEach(() => {
+    seedBarber(BARBER);
+    seedClient(CLIENT);
+    seedService('removed-svc', BARBER, { catalogServiceId: 'cat-1' });
+    seedBooking('old-visit', AT_10, 'confirmed');
+    seedDoc(COLLECTIONS.BOOKING_SERVICES, 'link-old-visit', {
+      bookingId: 'old-visit',
+      serviceId: 'removed-svc',
+    });
+  });
+
+  const asBarber = () => `Bearer ${signBarberToken(BARBER)}`;
+
+  it('drops it from the barber list and keeps it on past bookings', async () => {
+    await request(app)
+      .delete('/barber/services/removed-svc')
+      .set('Authorization', asBarber())
+      .expect(200);
+
+    const list = await request(app)
+      .get('/barber/services')
+      .set('Authorization', asBarber())
+      .expect(200);
+    const ids = list.body.data.services.map((s: { id: string }) => s.id);
+    expect(ids).not.toContain('removed-svc');
+
+    const bookings = await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect(bookings.body.data[0].services[0].name).toBe('Cut');
+  });
+
+  it('does not rewrite the removed service when its id is used again', async () => {
+    await request(app)
+      .delete('/barber/services/removed-svc')
+      .set('Authorization', asBarber())
+      .expect(200);
+
+    const saved = await request(app)
+      .put('/barber/services')
+      .set('Authorization', asBarber())
+      .send({ services: [line('cat-1')] })
+      .expect(200);
+
+    expect(saved.body.data.services[0].id).not.toBe('removed-svc');
+  });
+
+  it('keeps a switched-off service in the list', async () => {
+    await request(app)
+      .put('/barber/services')
+      .set('Authorization', asBarber())
+      .send({ services: [{ ...line('cat-1'), is_active: false }] })
+      .expect(200);
+
+    const list = await request(app)
+      .get('/barber/services')
+      .set('Authorization', asBarber())
+      .expect(200);
+    expect(list.body.data.services).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          catalog_service_id: 'cat-1',
+          is_active: false,
+        }),
+      ])
+    );
   });
 });
