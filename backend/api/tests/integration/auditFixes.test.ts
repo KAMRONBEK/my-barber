@@ -474,6 +474,89 @@ describe('barber application', () => {
   });
 });
 
+describe('barber auto-approval', () => {
+  beforeEach(() => {
+    process.env.BARBER_AUTO_APPROVE = 'true';
+  });
+  afterEach(() => {
+    delete process.env.BARBER_AUTO_APPROVE;
+  });
+
+  it('lets a new barber in straight away and lists them for clients', async () => {
+    const created = await request(app)
+      .post('/auth/barber/register')
+      .send({
+        username: 'auto_barber',
+        password: 'password1',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '+998901234567',
+        location: 'Tashkent',
+        birthDate: '1990-01-01',
+        workingHours: '09:00 - 18:00',
+      })
+      .expect(201);
+    const { barber, token } = created.body.data;
+    expect(barber.approval_status).toBe('approved');
+    expect(barber.approval_message).toBeNull();
+    // Kept as pending, so an admin can still review the account later.
+    expect((await stored(COLLECTIONS.BARBERS, barber.id))?.approvalStatus).toBe(
+      'pending'
+    );
+
+    const auth = `Bearer ${token}`;
+    await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', auth)
+      .expect(200);
+    const me = await request(app)
+      .get('/barber/getMe')
+      .set('Authorization', auth)
+      .expect(200);
+    expect(me.body.data.barber.approval_status).toBe('approved');
+
+    const list = await request(app)
+      .get('/client/barbers')
+      .set('Authorization', asClient())
+      .expect(200);
+    const listed = list.body.data.find(
+      (b: { id: string }) => b.id === barber.id
+    );
+    expect(listed?.approvalStatus).toBe('approved');
+  });
+
+  it('accepts bookings for a barber still waiting for review', async () => {
+    seedBarber(BARBER, { approvalStatus: 'pending' });
+    await book(AT_10).expect(201);
+  });
+
+  it.each(['rejected', 'suspended'])('keeps a %s barber out', async status => {
+    seedBarber('af-out', {
+      approvalStatus: status,
+      approvalMessage: 'Contact support',
+    });
+    await request(app)
+      .get('/barber/bookings')
+      .set('Authorization', asBarber('af-out'))
+      .expect(403);
+    const me = await request(app)
+      .get('/barber/getMe')
+      .set('Authorization', asBarber('af-out'))
+      .expect(200);
+    expect(me.body.data.barber).toMatchObject({
+      approval_status: status,
+      approval_message: 'Contact support',
+    });
+    const list = await request(app)
+      .get('/client/barbers')
+      .set('Authorization', asClient())
+      .expect(200);
+    expect(list.body.data.map((b: { id: string }) => b.id)).not.toContain(
+      'af-out'
+    );
+  });
+});
+
 describe('booking statuses', () => {
   beforeEach(() => {
     seedBooking('live', AT_10, 'confirmed');
