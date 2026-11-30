@@ -106,6 +106,7 @@
   "booking": {
     "title": "Uchrashuv band qilish",
     "pickService": "Xizmatni tanlang",
+    "pickSeveral": "Bir nechtasini tanlash mumkin",
     "pickDay": "Kunni tanlang",
     "pickTime": "Vaqtni tanlang",
     "timesLocal": "{{dayLong}}, {{date}} · barcha vaqtlar mahalliy vaqtda.",

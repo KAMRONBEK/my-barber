@@ -1,6 +1,7 @@
-// Whether a barber is working now, from the single `HH:MM - HH:MM` string the
-// profile has. Unknown formats give null, and the screens then show nothing
+// Whether a barber is working now, from the single hours range the profile has. Unknown formats give null, and the screens then show nothing
 // rather than a guess.
+
+import { parseWorkingWindow } from '@my-barber/types';
 
 export type OpenState = 'open' | 'closing' | 'closed';
 
@@ -11,14 +12,9 @@ export function openState(
   workingHours: string | undefined,
   now: Date = new Date(),
 ): OpenState | null {
-  const ranges = [
-    ...(workingHours ?? '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g),
-  ];
-  if (ranges.length !== 1) return null;
-  const [, oh, om, ch, cm] = ranges[0]!.map(Number);
-  const open = oh! * 60 + om!;
-  const close = ch! * 60 + cm!;
-  if (close <= open) return null;
+  const window = parseWorkingWindow(workingHours);
+  if (!window) return null;
+  const { openMinutes: open, closeMinutes: close } = window;
 
   const minutes =
     (now.getUTCHours() * 60 + now.getUTCMinutes() + TASHKENT_OFFSET_MINUTES) % (24 * 60);

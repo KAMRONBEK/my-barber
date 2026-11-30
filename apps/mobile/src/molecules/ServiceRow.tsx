@@ -4,6 +4,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@shopify/restyle';
+import { Icon } from '../atoms/Icon';
 import { Text } from '../atoms/Text';
 import { formatUZS, formatDurationMinutes } from '../lib/format';
 import type { AppTheme } from '../lib/restyle';
@@ -50,7 +51,7 @@ export const ServiceRow: React.FC<ServiceRowProps> = ({
     >
       <View
         style={[
-          styles.ring,
+          styles.check,
           {
             borderColor: selected
               ? theme.colors.accent
@@ -59,16 +60,7 @@ export const ServiceRow: React.FC<ServiceRowProps> = ({
           },
         ]}
       >
-        {selected ? (
-          <View
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: theme.colors.onAccent,
-            }}
-          />
-        ) : null}
+        {selected ? <Icon name="check" size={14} color={theme.colors.onAccent} /> : null}
       </View>
 
       <View style={styles.info}>
@@ -117,10 +109,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  ring: {
+  // A square box: several services can be picked.
+  check: {
     width: 22,
     height: 22,
-    borderRadius: 999,
+    borderRadius: 7,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',

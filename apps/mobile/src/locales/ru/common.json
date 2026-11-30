@@ -106,6 +106,7 @@
   "booking": {
     "title": "Записаться",
     "pickService": "Выберите услугу",
+    "pickSeveral": "Можно выбрать несколько",
     "pickDay": "Выберите день",
     "pickTime": "Выберите время",
     "timesLocal": "{{dayLong}}, {{date}} · время местное.",

@@ -3,6 +3,7 @@
 // book CTA, then a segmented tab control: Schedule / Services / Portfolio /
 // Reviews.
 
+import { formatWorkingHours } from '@my-barber/types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -398,7 +399,9 @@ export const BarberShopScreen: React.FC = () => {
                       </Text>
                     </View>
                     <Text style={{ fontSize: 14, color: theme.colors.muted }}>
-                      {barber.workingHours ?? String.fromCharCode(8212)}
+                      {barber.workingHours
+                        ? formatWorkingHours(barber.workingHours)
+                        : String.fromCharCode(8212)}
                     </Text>
                   </View>
                 );
