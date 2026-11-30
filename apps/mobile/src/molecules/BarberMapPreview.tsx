@@ -3,7 +3,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { YandexMapView } from 'expo-yandex-mapkit';
-import { WARM_DARK_MAP_STYLE, cameraForCoordinate } from '../lib/maps';
+import { cameraForCoordinate } from '../lib/maps';
+import { useMapTheme } from '../lib/useMapTheme';
 import { BarberMapMarker } from './BarberMapMarker';
 
 export interface BarberMapPreviewProps {
@@ -21,14 +22,15 @@ export const BarberMapPreview: React.FC<BarberMapPreviewProps> = ({
   rating,
   height = 160,
 }) => {
+  const mapTheme = useMapTheme();
+
   return (
     <View style={[styles.container, { height }]}>
       <YandexMapView
         style={StyleSheet.absoluteFillObject}
         cameraPosition={cameraForCoordinate(coordinate)}
         animated={false}
-        nightMode
-        mapStyle={WARM_DARK_MAP_STYLE}
+        {...mapTheme}
         interactiveDisabled
       >
         <BarberMapMarker

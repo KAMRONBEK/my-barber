@@ -1,4 +1,8 @@
 {
+  "units": {
+    "m": "m",
+    "km": "km"
+  },
   "barberSettings": {
     "pointKept": "Xaritadagi nuqta o'zgarmadi. Ko'chgan bo'lsangiz, nuqtani qayta tanlang.",
     "hoursTitle": "Ish vaqti"
@@ -79,6 +83,8 @@
     "earnings": "Daromad"
   },
   "barber": {
+    "scheduleTab": "Jadval",
+    "noServices": "Xizmatlar hali yo'q",
     "verified": "Tasdiqlangan",
     "services": "Xizmatlar",
     "portfolio": "Portfolio",

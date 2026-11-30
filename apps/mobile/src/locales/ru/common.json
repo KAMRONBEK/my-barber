@@ -1,4 +1,8 @@
 {
+  "units": {
+    "m": "м",
+    "km": "км"
+  },
   "barberSettings": {
     "pointKept": "Точка на карте не изменилась. Если вы переехали, выберите её заново.",
     "hoursTitle": "Рабочее время"
@@ -79,6 +83,8 @@
     "earnings": "Доходы"
   },
   "barber": {
+    "scheduleTab": "График",
+    "noServices": "Услуг пока нет",
     "verified": "Подтверждён",
     "services": "Услуги",
     "portfolio": "Работы",
@@ -91,7 +97,7 @@
     "experienceLabel": "Опыт",
     "distance": "Расстояние",
     "rating": "Рейтинг",
-    "ratingReviews": "{{count}} отзыв(ов)",
+    "ratingReviews": "Отзывов: {{count}}",
     "priceLabel": "Цена",
     "saveToggle": "Сохранить",
     "share": "Поделиться",
@@ -227,7 +233,7 @@
     "filterDistance": "Сначала рядом",
     "filterOpen": "Сейчас открыт",
     "filterBeard": "Борода",
-    "resultCount": "{{count}} барбер(ов)",
+    "resultCount": "Найдено: {{count}}",
     "open": "Открыт",
     "closed": "Закрыт",
     "mapView": "Карта",
@@ -238,7 +244,7 @@
   "map": {
     "title": "Карта",
     "nearby": "Рядом",
-    "barberCount": "{{count}} барбер(ов)",
+    "barberCount": "Найдено: {{count}}",
     "directions": "Маршрут",
     "searchPlaceholder": "Поиск барбера, стиля, услуги",
     "locateMe": "Моё местоположение",

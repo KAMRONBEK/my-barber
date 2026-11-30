@@ -3,6 +3,8 @@
 // barber cards. Tapping a pin or a card selects that barber (active pin + camera
 // focus); the camera auto-fits all pins on first load.
 
+import { MapCover } from '../molecules/MapCover';
+import { useMapTheme } from '../lib/useMapTheme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
@@ -23,7 +25,6 @@ import { YandexMapView, type YandexMapViewRef } from 'expo-yandex-mapkit';
 import {
   DEFAULT_CAMERA,
   FOCUS_ZOOM,
-  WARM_DARK_MAP_STYLE,
   extractBarberCoordinate,
 } from '../lib/maps';
 import { BarberMapMarker } from '../molecules/BarberMapMarker';
@@ -68,6 +69,7 @@ export const BarbersMapScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheet>(null);
   const mapRef = useRef<YandexMapViewRef>(null);
+  const mapTheme = useMapTheme();
   const scrollRef = useRef<ScrollView>(null);
   const [selectedPin, setSelectedPin] = useState<number | null>(null);
   const [query, setQuery] = useState('');
@@ -174,8 +176,7 @@ export const BarbersMapScreen: React.FC = () => {
           ref={mapRef}
           style={StyleSheet.absoluteFillObject}
           cameraPosition={DEFAULT_CAMERA}
-          nightMode
-          mapStyle={WARM_DARK_MAP_STYLE}
+          {...mapTheme}
           rotateGesturesEnabled={false}
           tiltGesturesEnabled={false}
           onMapLoaded={() => setMapLoaded(true)}
@@ -193,6 +194,8 @@ export const BarbersMapScreen: React.FC = () => {
             />
           ))}
         </YandexMapView>
+
+        <MapCover loaded={mapLoaded} />
 
         {/* Floating header */}
         <View style={[styles.mapHeader, { paddingTop: insets.top + 12 }]}>
@@ -218,7 +221,7 @@ export const BarbersMapScreen: React.FC = () => {
                 },
               ]}
             >
-              <Icon name="more-horizontal" size={16} color={theme.colors.fg} />
+              <Icon name="list" size={16} color={theme.colors.fg} />
             </Pressable>
           </View>
 

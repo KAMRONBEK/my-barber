@@ -162,17 +162,14 @@ export function distanceKm(
 }
 
 /**
- * Compact distance label for tight UI (stat tiles, list rows). Adapts unit
- * and precision to magnitude so it never overflows: meters under 1km, one
- * decimal under 10km, whole km under 1000km, "k km" beyond that.
+ * Compact distance label for tight UI (stat tiles, list rows), in the app
+ * language: meters under 1km, one decimal under 10km, whole km beyond.
  */
 export function formatDistanceKm(km: number): string {
   if (!Number.isFinite(km) || km < 0) return String.fromCharCode(8212);
-  if (km < 1) return `${Math.round(km * 1000)} m`;
-  const oneDecimal = (n: number) => n.toFixed(1).replace('.', ',');
-  if (km < 10) return `${oneDecimal(km)} km`;
-  if (km < 1000) return `${Math.round(km)} km`;
-  return `${oneDecimal(km / 1000)}k km`;
+  if (km < 1) return `${Math.round(km * 1000)} ${i18n.t('units.m')}`;
+  const value = km < 10 ? km.toFixed(1).replace('.', ',') : String(Math.round(km));
+  return `${value} ${i18n.t('units.km')}`;
 }
 
 export function formatBarberAddress(location: BarberLocationWire | undefined): string | null {

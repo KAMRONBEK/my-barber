@@ -20,7 +20,9 @@ import { Icon } from '../src/atoms/Icon';
 import { Button } from '../src/atoms/Button';
 import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
-import { DEFAULT_CAMERA, FOCUS_ZOOM, WARM_DARK_MAP_STYLE } from '../src/lib/maps';
+import { MapCover } from '../src/molecules/MapCover';
+import { DEFAULT_CAMERA, FOCUS_ZOOM } from '../src/lib/maps';
+import { useMapTheme } from '../src/lib/useMapTheme';
 import { useLocationPickerStore } from '../src/lib/locationPicker';
 import { readUserCoordinate } from '../src/lib/useUserCoordinate';
 import type { AppTheme } from '../src/lib/restyle';
@@ -41,6 +43,8 @@ export default function LocationPickerScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<YandexMapViewRef>(null);
+  const mapTheme = useMapTheme();
+  const [mapLoaded, setMapLoaded] = useState(false);
   const setResult = useLocationPickerStore((s) => s.setResult);
 
   // Opens on the caller's current point when it has one.
@@ -115,8 +119,9 @@ export default function LocationPickerScreen() {
     router.back();
   }, [address, coordinate, router, setResult]);
 
+  // The strip under the sheet takes the sheet's colour.
   return (
-    <ScreenLayout edgeToEdgeTop>
+    <ScreenLayout edgeToEdgeTop background="surface">
       <View style={styles.flex}>
         {/* TODO(user-location): re-add a "show user location" dot once
             expo-yandex-mapkit ships the user-location layer (roadmap v1).
@@ -125,12 +130,14 @@ export default function LocationPickerScreen() {
           ref={mapRef}
           style={StyleSheet.absoluteFillObject}
           cameraPosition={initialCamera}
-          nightMode
-          mapStyle={WARM_DARK_MAP_STYLE}
+          {...mapTheme}
+          onMapLoaded={() => setMapLoaded(true)}
           rotateGesturesEnabled={false}
           tiltGesturesEnabled={false}
           onCameraPositionChanged={onCameraPositionChanged}
         />
+
+        <MapCover loaded={mapLoaded} />
 
         {/* Fixed center pin */}
         <View style={styles.pinWrap} pointerEvents="none">
@@ -139,7 +146,7 @@ export default function LocationPickerScreen() {
 
         {/* Header */}
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <ScreenHeader title={t('map.selectLocation')} tone="light" titleColor="#fff" />
+          <ScreenHeader title={t('map.selectLocation')} tone="light" />
         </View>
 
         {/* Locate me FAB */}
@@ -148,7 +155,7 @@ export default function LocationPickerScreen() {
           style={[
             styles.locBtn,
             {
-              bottom: 180 + insets.bottom,
+              bottom: 150,
               backgroundColor: theme.colors.surface,
               borderColor: theme.colors.border,
             },
@@ -166,7 +173,8 @@ export default function LocationPickerScreen() {
           style={[
             styles.sheet,
             {
-              paddingBottom: Math.max(insets.bottom, 16) + 12,
+              // The layout already keeps clear of the home indicator.
+              paddingBottom: insets.bottom > 0 ? 4 : 16,
               backgroundColor: theme.colors.surface,
               borderColor: theme.colors.border,
             },

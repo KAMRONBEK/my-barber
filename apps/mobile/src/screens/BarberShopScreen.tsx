@@ -231,7 +231,7 @@ export const BarberShopScreen: React.FC = () => {
   const isFavoritePending = pendingIds.has(barber.id);
 
   const TABS: Array<{ key: TabKey; label: string }> = [
-    { key: 'bio', label: t('barber.schedule') },
+    { key: 'bio', label: t('barber.scheduleTab') },
     { key: 'services', label: t('barber.services') },
     { key: 'portfolio', label: t('barber.portfolio') },
     { key: 'reviews', label: t('barber.reviews') },
@@ -350,7 +350,8 @@ export const BarberShopScreen: React.FC = () => {
         {/* Inline book CTA */}
         <View style={styles.section}>
           <Button
-            label={t('barber.bookSeat')}
+            label={t(barber.services?.length ? 'barber.bookSeat' : 'barber.noServices')}
+            disabled={!barber.services?.length}
             fullWidth
             onPress={() => router.push(`/booking/${barber.id}`)}
           />

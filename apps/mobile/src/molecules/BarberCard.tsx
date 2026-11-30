@@ -8,14 +8,9 @@ import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
 import { formatPriceFrom } from '../lib/format';
+import { initialsOf } from '../lib/initials';
 import type { AppTheme } from '../lib/restyle';
 import type { ApiBarber } from '../lib/api';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-  return (parts[0]?.[0] ?? '').toUpperCase();
-}
 
 export interface BarberCardProps {
   barber: ApiBarber;
@@ -58,7 +53,7 @@ export const BarberCard: React.FC<BarberCardProps> = ({
         ) : (
           <View style={styles.listThumbFallback}>
             <Text style={{ color: '#fff', fontWeight: '700', fontSize: 18 }}>
-              {getInitials(`${barber.firstName} ${barber.lastName}`)}
+              {initialsOf(`${barber.firstName} ${barber.lastName}`)}
             </Text>
           </View>
         )}
@@ -150,7 +145,7 @@ export const BarberRailCard: React.FC<{
         ) : (
           <View style={styles.railPortraitFallback}>
             <Text style={{ color: '#fff', fontWeight: '700', fontSize: 22 }}>
-              {getInitials(`${barber.firstName} ${barber.lastName}`)}
+              {initialsOf(`${barber.firstName} ${barber.lastName}`)}
             </Text>
           </View>
         )}
