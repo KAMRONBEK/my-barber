@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storage';
 import { queryClient } from './query';
 import type { BarberLocationWire } from './maps';
+import { useEntryStore } from './entry';
 
 export interface ClientProfile {
   id: string;
@@ -108,6 +109,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signIn: async (token, user, role, options) => {
     const welcoming = options?.welcome ?? false;
+    await useEntryStore.getState().rememberAccount(role);
     await setItem(STORAGE_KEYS.jwt, token);
     await setItem(STORAGE_KEYS.role, role);
     if (role === 'barber') {
@@ -148,6 +150,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signOut: async () => {
+    // Also covers sessions started before the app remembered accounts.
+    await useEntryStore.getState().rememberAccount();
     await removeItem(STORAGE_KEYS.jwt);
     await removeItem(STORAGE_KEYS.client);
     await removeItem(STORAGE_KEYS.barber);
@@ -169,6 +173,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   clearSession: async () => {
+    await useEntryStore.getState().rememberAccount();
     await removeItem(STORAGE_KEYS.jwt);
     await removeItem(STORAGE_KEYS.client);
     await removeItem(STORAGE_KEYS.barber);
