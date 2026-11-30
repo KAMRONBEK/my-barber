@@ -31,7 +31,6 @@ import { getMe, api, uploadClientAvatar } from '../src/lib/api';
 import { useAuthStore } from '../src/lib/auth';
 import { queryKeys, STALE } from '../src/lib/query';
 import { authErrorKey } from '../src/lib/authErrors';
-import { useLocationPickerStore } from '../src/lib/locationPicker';
 import type { AppTheme } from '../src/lib/restyle';
 
 export default function ProfileEditScreen() {
@@ -51,16 +50,12 @@ export default function ProfileEditScreen() {
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('');
-  const [location, setLocation] = useState('');
   // A number outside Uzbekistan cannot use the +998 field.
   const foreignPhone = !!profile?.phone && localFromPhone(profile.phone) === null;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-
-  const pickedLocation = useLocationPickerStore((s) => s.result);
-  const clearPickedLocation = useLocationPickerStore((s) => s.clear);
 
   // Pre-fill form when profile data arrives
   useEffect(() => {
@@ -69,17 +64,8 @@ export default function ProfileEditScreen() {
       setLastName(profile.lastName ?? '');
       setUsername(profile.username ?? '');
       setPhone(localFromPhone(profile.phone ?? '') ?? profile.phone ?? '');
-      setLocation(profile.location ?? '');
     }
   }, [profile]);
-
-  // Apply an address picked from the map screen, then clear the hand-off.
-  useEffect(() => {
-    if (pickedLocation) {
-      setLocation(pickedLocation.address);
-      clearPickedLocation();
-    }
-  }, [pickedLocation, clearPickedLocation]);
 
   function errorMessage(err: unknown): string {
     const serverMessage =
@@ -106,7 +92,6 @@ export default function ProfileEditScreen() {
         firstName,
         lastName,
         phone: fullPhone,
-        location,
       });
       const fresh = await refetch();
       if (fresh.data) {
@@ -273,36 +258,6 @@ export default function ProfileEditScreen() {
                   testID="edit-phone"
                 />
               )}
-              <View style={styles.wrap}>
-                <Text style={[styles.fieldLabel, { color: theme.colors.muted }]}>
-                  {t('profileEdit.location')}
-                </Text>
-                <Pressable
-                  onPress={() => router.push('/location-picker')}
-                  style={[
-                    styles.locationField,
-                    {
-                      backgroundColor: theme.colors.surface2,
-                      borderColor: theme.colors.border,
-                    },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('map.selectLocation')}
-                  testID="edit-location"
-                >
-                  <Text
-                    style={{
-                      flex: 1,
-                      fontSize: 15,
-                      color: location ? theme.colors.fg : theme.colors.muted2,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {location || t('map.selectLocation')}
-                  </Text>
-                  <Icon name="map" size={18} color={theme.colors.accent} />
-                </Pressable>
-              </View>
             </View>
 
             {saveError ? (
@@ -373,26 +328,6 @@ const styles = StyleSheet.create({
   form: {
     paddingHorizontal: 24,
     gap: 4,
-  },
-  wrap: {
-    width: '100%',
-    marginBottom: 14,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    letterSpacing: 0.4,
-    marginBottom: 6,
-    textTransform: 'uppercase',
-  },
-  locationField: {
-    height: 52,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   foot: {
     padding: 24,
