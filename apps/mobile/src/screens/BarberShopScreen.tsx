@@ -60,6 +60,8 @@ import {
 } from '@my-barber/types';
 import type { AppTheme } from '../lib/restyle';
 import { BarberMapPreview } from '../molecules/BarberMapPreview';
+import { ShopSkeleton } from '../molecules/ShopSkeleton';
+import { photoSource } from '../lib/photoSource';
 import {
   distanceKm,
   extractBarberCoordinate,
@@ -85,7 +87,7 @@ export const BarberShopScreen: React.FC = () => {
   const tabBarPadding = TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
   const { id } = useLocalSearchParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<TabKey>('bio');
-  const { favoriteIds, pendingIds, toggleFavorite } = useFavoriteBarbers();
+  const { favoriteIds, toggleFavorite } = useFavoriteBarbers();
 
   // The header (back/share/heart) is fixed in screen space, overlaid on the
   // photo hero — its glass/white styling only reads once the dark photo is
@@ -196,10 +198,8 @@ export const BarberShopScreen: React.FC = () => {
 
   if (barbersQuery.isLoading && !barber) {
     return (
-      <ScreenLayout>
-        <View style={styles.center}>
-          <Text style={{ color: theme.colors.muted }}>{t('common.loading')}</Text>
-        </View>
+      <ScreenLayout edgeToEdgeTop>
+        <ShopSkeleton coverHeight={COVER_HEIGHT} />
       </ScreenLayout>
     );
   }
@@ -228,20 +228,16 @@ export const BarberShopScreen: React.FC = () => {
     `${barber.firstName} ${barber.lastName}`;
   const initials = `${barber.firstName[0] ?? ''}${barber.lastName[0] ?? ''}`;
   const isFavorited = favoriteIds.has(barber.id);
-  const isFavoritePending = pendingIds.has(barber.id);
 
   const TABS: Array<{ key: TabKey; label: string }> = [
-    { key: 'bio', label: t('barber.schedule') },
+    { key: 'bio', label: t('barber.scheduleTab') },
     { key: 'services', label: t('barber.services') },
     { key: 'portfolio', label: t('barber.portfolio') },
     { key: 'reviews', label: t('barber.reviews') },
   ];
 
   return (
-    // contentStyle backgroundColor matches the cover's dark fallback/scrim
-    // tone so the iOS overscroll bounce at the top reveals more of the same
-    // dark cover instead of flashing the screen's light bg.
-    <ScreenLayout edgeToEdgeTop contentStyle={{ backgroundColor: '#0a0a0a' }}>
+    <ScreenLayout edgeToEdgeTop>
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -251,11 +247,18 @@ export const BarberShopScreen: React.FC = () => {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Pulling past the top shows more dark cover. The bottom bounce keeps
+            the page colour. */}
+        <View
+          style={[styles.overscrollFill, { backgroundColor: barber.avatar ? '#0a0a0a' : '#2c2c2c' }]}
+          pointerEvents="none"
+        />
+
         {/* Cover: barber's avatar, or a neutral gradient + initials if unset */}
         <View style={styles.cover}>
           {barber.avatar ? (
             <Image
-              source={{ uri: barber.avatar }}
+              source={photoSource(barber.avatar)}
               style={StyleSheet.absoluteFillObject}
               contentFit="cover"
               transition={150}
@@ -350,7 +353,8 @@ export const BarberShopScreen: React.FC = () => {
         {/* Inline book CTA */}
         <View style={styles.section}>
           <Button
-            label={t('barber.bookSeat')}
+            label={t(barber.services?.length ? 'barber.bookSeat' : 'barber.noServices')}
+            disabled={!barber.services?.length}
             fullWidth
             onPress={() => router.push(`/booking/${barber.id}`)}
           />
@@ -536,7 +540,7 @@ export const BarberShopScreen: React.FC = () => {
                     ]}
                   >
                     <Image
-                      source={{ uri }}
+                      source={photoSource(uri)}
                       style={StyleSheet.absoluteFillObject}
                       contentFit="cover"
                       transition={120}
@@ -661,27 +665,18 @@ export const BarberShopScreen: React.FC = () => {
               hapticToggle();
               toggleFavorite(barber.id);
             }}
-            disabled={isFavoritePending}
             style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel={t('barber.saveToggle')}
           >
             <Animated.View style={[StyleSheet.absoluteFillObject, styles.iconBtnPill, headerPillStyle]} />
-            {isFavoritePending ? (
-              <ActivityIndicator size="small" color={headerSolid ? theme.colors.fg : '#fff'} />
-            ) : (
-              <Icon
-                name={isFavorited ? 'heart-filled' : 'heart'}
-                size={18}
-                color={
-                  !headerSolid
-                    ? '#fff'
-                    : isFavorited
-                      ? theme.colors.accent
-                      : theme.colors.fg
-                }
-              />
-            )}
+            <Icon
+              name={isFavorited ? 'heart-filled' : 'heart'}
+              size={18}
+              color={
+                !headerSolid ? '#fff' : isFavorited ? theme.colors.accent : theme.colors.fg
+              }
+            />
           </Pressable>
         </View>
       </View>
@@ -800,6 +795,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  overscrollFill: {
+    position: 'absolute',
+    top: -600,
+    left: 0,
+    right: 0,
+    height: 600,
   },
   cover: {
     height: COVER_HEIGHT,

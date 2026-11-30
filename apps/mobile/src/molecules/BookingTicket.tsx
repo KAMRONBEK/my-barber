@@ -21,6 +21,7 @@ import {
   type Booking,
 } from '@my-barber/types';
 import { serviceMinutes } from '../lib/duration';
+import { initialsOf } from '../lib/initials';
 
 export interface BookingTicketProps {
   booking: Booking;
@@ -56,7 +57,7 @@ export const BookingTicket: React.FC<BookingTicketProps> = ({
       ]}
     >
       <View style={styles.head}>
-        <Avatar size={44} initials={barberDisplay.slice(0, 2)} />
+        <Avatar size={44} initials={initialsOf(barberDisplay)} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text
             style={{

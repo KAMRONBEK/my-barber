@@ -47,6 +47,7 @@ import {
   type ApiService,
 } from '../../src/lib/api';
 import type { AppTheme } from '../../src/lib/restyle';
+import { photoSource } from '../../src/lib/photoSource';
 
 export default function BarberPortfolioEditScreen() {
   const theme = useTheme<AppTheme>();
@@ -332,7 +333,7 @@ export default function BarberPortfolioEditScreen() {
           >
             {barber?.avatar ? (
               <Image
-                source={{ uri: barber.avatar }}
+                source={photoSource(barber.avatar)}
                 style={StyleSheet.absoluteFillObject}
                 contentFit="cover"
                 transition={150}
@@ -614,7 +615,7 @@ export default function BarberPortfolioEditScreen() {
                   ]}
                 >
                   <Image
-                    source={{ uri }}
+                    source={photoSource(uri)}
                     style={styles.photoImage}
                     contentFit="cover"
                     transition={120}
