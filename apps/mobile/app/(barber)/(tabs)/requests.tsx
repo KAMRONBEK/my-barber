@@ -23,18 +23,14 @@ import {
 } from '../../../src/navigation/BarberTabBar';
 import type { AppTheme } from '../../../src/lib/restyle';
 import { serviceMinutes } from '../../../src/lib/duration';
+import {
+  formatDayMonth,
+  formatTimeOfDay,
+  formatUZS,
+  formatWeekdayShort,
+} from '../../../src/lib/format';
 
 type FilterTab = 'incoming' | 'declined';
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'hozir';
-  if (mins < 60) return `${mins} min oldin`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} soat oldin`;
-  return `${Math.floor(hours / 24)} kun oldin`;
-}
 
 export default function BarberRequestsScreen() {
   const theme = useTheme<AppTheme>();
@@ -117,7 +113,7 @@ export default function BarberRequestsScreen() {
                 color: theme.colors.accent,
               }}
             >
-              {incomingCount} ta yangi
+              {t('requests.newCount', { count: incomingCount })}
             </Text>
           </View>
         )}
@@ -211,15 +207,8 @@ export default function BarberRequestsScreen() {
             const duration =
               serviceMinutes(b.services);
             const date = new Date(b.timestamp);
-            const dateStr = date.toLocaleDateString('uz-UZ', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-            });
-            const timeStr = date.toLocaleTimeString('uz-UZ', {
-              hour: '2-digit',
-              minute: '2-digit',
-            });
+            const dateStr = `${formatWeekdayShort(date)}, ${formatDayMonth(date)}`;
+            const timeStr = formatTimeOfDay(date);
 
             return (
               <View
@@ -270,15 +259,6 @@ export default function BarberRequestsScreen() {
                         {clientName}
                       </Text>
                     </View>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        color: theme.colors.muted,
-                        marginTop: 2,
-                      }}
-                    >
-                      {timeAgo(b.timestamp)}
-                    </Text>
                   </View>
                   <Text
                     style={{
@@ -287,7 +267,7 @@ export default function BarberRequestsScreen() {
                       color: theme.colors.fg,
                     }}
                   >
-                    {totalPrice.toLocaleString('uz-UZ')} so'm
+                    {formatUZS(totalPrice)}
                   </Text>
                 </View>
 

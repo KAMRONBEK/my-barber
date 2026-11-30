@@ -9,6 +9,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -25,7 +26,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useAppearanceStore } from '../lib/appearance';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
@@ -118,6 +121,16 @@ export const BarberShopScreen: React.FC = () => {
       ),
     };
   });
+
+  // A solid bar fades in behind the header and the status bar, so scrolled
+  // content does not run underneath the buttons.
+  const headerBarStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, HEADER_SOLID_RANGE, [0, 1], 'clamp'),
+  }));
+  const isFocused = useIsFocused();
+  const colorScheme = useColorScheme();
+  const appearanceMode = useAppearanceStore((s) => s.mode);
+  const isDark = (appearanceMode === 'system' ? colorScheme : appearanceMode) === 'dark';
 
   // Percentage width + aspectRatio on portfolioTile collapses to zero size on
   // this RN/Yoga version, so the tile size is computed from the window width
@@ -596,6 +609,23 @@ export const BarberShopScreen: React.FC = () => {
       {/* Fixed header — stays put while the cover/content scroll beneath it.
           Crossfades from glass/white (over the photo) to a solid light pill
           with dark icons once scrolled past it, via headerPillStyle. */}
+      {/* Light status bar icons over the dark cover, the theme's below it.
+          Only while focused, or it would carry over to the next screen. */}
+      {isFocused ? (
+        <StatusBar style={!headerSolid || isDark ? 'light' : 'dark'} />
+      ) : null}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.headerBar,
+          {
+            height: insets.top + 64,
+            backgroundColor: theme.colors.bg,
+            borderBottomColor: theme.colors.border,
+          },
+          headerBarStyle,
+        ]}
+      />
       <View
         style={[styles.coverTop, { top: insets.top + 12 }]}
         pointerEvents="box-none"
@@ -773,6 +803,13 @@ const styles = StyleSheet.create({
     fontSize: 56,
     fontWeight: '700',
     letterSpacing: -1,
+  },
+  headerBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   coverTop: {
     position: 'absolute',

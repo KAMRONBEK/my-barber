@@ -90,7 +90,8 @@ export function parseBirthDate(text: string, now = new Date()): string | null {
   return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
-function minutesOf(time: string): number | null {
+/** Minutes since midnight for a valid `HH:MM`. */
+export function minutesOf(time: string): number | null {
   const match = time.match(/^(\d{2}):(\d{2})$/);
   if (!match) return null;
   const hours = Number(match[1]);

@@ -55,7 +55,7 @@ export default function SignupPasswordScreen() {
     try {
       if (draft.role === 'barber') {
         const { token, barber } = await registerBarber({ ...draft.body, password });
-        await signIn(token, barber, 'barber');
+        await signIn(token, barber, 'barber', { welcome: true });
       } else {
         const { token, client } = await registerClient({ ...draft.body, password });
         await signIn(token, client, 'client');

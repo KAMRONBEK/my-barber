@@ -1,5 +1,5 @@
-// Barber moderation state. New barbers wait until an admin approves them; the
-// server enforces it, the app shows a waiting screen.
+// Barber moderation state. The server decides who is approved; the app shows a
+// waiting screen to everyone else, and briefly to a barber who just signed up.
 
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
@@ -9,6 +9,21 @@ import { useAuthStore, type BarberProfile } from './auth';
 /** Accounts created before moderation existed have no status and are approved. */
 export function isBarberApproved(barber: BarberProfile | null): boolean {
   return (barber?.approval_status ?? 'approved') === 'approved';
+}
+
+/** How long a barber who just signed up sees the waiting screen. */
+export const WELCOME_DELAY_MS = 3_000;
+
+/** Ends the post-sign-up wait; the root layout then opens the app. */
+export function useWelcomeTimer(): void {
+  const welcoming = useAuthStore((s) => s.welcoming);
+  const finishWelcome = useAuthStore((s) => s.finishWelcome);
+
+  useEffect(() => {
+    if (!welcoming) return undefined;
+    const timer = setTimeout(finishWelcome, WELCOME_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [welcoming, finishWelcome]);
 }
 
 /** Re-reads the barber's profile, including the moderation state. */
