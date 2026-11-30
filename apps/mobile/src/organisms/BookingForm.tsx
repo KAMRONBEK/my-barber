@@ -41,6 +41,8 @@ import {
 import { showCreatedBooking } from '../lib/bookings';
 import { queryKeys, STALE } from '../lib/query';
 import { bookingErrorKey } from '../lib/bookingErrors';
+import { ensureNotificationPermission } from '../lib/arrivalNotifications';
+import { registerPushToken } from '../lib/pushToken';
 import type { AppTheme } from '../lib/restyle';
 import { serviceMinutes } from '../lib/duration';
 
@@ -57,11 +59,16 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   const { t } = useTranslation();
   const qc = useQueryClient();
 
-  const services = barber.services ?? [];
+  // A stable order (cheapest first), and nothing chosen for the client.
+  const services = useMemo(
+    () =>
+      [...(barber.services ?? [])].sort(
+        (a, b) => a.price - b.price || a.name.localeCompare(b.name),
+      ),
+    [barber.services],
+  );
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => {
-    return services[0] ? [services[0].id] : [];
-  });
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // Late in the day the form opens on tomorrow instead of a day of greyed times.
   const [selectedDay, setSelectedDay] = useState<Date>(() =>
     firstDayWithTimes({
@@ -149,6 +156,10 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         // TODO: barber shop name and address should come from a dedicated
         //       barber detail endpoint when /client/barbers/:id is available.
         shopDisplay: '',
+      });
+      // The moment notifications make sense: the booking will be answered.
+      void ensureNotificationPermission().then((granted) => {
+        if (granted) void registerPushToken('client');
       });
       onBooked(booking);
     },

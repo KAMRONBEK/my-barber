@@ -22,6 +22,7 @@ import type { AppTheme } from '../lib/restyle';
 const ROUTE_ICONS: Record<string, IconName> = {
   index: 'home',
   search: 'search',
+  bookings: 'calendar',
   profile: 'user',
 };
 

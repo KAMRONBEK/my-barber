@@ -108,7 +108,9 @@ export default function RootLayout() {
     if (status !== 'authenticated' || !role) return;
 
     let cancelled = false;
-    void ensureNotificationPermission().then((granted) => {
+    // Clients are asked after their first booking, when the reason is clear;
+    // barbers need requests straight away.
+    void ensureNotificationPermission(role === 'barber').then((granted) => {
       if (granted && !cancelled) void registerPushToken(role);
     });
 
@@ -240,7 +242,6 @@ export default function RootLayout() {
             segments[0] === 'notifications' ||
             segments[0] === 'bookings' ||
             (segments[0] as string) === 'review' ||
-            segments[0] === 'cuts-history' ||
             segments[0] === 'saved-barbers';
           if (!onValidClientScreen) {
             router.replace('/(tabs)' as any);

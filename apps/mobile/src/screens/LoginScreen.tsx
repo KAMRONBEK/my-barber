@@ -4,7 +4,6 @@
 
 import React, { useRef, useState } from 'react';
 import {
-  Alert,
   Keyboard,
   Linking,
   // Platform, // used by the commented-out Apple sign-in button
@@ -31,11 +30,11 @@ import { useAuthStore } from '../lib/auth';
 import { authErrorKey } from '../lib/authErrors';
 import { useEntryStore } from '../lib/entry';
 import type { AppTheme } from '../lib/restyle';
+import { supportMailto } from '../lib/links';
 import { useCanGoBack } from '../lib/useCanGoBack';
 
 // There is no self-service password reset (no email or SMS), so the link calls
 // support and only appears when a support number is configured.
-const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE?.trim();
 
 export const LoginScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
@@ -80,11 +79,9 @@ export const LoginScreen: React.FC = () => {
     }
   }
 
+  // Passwords are reset by support: the link opens a letter to them.
   function onForgotPassword() {
-    Alert.alert(t('auth.forgotPassword'), t('auth.forgotPasswordHelp', { phone: SUPPORT_PHONE }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('auth.callSupport'), onPress: () => void Linking.openURL(`tel:${SUPPORT_PHONE}`) },
-    ]);
+    void Linking.openURL(supportMailto(t('help.forgotSubject')));
   }
 
   // function onAppleSignIn() {
@@ -334,18 +331,16 @@ export const LoginScreen: React.FC = () => {
         </Pressable>
       )}
 
-      {SUPPORT_PHONE ? (
-        <Pressable
-          onPress={onForgotPassword}
-          style={styles.forgotWrap}
-          accessibilityRole="link"
-          testID="login-forgot-password"
-        >
-          <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '500' }}>
-            {t('auth.forgotPassword')}
-          </Text>
-        </Pressable>
-      ) : null}
+      <Pressable
+        onPress={onForgotPassword}
+        style={styles.forgotWrap}
+        accessibilityRole="link"
+        testID="login-forgot-password"
+      >
+        <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '500' }}>
+          {t('auth.forgotPassword')}
+        </Text>
+      </Pressable>
     </FormScreen>
   );
 };

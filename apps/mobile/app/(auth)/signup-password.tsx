@@ -12,6 +12,7 @@ import { Icon } from '../../src/atoms/Icon';
 import { Input } from '../../src/atoms/Input';
 import { Text } from '../../src/atoms/Text';
 import { SignupStep } from '../../src/templates/SignupStep';
+import { ConsentNote } from '../../src/molecules/ConsentNote';
 import { registerBarber, registerClient } from '../../src/lib/api';
 import { useAuthStore } from '../../src/lib/auth';
 import { authErrorKey } from '../../src/lib/authErrors';
@@ -92,6 +93,7 @@ export default function SignupPasswordScreen() {
       disabled={!ready}
       loading={submitting}
       testID="signup-submit"
+      note={<ConsentNote />}
     >
       <Input
         ref={passwordRef}

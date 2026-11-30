@@ -13,7 +13,7 @@ import { Avatar } from '../atoms/Avatar';
 import type { ApiBarberFull } from '../lib/api';
 import { formatDistanceKm } from '../lib/maps';
 import { openState } from '../lib/openState';
-import { formatUZS } from '../lib/format';
+import { formatPriceFrom, formatRating } from '../lib/format';
 import { hapticToggle } from '../lib/haptics';
 import type { AppTheme } from '../lib/restyle';
 
@@ -126,7 +126,7 @@ export const BarberListRow: React.FC<{
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, gap: 4 }}>
           <Icon name="star" size={11} color={theme.colors.accent} />
           <Text style={{ fontSize: 12, color: theme.colors.muted, fontWeight: '600' }}>
-            {barber.ratingAverage ? barber.ratingAverage.toFixed(1) : '—'}
+            {barber.ratingAverage ? formatRating(barber.ratingAverage) : '—'}
           </Text>
           {barber.ratingCount ? (
             <Text style={{ fontSize: 12, color: theme.colors.muted2 }}>
@@ -154,7 +154,7 @@ export const BarberListRow: React.FC<{
               color: theme.colors.accent,
             }}
           >
-            {t('barber.priceFrom')} {formatUZS(minPrice)}
+            {formatPriceFrom(minPrice)}
           </Text>
         ) : null}
       </View>

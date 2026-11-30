@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
+import { PRIVACY_URL, TERMS_URL, WEBSITE_URL, supportMailto } from '../lib/links';
 import { Icon } from '../atoms/Icon';
 import type { AppTheme } from '../lib/restyle';
 
@@ -22,7 +23,6 @@ export interface HelpSheetRef {
   close: () => void;
 }
 
-const WEBSITE_URL = 'https://my-barber.uz/';
 
 export const HelpSheet = React.forwardRef<HelpSheetRef>((_, ref) => {
   const theme = useTheme<AppTheme>();
@@ -39,10 +39,17 @@ export const HelpSheet = React.forwardRef<HelpSheetRef>((_, ref) => {
     if (index === -1) sheetRef.current?.dismiss();
   }, []);
 
-  const onVisitWebsite = useCallback(async () => {
+  const open = useCallback(async (url: string) => {
     sheetRef.current?.dismiss();
-    await Linking.openURL(WEBSITE_URL);
+    await Linking.openURL(url);
   }, []);
+
+  const links = [
+    { key: 'support', label: t('help.writeSupport'), url: supportMailto(t('help.supportSubject')) },
+    { key: 'privacy', label: t('help.privacy'), url: PRIVACY_URL },
+    { key: 'terms', label: t('help.terms'), url: TERMS_URL },
+    { key: 'website', label: t('profile.visitWebsite'), url: WEBSITE_URL },
+  ];
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -71,17 +78,20 @@ export const HelpSheet = React.forwardRef<HelpSheetRef>((_, ref) => {
         <Text style={[styles.title, { color: theme.colors.fg }]}>
           {t('profile.help')}
         </Text>
-        <Pressable
-          onPress={onVisitWebsite}
-          style={styles.row}
-          accessibilityRole="button"
-          testID="help-visit-website"
-        >
-          <Icon name="arrow-right" size={16} color={theme.colors.accent} />
-          <Text style={{ flex: 1, fontSize: 15, fontWeight: '500', color: theme.colors.fg }}>
-            {t('profile.visitWebsite')}
-          </Text>
-        </Pressable>
+        {links.map((link) => (
+          <Pressable
+            key={link.key}
+            onPress={() => void open(link.url)}
+            style={styles.row}
+            accessibilityRole="button"
+            testID={`help-${link.key}`}
+          >
+            <Icon name="arrow-right" size={16} color={theme.colors.accent} />
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: '500', color: theme.colors.fg }}>
+              {link.label}
+            </Text>
+          </Pressable>
+        ))}
       </BottomSheetView>
     </BottomSheetModal>
   );

@@ -7,7 +7,9 @@ import { formatWorkingHours } from '@my-barber/types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
+  Share,
   ScrollView,
   StyleSheet,
   useColorScheme,
@@ -48,12 +50,10 @@ import { hapticToggle } from '../lib/haptics';
 import { queryKeys, STALE } from '../lib/query';
 import {
   formatUZS,
+  formatRating,
   formatAmountGrouped,
   formatDurationMinutes,
-  formatWeekdayLong,
   formatDayMonth,
-  startOfDay,
-  addDays,
 } from '../lib/format';
 import {
   DEFAULT_SERVICE_DURATION_MINUTES,
@@ -187,14 +187,7 @@ export const BarberShopScreen: React.FC = () => {
   });
 
   // The API only exposes a single workingHours string (e.g. "09:00 - 18:00")
-  // applied every day — there's no per-day schedule yet — so the weekly list
-  // below repeats it across Mon–Sun and only distinguishes "today".
-  const weekDays = useMemo(() => {
-    const now = new Date();
-    const mondayOffset = now.getDay() === 0 ? -6 : 1 - now.getDay();
-    const monday = addDays(startOfDay(now), mondayOffset);
-    return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  }, []);
+  // applied every day, so the schedule is one row.
 
   if (barbersQuery.isLoading && !barber) {
     return (
@@ -301,7 +294,7 @@ export const BarberShopScreen: React.FC = () => {
             <View style={[styles.ratingBadge, styles.iconBtnDark]}>
               <Icon name="star" size={12} color="#fff" />
               <Text style={styles.ratingBadgeText}>
-                {rating ? rating.toFixed(1) : String.fromCharCode(8212)}
+                {rating ? formatRating(rating) : String.fromCharCode(8212)}
               </Text>
             </View>
           </View>
@@ -351,13 +344,29 @@ export const BarberShopScreen: React.FC = () => {
         </View>
 
         {/* Inline book CTA */}
-        <View style={styles.section}>
-          <Button
-            label={t(barber.services?.length ? 'barber.bookSeat' : 'barber.noServices')}
-            disabled={!barber.services?.length}
-            fullWidth
-            onPress={() => router.push(`/booking/${barber.id}`)}
-          />
+        <View style={[styles.section, styles.ctaRow]}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={t(barber.services?.length ? 'barber.bookSeat' : 'barber.noServices')}
+              disabled={!barber.services?.length}
+              fullWidth
+              onPress={() => router.push(`/booking/${barber.id}`)}
+            />
+          </View>
+          {barber.phone ? (
+            <Pressable
+              onPress={() => void Linking.openURL(`tel:${barber.phone}`)}
+              style={[
+                styles.callBtn,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('barber.call')}
+              testID="barber-call"
+            >
+              <Icon name="phone" size={20} color={theme.colors.fg} />
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Segmented tab control — single continuous track, inset active pill */}
@@ -385,38 +394,20 @@ export const BarberShopScreen: React.FC = () => {
             <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
               {t('barber.schedule')}
             </Text>
-            <View style={{ marginTop: 8, gap: 8 }}>
-              {weekDays.map((d) => {
-                const isToday = d.toDateString() === new Date().toDateString();
-                return (
-                  <View
-                    key={d.toISOString()}
-                    style={[
-                      styles.scheduleRow,
-                      {
-                        backgroundColor: theme.colors.surface,
-                        borderColor: theme.colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      {isToday ? (
-                        <View
-                          style={[styles.scheduleDot, { backgroundColor: theme.colors.success }]}
-                        />
-                      ) : null}
-                      <Text style={{ fontSize: 14, color: theme.colors.fg }}>
-                        {formatWeekdayLong(d)}
-                      </Text>
-                    </View>
-                    <Text style={{ fontSize: 14, color: theme.colors.muted }}>
-                      {barber.workingHours
-                        ? formatWorkingHours(barber.workingHours)
-                        : String.fromCharCode(8212)}
-                    </Text>
-                  </View>
-                );
-              })}
+            <View style={{ marginTop: 8 }}>
+              <View
+                style={[
+                  styles.scheduleRow,
+                  { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                ]}
+              >
+                <Text style={{ fontSize: 14, color: theme.colors.fg }}>{t('barber.everyDay')}</Text>
+                <Text style={{ fontSize: 14, color: theme.colors.muted }}>
+                  {barber.workingHours
+                    ? formatWorkingHours(barber.workingHours)
+                    : String.fromCharCode(8212)}
+                </Text>
+              </View>
             </View>
 
             {/* Mini map */}
@@ -656,10 +647,19 @@ export const BarberShopScreen: React.FC = () => {
           <Icon name="back" size={18} color={headerSolid ? theme.colors.fg : '#fff'} />
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={styles.iconBtn}>
+          <Pressable
+            onPress={() =>
+              void Share.share({
+                message: `${barber.firstName} ${barber.lastName} - ${t('barber.shareText')}: https://my-barber.uz`,
+              })
+            }
+            style={styles.iconBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('barber.share')}
+          >
             <Animated.View style={[StyleSheet.absoluteFillObject, styles.iconBtnPill, headerPillStyle]} />
             <Icon name="share" size={18} color={headerSolid ? theme.colors.fg : '#fff'} />
-          </View>
+          </Pressable>
           <Pressable
             onPress={() => {
               hapticToggle();
@@ -946,6 +946,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
+  },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  callBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scheduleRow: {
     flexDirection: 'row',

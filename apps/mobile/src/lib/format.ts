@@ -36,6 +36,11 @@ export function formatPriceFrom(amount: number): string {
   return i18n.t('common.from', { value: formatAmountGrouped(amount) });
 }
 
+/** "4,9": one decimal with a comma, the same on every screen. */
+export function formatRating(rating: number): string {
+  return rating.toFixed(1).replace('.', ',');
+}
+
 export function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }

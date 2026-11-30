@@ -67,7 +67,6 @@ describe('barber list', () => {
       'Unknown',
     ]);
     expect(names(listBarbers(all, { filter: 'open', now: tashkent(10) }))).toEqual(['Near']);
-    expect(names(listBarbers(all, { filter: 'beard' }))).toEqual(['Far']);
   });
 });
 

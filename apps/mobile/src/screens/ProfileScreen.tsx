@@ -1,11 +1,11 @@
-// Profile / settings screen. Reads /client/getMe, shows ID card + stats
-// divider + sectioned menu.
+// Profile / settings screen. Reads /client/getMe, shows the ID card and a
+// sectioned menu.
 
 import React, { useEffect, useRef } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   View,
 } from 'react-native';
@@ -31,7 +31,6 @@ import { clearPushToken } from '../lib/pushToken';
 import { useAppearanceStore, type AppearanceMode } from '../lib/appearance';
 import { useLocaleStore } from '../lib/locale';
 import { useFavoriteBarbers } from '../hooks/useFavoriteBarbers';
-import { COMPLETED_CUTS_QUERY_KEY, fetchCompletedCuts } from '../lib/bookings';
 import type { SupportedLocale } from '../lib/i18n';
 import { queryKeys, STALE } from '../lib/query';
 import type { AppTheme } from '../lib/restyle';
@@ -89,57 +88,26 @@ export const ProfileScreen: React.FC = () => {
       : `@${handle}`
     : null;
 
-  async function onSignOut() {
+  function onSignOut() {
+    Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.signOut'), style: 'destructive', onPress: () => void signOutNow() },
+    ]);
+  }
+
+  async function signOutNow() {
     // Best-effort — needs the still-valid JWT, so this must run before
     // signOut() clears it. A failure here shouldn't block sign-out.
     await clearPushToken('client');
     await signOut();
   }
 
-  async function onShare() {
-    const name = profile
-      ? `${profile.firstName} ${profile.lastName}`
-      : 'My Barber';
-    await Share.share({
-      // Never put a phone number into a shared link.
-      message: handle
-        ? `My Barber profilim: https://my-barber.uz/u/${handle}`
-        : 'My Barber: https://my-barber.uz',
-      title: name,
-    });
-  }
-
-  // Count reflects the most recent page (there's no aggregate count
-  // endpoint) — accurate up to the fetch limit, not a true lifetime total
-  // once a client has more than that many completed cuts. Shares its query
-  // key/fetcher with cuts-history.tsx — using a different queryFn under the
-  // same key previously poisoned the cache with mismatched data shapes.
-  const completedCutsQuery = useQuery({
-    queryKey: COMPLETED_CUTS_QUERY_KEY,
-    queryFn: fetchCompletedCuts,
-    staleTime: 60 * 1000,
-    enabled: !!useAuthStore.getState().token,
-  });
-  const cutsCount = completedCutsQuery.data?.length ?? 0;
   const savedCount = favorites.length;
 
   return (
     <ScreenLayout>
       {/* Header action row */}
       <View style={styles.headerRow}>
-        {/* Share icon — left */}
-        <Pressable
-          onPress={onShare}
-          style={[
-            styles.headerBtn,
-            { backgroundColor: theme.colors.surface2, borderColor: theme.colors.border },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.save')}
-        >
-          <Icon name="share" size={17} color={theme.colors.fg} />
-        </Pressable>
-
         <Text
           style={{
             fontSize: 17,
@@ -151,8 +119,6 @@ export const ProfileScreen: React.FC = () => {
           {t('profile.title')}
         </Text>
 
-        {/* Spacer — balances the share button so the title stays centered */}
-        <View style={{ width: 36 }} />
       </View>
 
       <ScrollView
@@ -215,59 +181,6 @@ export const ProfileScreen: React.FC = () => {
           ) : null}
         </View>
 
-        {/* Stats divider */}
-        <View
-          style={[
-            styles.statsRow,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-            },
-          ]}
-        >
-          <Pressable
-            style={styles.stat}
-            onPress={() => router.push('/cuts-history')}
-            accessibilityRole="button"
-          >
-            <Text
-              style={{
-                fontSize: 22,
-                fontWeight: '700',
-                color: theme.colors.fg,
-                fontVariant: ['tabular-nums'],
-              }}
-            >
-              {cutsCount}
-            </Text>
-            <Text style={{ fontSize: 12, color: theme.colors.muted, marginTop: 2 }}>
-              {t('profile.stats.cuts')}
-            </Text>
-          </Pressable>
-          <View
-            style={[styles.statDivider, { backgroundColor: theme.colors.border }]}
-          />
-          <Pressable
-            style={styles.stat}
-            onPress={() => router.push('/saved-barbers')}
-            accessibilityRole="button"
-          >
-            <Text
-              style={{
-                fontSize: 22,
-                fontWeight: '700',
-                color: theme.colors.fg,
-                fontVariant: ['tabular-nums'],
-              }}
-            >
-              {savedCount}
-            </Text>
-            <Text style={{ fontSize: 12, color: theme.colors.muted, marginTop: 2 }}>
-              {t('profile.stats.saved')}
-            </Text>
-          </Pressable>
-        </View>
-
         {/* Account */}
         <SectionHeading title={t('profile.section.account')} />
         <Menu>
@@ -277,9 +190,10 @@ export const ProfileScreen: React.FC = () => {
             onPress={() => router.push('/profile-edit')}
           />
           <MenuRow
-            icon="calendar"
-            label={t('bookings.title')}
-            onPress={() => router.push('/bookings')}
+            icon="heart"
+            label={t('profile.stats.saved')}
+            value={String(savedCount)}
+            onPress={() => router.push('/saved-barbers')}
           />
         </Menu>
 
@@ -446,7 +360,7 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 10,
   },

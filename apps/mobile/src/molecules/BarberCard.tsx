@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
-import { formatPriceFrom } from '../lib/format';
+import { formatPriceFrom, formatRating } from '../lib/format';
 import { initialsOf } from '../lib/initials';
 import { photoSource } from '../lib/photoSource';
 import type { AppTheme } from '../lib/restyle';
@@ -89,7 +89,7 @@ export const BarberCard: React.FC<BarberCardProps> = ({
                 marginLeft: 4,
               }}
             >
-              {rating ? rating.toFixed(2).replace('.', ',') : '—'}
+              {rating ? formatRating(rating) : '—'}
             </Text>
           </View>
           {minPrice != null ? (

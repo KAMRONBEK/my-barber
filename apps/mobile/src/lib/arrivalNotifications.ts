@@ -23,8 +23,11 @@ Notifications.setNotificationHandler({
   }),
 });
 
-/** Requests notification permission (needed to display local notifications). Safe to call repeatedly. */
-export async function ensureNotificationPermission(): Promise<boolean> {
+/**
+ * Whether notifications are allowed; asks the system only when `ask` is true
+ * (the default). Safe to call repeatedly.
+ */
+export async function ensureNotificationPermission(ask = true): Promise<boolean> {
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
@@ -35,6 +38,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 
     const existing = await Notifications.getPermissionsAsync();
     if (existing.status === 'granted') return true;
+    if (!ask) return false;
 
     const requested = await Notifications.requestPermissionsAsync();
     return requested.status === 'granted';

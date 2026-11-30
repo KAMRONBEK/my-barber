@@ -18,6 +18,8 @@ export interface ScreenHeaderProps {
   onBack?: () => void;
   titleColor?: string;
   right?: React.ReactNode;
+  /** Tab screens have nowhere to go back to. */
+  showBack?: boolean;
 }
 
 export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
@@ -26,6 +28,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   onBack,
   titleColor,
   right,
+  showBack = true,
 }) => {
   const theme = useTheme<AppTheme>();
 
@@ -37,9 +40,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       >
         {title}
       </Text>
-      <View style={styles.leftSlot} pointerEvents="box-none">
-        <BackButton tone={tone} onPress={onBack} />
-      </View>
+      {showBack ? (
+        <View style={styles.leftSlot} pointerEvents="box-none">
+          <BackButton tone={tone} onPress={onBack} />
+        </View>
+      ) : null}
       {right ? (
         <View style={styles.rightSlot} pointerEvents="box-none">
           {right}

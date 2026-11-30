@@ -16,7 +16,6 @@ import { useTheme } from '@shopify/restyle';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
-import { Avatar } from '../atoms/Avatar';
 import { BarberCard, BarberRailCard } from '../molecules/BarberCard';
 import { UpcomingBanner } from '../molecules/UpcomingBanner';
 import { BarberSkeletons } from '../molecules/BarberSkeletons';
@@ -27,7 +26,6 @@ import {
   TAB_BAR_BOTTOM_OFFSET,
 } from '../navigation/GlassTabBar';
 import {
-  getBanner,
   getBarbers,
   getClientCompletedBookings,
   getUnreadNotificationCount,
@@ -41,6 +39,7 @@ import {
 } from '../lib/format';
 import { fontFamilies } from '@my-barber/ui';
 import type { AppTheme } from '../lib/restyle';
+import { ratingScore } from '../lib/rating';
 import { UPCOMING_QUERY_KEY, fetchClientBookings, nextBooking } from '../lib/bookings';
 
 export const HomeScreen: React.FC = () => {
@@ -50,14 +49,6 @@ export const HomeScreen: React.FC = () => {
   const client = useAuthStore((s) => s.client);
   const insets = useSafeAreaInsets();
   const tabBarPadding = TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
-
-  const bannerQuery = useQuery({
-    queryKey: queryKeys.banner,
-    queryFn: getBanner,
-    staleTime: STALE.banner,
-  });
-
-  const featured = (bannerQuery.data ?? []).slice(0, 3);
 
   // "Book again" rail: real completed-booking history, grouped by barber for
   // a genuine visit count — not the generic banner feed. allBarbersQuery
@@ -73,6 +64,18 @@ export const HomeScreen: React.FC = () => {
     queryFn: () => getBarbers(0, 50),
     staleTime: STALE.banner,
   });
+  // "Best barbers": the three with the strongest rating, not the first three stored.
+  const featured = useMemo(
+    () =>
+      [...(allBarbersQuery.data ?? [])]
+        .sort(
+          (a, b) =>
+            ratingScore(b.ratingAverage, b.ratingCount) -
+            ratingScore(a.ratingAverage, a.ratingCount),
+        )
+        .slice(0, 3),
+    [allBarbersQuery.data],
+  );
   const railBarbers = useMemo(() => {
     const byBarber = new Map<string, { count: number; lastTimestamp: string }>();
     for (const b of completedBookingsQuery.data ?? []) {
@@ -112,8 +115,7 @@ export const HomeScreen: React.FC = () => {
 
   // The rail sits above the featured list: both appear together, so neither
   // pushes the other down.
-  const listsLoading =
-    bannerQuery.isLoading || completedBookingsQuery.isLoading || allBarbersQuery.isLoading;
+  const listsLoading = completedBookingsQuery.isLoading || allBarbersQuery.isLoading;
 
   const today = new Date();
 
@@ -198,18 +200,6 @@ export const HomeScreen: React.FC = () => {
                 />
               ) : null}
             </Pressable>
-            <Pressable
-              onPress={() => router.push('/(tabs)/profile' as any)}
-              accessibilityRole="button"
-              accessibilityLabel={t('tabs.profile')}
-              testID="home-avatar"
-            >
-              <Avatar
-                size={40}
-                uri={client?.avatar ?? undefined}
-                initials={`${client?.firstName?.[0] ?? ''}${client?.lastName?.[0] ?? ''}`}
-              />
-            </Pressable>
           </View>
         </View>
 
@@ -245,12 +235,6 @@ export const HomeScreen: React.FC = () => {
               >
                 {t('home.bookAgain')}
               </Text>
-              <Text
-                onPress={() => router.push('/(tabs)/search' as any)}
-                style={{ color: theme.colors.accent, fontSize: 13 }}
-              >
-                {t('home.seeAll')}
-              </Text>
             </View>
             <ScrollView
               horizontal
@@ -281,7 +265,7 @@ export const HomeScreen: React.FC = () => {
             >
               {t('home.featuredTitle')}
             </Text>
-            {!listsLoading && (bannerQuery.data ?? []).length > 0 ? (
+            {!listsLoading && featured.length > 0 ? (
               <Text
                 onPress={() => router.push('/(tabs)/search' as any)}
                 style={{ color: theme.colors.accent, fontSize: 13 }}

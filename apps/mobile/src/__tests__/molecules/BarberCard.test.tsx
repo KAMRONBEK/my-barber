@@ -18,7 +18,7 @@ describe('BarberCard', () => {
   it('renders rating when present', () => {
     const barber = makeApiBarber({ ratingAverage: 4.87 });
     const { getByText } = renderWithProviders(<BarberCard barber={barber} />);
-    expect(getByText('4,87')).toBeTruthy();
+    expect(getByText('4,9')).toBeTruthy();
   });
 
   it('renders — instead of rating when ratingAverage is 0', () => {

@@ -92,7 +92,7 @@
     "portfolio": "Portfolio",
     "reviews": "Sharhlar",
     "about": "Haqida",
-    "bookSeat": "O'rindiq band qilish",
+    "bookSeat": "Yozilish",
     "priceFrom": "Narx",
     "openUntil": "{{time}} gacha ochiq",
     "experienceYears": "{{years}} yil",
@@ -100,7 +100,7 @@
     "distance": "Masofa",
     "rating": "Reyting",
     "ratingReviews": "{{count}} sharh",
-    "priceLabel": "Narx",
+    "priceLabel": "Narx (dan)",
     "saveToggle": "Saqlash",
     "share": "Ulashish",
     "aboutMe": "O'zim haqimda",
@@ -109,7 +109,10 @@
     "more": "Batafsil",
     "directions": "Yo'nalish",
     "kmAway": "{{distance}} km uzoqlikda",
-    "allServices": "Barchasi {{count}} ta"
+    "allServices": "Barchasi {{count}} ta",
+    "shareText": "My Barber barberi",
+    "call": "Qo'ng'iroq qilish",
+    "everyDay": "Har kuni"
   },
   "booking": {
     "title": "Uchrashuv band qilish",
@@ -257,7 +260,6 @@
     "filterRating": "Reyting bo'yicha",
     "filterDistance": "Avval yaqinlar",
     "filterOpen": "Hozir ochiq",
-    "filterBeard": "Soqol",
     "resultCount": "{{count}} ta sartarosh",
     "open": "Ochiq",
     "closed": "Yopiq",
@@ -316,7 +318,9 @@
       "client": "Mijoz",
       "barber": "Sartarosh"
     },
-    "deleteAccount": "Akkauntni o'chirish"
+    "deleteAccount": "Akkauntni o'chirish",
+    "signOutConfirmTitle": "Akkauntdan chiqasizmi?",
+    "signOutConfirmBody": "Yana yozilish uchun qayta kirishingiz kerak."
   },
   "calendar": {
     "now": "HOZIR",
@@ -554,5 +558,15 @@
     "confirm": "Akkauntni butunlay o'chirish",
     "wrongPassword": "Parol noto'g'ri.",
     "failed": "O'chirib bo'lmadi. Keyinroq qayta urinib ko'ring."
+  },
+  "help": {
+    "writeSupport": "Qo'llab-quvvatlashga yozish",
+    "supportSubject": "My Barber: savol",
+    "privacy": "Maxfiylik siyosati",
+    "terms": "Foydalanish shartlari",
+    "forgot": "Parolni unutdingizmi?",
+    "forgotSubject": "My Barber: kirishni tiklash",
+    "consent": "Tugmani bosib, siz quyidagilarga rozilik bildirasiz",
+    "and": "va"
   }
 }

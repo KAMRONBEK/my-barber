@@ -27,13 +27,12 @@ import { useFavoriteBarbers } from '../../src/hooks/useFavoriteBarbers';
 import { queryKeys, STALE } from '../../src/lib/query';
 import type { AppTheme } from '../../src/lib/restyle';
 
-const FILTER_KEYS: BarberFilter[] = ['all', 'rating', 'distance', 'open', 'beard'];
+const FILTER_KEYS: BarberFilter[] = ['all', 'rating', 'distance', 'open'];
 const FILTER_LABELS: Record<BarberFilter, string> = {
   all: 'search.filterAll',
   rating: 'search.filterRating',
   distance: 'search.filterDistance',
   open: 'search.filterOpen',
-  beard: 'search.filterBeard',
 };
 
 export default function SearchScreen() {

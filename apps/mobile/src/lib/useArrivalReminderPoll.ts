@@ -90,11 +90,17 @@ export function useArrivalReminderPoll(): void {
 
     void poll();
     void scheduleUpcoming();
-    const pollInterval = setInterval(() => void poll(), POLL_INTERVAL_MS);
-    const scheduleInterval = setInterval(
-      () => void scheduleUpcoming(),
-      SCHEDULE_INTERVAL_MS,
-    );
+    // A barber's phone has nothing else to remind them, so it keeps asking
+    // while the app is open. A client is covered by the reminder the phone
+    // schedules itself and by the check each time the app comes forward, so
+    // no timers run for them.
+    const timers =
+      role === 'barber'
+        ? [
+            setInterval(() => void poll(), POLL_INTERVAL_MS),
+            setInterval(() => void scheduleUpcoming(), SCHEDULE_INTERVAL_MS),
+          ]
+        : [];
 
     const subscription = AppState.addEventListener('change', (next) => {
       if (appState.current !== 'active' && next === 'active') {
@@ -106,8 +112,7 @@ export function useArrivalReminderPoll(): void {
 
     return () => {
       cancelled = true;
-      clearInterval(pollInterval);
-      clearInterval(scheduleInterval);
+      timers.forEach((timer) => clearInterval(timer));
       subscription.remove();
     };
   }, [status, role, barberApproved]);

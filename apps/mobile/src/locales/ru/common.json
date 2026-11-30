@@ -92,7 +92,7 @@
     "portfolio": "Работы",
     "reviews": "Отзывы",
     "about": "О себе",
-    "bookSeat": "Забронировать кресло",
+    "bookSeat": "Записаться",
     "priceFrom": "Цена",
     "openUntil": "Открыт до {{time}}",
     "experienceYears": "{{years}} лет",
@@ -100,7 +100,7 @@
     "distance": "Расстояние",
     "rating": "Рейтинг",
     "ratingReviews": "Отзывов: {{count}}",
-    "priceLabel": "Цена",
+    "priceLabel": "Цена от",
     "saveToggle": "Сохранить",
     "share": "Поделиться",
     "aboutMe": "О себе",
@@ -109,7 +109,10 @@
     "allServices": "Все {{count}}",
     "directions": "Маршрут",
     "kmAway": "{{distance}} км от вас",
-    "more": "Подробнее"
+    "more": "Подробнее",
+    "shareText": "барбер в My Barber",
+    "call": "Позвонить",
+    "everyDay": "Ежедневно"
   },
   "booking": {
     "title": "Записаться",
@@ -257,7 +260,6 @@
     "filterRating": "По рейтингу",
     "filterDistance": "Сначала рядом",
     "filterOpen": "Сейчас открыт",
-    "filterBeard": "Борода",
     "resultCount": "Найдено: {{count}}",
     "open": "Открыт",
     "closed": "Закрыт",
@@ -316,7 +318,9 @@
       "client": "Клиент",
       "barber": "Барбер"
     },
-    "deleteAccount": "Удалить аккаунт"
+    "deleteAccount": "Удалить аккаунт",
+    "signOutConfirmTitle": "Выйти из аккаунта?",
+    "signOutConfirmBody": "Чтобы снова записываться, нужно будет войти."
   },
   "calendar": {
     "now": "СЕЙЧАС",
@@ -554,5 +558,15 @@
     "confirm": "Удалить аккаунт навсегда",
     "wrongPassword": "Неверный пароль.",
     "failed": "Не удалось удалить. Попробуйте позже."
+  },
+  "help": {
+    "writeSupport": "Написать в поддержку",
+    "supportSubject": "My Barber: вопрос",
+    "privacy": "Политика конфиденциальности",
+    "terms": "Условия использования",
+    "forgot": "Забыли пароль?",
+    "forgotSubject": "My Barber: восстановление доступа",
+    "consent": "Нажимая кнопку, вы принимаете",
+    "and": "и"
   }
 }

@@ -4,10 +4,9 @@
 import type { ApiBarberFull } from './api';
 import { distanceKm, extractBarberCoordinate, type LatLng } from './maps';
 import { openState } from './openState';
+import { ratingScore } from './rating';
 
-export type BarberFilter = 'all' | 'rating' | 'distance' | 'open' | 'beard';
-
-const BEARD = /soqol|бород|beard/i;
+export type BarberFilter = 'all' | 'rating' | 'distance' | 'open';
 
 /** Kilometres to the barber, or null when either position is unknown. */
 export function kmTo(barber: ApiBarberFull, user: LatLng | null): number | null {
@@ -36,12 +35,11 @@ export function listBarbers(
         const state = openState(b.workingHours, now);
         return state === 'open' || state === 'closing';
       });
-    case 'beard':
-      return matches.filter((b) => (b.services ?? []).some((s) => BEARD.test(s.name)));
     case 'rating':
       return [...matches].sort(
         (a, b) =>
-          (b.ratingAverage ?? 0) - (a.ratingAverage ?? 0) ||
+          ratingScore(b.ratingAverage, b.ratingCount) -
+            ratingScore(a.ratingAverage, a.ratingCount) ||
           (b.ratingCount ?? 0) - (a.ratingCount ?? 0),
       );
     case 'distance':

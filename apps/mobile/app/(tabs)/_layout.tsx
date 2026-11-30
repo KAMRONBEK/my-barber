@@ -1,5 +1,4 @@
-// Tabs layout. Three tabs: Home, Search, Profile. Bookings is not a tab: it is
-// the stack screen /bookings, so "back" returns to wherever it was opened from.
+// Tabs layout. Four tabs: Home, Search, Bookings, Profile.
 // Uses the custom GlassTabBar (floating pill with blur).
 
 import React, { useEffect } from 'react';
@@ -37,6 +36,12 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: t('tabs.search'),
+        }}
+      />
+      <Tabs.Screen
+        name="bookings"
+        options={{
+          title: t('tabs.bookings'),
         }}
       />
       <Tabs.Screen

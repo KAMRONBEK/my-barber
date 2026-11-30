@@ -5,6 +5,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -26,6 +27,7 @@ import { Button } from '../atoms/Button';
 import { ScreenHeader } from '../molecules/ScreenHeader';
 import { BookingListSkeleton } from '../molecules/BookingListSkeleton';
 import { ScreenLayout } from '../templates/ScreenLayout';
+import { TAB_BAR_PILL_HEIGHT, TAB_BAR_BOTTOM_OFFSET } from '../navigation/GlassTabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cancelBooking, getBarbers } from '../lib/api';
 import {
@@ -234,6 +236,13 @@ export const BookingHistoryScreen: React.FC = () => {
     }
     return map;
   }, [barbersQuery.data]);
+  const phoneByBarber = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of barbersQuery.data ?? []) {
+      if (b.phone) map.set(b.id, b.phone);
+    }
+    return map;
+  }, [barbersQuery.data]);
 
   // Move expired-pending bookings out of "upcoming" (where the backend
   // leaves them forever) and into "past" (where they actually belong,
@@ -242,7 +251,9 @@ export const BookingHistoryScreen: React.FC = () => {
     const upcomingRaw = upcomingQuery.data ?? [];
     const pastRaw = pastQuery.data ?? [];
     if (segment === 'upcoming') {
-      return upcomingRaw.filter((i) => !isExpiredPending(i));
+      return upcomingRaw
+        .filter((i) => !isExpiredPending(i))
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     }
     // Newer APIs already list expired requests under "past".
     const past = new Set(pastRaw.map((i) => i.id));
@@ -262,7 +273,7 @@ export const BookingHistoryScreen: React.FC = () => {
 
   return (
     <ScreenLayout>
-      <ScreenHeader title={t('bookings.title')} />
+      <ScreenHeader title={t('bookings.title')} showBack={false} />
 
       {/* Segmented control — pill shape */}
       <View
@@ -305,7 +316,7 @@ export const BookingHistoryScreen: React.FC = () => {
         style={styles.flex}
         contentContainerStyle={[
           styles.scroll,
-          { backgroundColor: theme.colors.bg, paddingBottom: insets.bottom + 16 },
+          { backgroundColor: theme.colors.bg, paddingBottom: TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 24 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -350,7 +361,7 @@ export const BookingHistoryScreen: React.FC = () => {
                 <View style={{ alignSelf: 'center' }}>
                   <Button
                     label={t('home.browse')}
-                    onPress={() => router.dismissTo('/(tabs)/search' as any)}
+                    onPress={() => router.navigate('/(tabs)/search' as any)}
                   />
                 </View>
               </>
@@ -694,6 +705,18 @@ export const BookingHistoryScreen: React.FC = () => {
                     >
                       {t('review.sent')}
                     </Text>
+                  ) : null}
+
+                  {isCancellable(activeItem) && phoneByBarber.get(activeItem.barber_id) ? (
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      label={t('barber.call')}
+                      onPress={() =>
+                        void Linking.openURL(`tel:${phoneByBarber.get(activeItem.barber_id)}`)
+                      }
+                      testID="booking-call"
+                    />
                   ) : null}
 
                   {isCancellable(activeItem) ? (

@@ -28,6 +28,8 @@ interface Props {
   disabled?: boolean;
   loading?: boolean;
   testID: string;
+  /** Small print under the button, e.g. the consent to the terms. */
+  note?: React.ReactNode;
   scrollRef?: RefObject<ScrollView | null>;
 }
 
@@ -44,6 +46,7 @@ export const SignupStep: React.FC<PropsWithChildren<Props>> = ({
   disabled,
   loading,
   testID,
+  note,
   scrollRef,
   children,
 }) => {
@@ -80,6 +83,7 @@ export const SignupStep: React.FC<PropsWithChildren<Props>> = ({
             loading={loading}
             testID={testID}
           />
+          {note}
         </>
       }
     >
