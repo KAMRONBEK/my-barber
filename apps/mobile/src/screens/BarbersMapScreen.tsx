@@ -7,6 +7,7 @@ import { MapCover } from '../molecules/MapCover';
 import { useMapTheme } from '../lib/useMapTheme';
 import { useMapFraming } from '../lib/useMapFraming';
 import { initialsOf } from '../lib/initials';
+import { photoSource } from '../lib/photoSource';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
@@ -16,8 +17,8 @@ import {
   View,
   Dimensions,
   ActivityIndicator,
-  Image,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -437,8 +438,9 @@ export const BarbersMapScreen: React.FC = () => {
                         />
                         {barber.avatar ? (
                           <Image
-                            source={{ uri: barber.avatar }}
+                            source={photoSource(barber.avatar)}
                             style={StyleSheet.absoluteFillObject}
+                            transition={120}
                           />
                         ) : (
                           <View style={styles.hCardInitials}>

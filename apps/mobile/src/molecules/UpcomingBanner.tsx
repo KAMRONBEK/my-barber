@@ -51,8 +51,9 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
         ]}
         testID="upcoming-loading"
       >
-        <Skeleton style={{ width: '55%', height: 15 }} />
-        <Skeleton style={{ width: '35%', height: 13, marginTop: 8 }} />
+        {/* As tall as the two lines of text that replace them */}
+        <Skeleton style={{ width: '55%', height: 17 }} />
+        <Skeleton style={{ width: '35%', height: 15, marginTop: 8 }} />
       </View>
     );
   }

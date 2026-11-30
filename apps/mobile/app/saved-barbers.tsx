@@ -3,13 +3,15 @@
 // shared with the heart toggle on the search and barber-detail screens.
 
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Text } from '../src/atoms/Text';
 import { Icon } from '../src/atoms/Icon';
 import { BarberListRow } from '../src/molecules/BarberListRow';
+import { BarberSkeletons } from '../src/molecules/BarberSkeletons';
 import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +30,7 @@ export default function SavedBarbersScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const tabBarPadding = TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
-  const { favorites, favoriteIds, pendingIds, isLoading, toggleFavorite } = useFavoriteBarbers();
+  const { favorites, favoriteIds, isLoading, toggleFavorite } = useFavoriteBarbers();
   const { coordinate } = useUserCoordinate();
 
   return (
@@ -41,9 +43,7 @@ export default function SavedBarbersScreen() {
         showsVerticalScrollIndicator={false}
       >
         {isLoading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={theme.colors.accent} />
-          </View>
+          <BarberSkeletons count={3} variant="row" />
         ) : favorites.length === 0 ? (
           <View style={styles.center}>
             <View style={[styles.emptyIcon, { backgroundColor: theme.colors.surface2 }]}>
@@ -75,15 +75,20 @@ export default function SavedBarbersScreen() {
         ) : (
           <View style={styles.list}>
             {favorites.map((barber) => (
-              <BarberListRow
+              // A removed row fades out and the ones below slide up.
+              <Animated.View
                 key={barber.id}
-                barber={barber}
-                distanceKm={kmTo(barber, coordinate)}
-                isSaved={favoriteIds.has(barber.id)}
-                isSaving={pendingIds.has(barber.id)}
-                onPress={() => router.push(`/barber/${barber.id}`)}
-                onToggleSave={() => toggleFavorite(barber.id)}
-              />
+                exiting={FadeOut.duration(180)}
+                layout={LinearTransition.duration(220)}
+              >
+                <BarberListRow
+                  barber={barber}
+                  distanceKm={kmTo(barber, coordinate)}
+                  isSaved={favoriteIds.has(barber.id)}
+                  onPress={() => router.push(`/barber/${barber.id}`)}
+                  onToggleSave={() => toggleFavorite(barber.id)}
+                />
+              </Animated.View>
             ))}
           </View>
         )}

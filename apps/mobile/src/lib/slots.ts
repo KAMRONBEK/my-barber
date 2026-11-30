@@ -121,6 +121,28 @@ export function deriveSlots(input: DeriveSlotsInput): SlotPill[] {
   return pills;
 }
 
+/**
+ * The day the booking screen opens on: the first of the offered days with a
+ * start time still ahead. Bookings already made are not known yet here.
+ */
+export function firstDayWithTimes(input: {
+  totalMinutes: number;
+  working: WorkingWindow;
+  days: number;
+  now?: Date;
+}): Date {
+  const { totalMinutes, working, days, now = new Date() } = input;
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  for (let i = 0; i < days; i += 1) {
+    const day = new Date(today);
+    day.setDate(today.getDate() + i);
+    const slots = deriveSlots({ day, totalMinutes, working, existing: [], now });
+    if (slots.some((s) => s.available)) return day;
+  }
+  return today;
+}
+
 // Light dedup helper for grid rendering: ensures we don't re-render duplicate
 // pills if the working window is misconfigured (e.g. close < open).
 export function uniqueSlots(pills: SlotPill[]): SlotPill[] {

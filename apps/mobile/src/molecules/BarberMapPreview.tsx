@@ -1,11 +1,15 @@
 // Embedded Yandex map preview with a single barber avatar marker (profile / detail screens).
 
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { YandexMapView } from 'expo-yandex-mapkit';
+import { useTheme } from '@shopify/restyle';
+import { Icon } from '../atoms/Icon';
 import { cameraForCoordinate } from '../lib/maps';
 import { useMapTheme } from '../lib/useMapTheme';
 import { BarberMapMarker } from './BarberMapMarker';
+import { MapCover } from './MapCover';
+import type { AppTheme } from '../lib/restyle';
 
 export interface BarberMapPreviewProps {
   coordinate: { latitude: number; longitude: number };
@@ -23,6 +27,8 @@ export const BarberMapPreview: React.FC<BarberMapPreviewProps> = ({
   height = 160,
 }) => {
   const mapTheme = useMapTheme();
+  const theme = useTheme<AppTheme>();
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <View style={[styles.container, { height }]}>
@@ -32,6 +38,7 @@ export const BarberMapPreview: React.FC<BarberMapPreviewProps> = ({
         animated={false}
         {...mapTheme}
         interactiveDisabled
+        onMapLoaded={() => setLoaded(true)}
       >
         <BarberMapMarker
           point={coordinate}
@@ -41,6 +48,9 @@ export const BarberMapPreview: React.FC<BarberMapPreviewProps> = ({
           selected
         />
       </YandexMapView>
+      <MapCover loaded={loaded}>
+        <Icon name="pin" size={22} color={theme.colors.muted2} />
+      </MapCover>
     </View>
   );
 };
