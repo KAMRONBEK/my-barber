@@ -189,7 +189,7 @@ export default function ProfileEditScreen() {
                     { backgroundColor: theme.colors.accent },
                   ]}
                 >
-                  <Icon name="verified" size={14} color={theme.colors.onAccent} />
+                  <Icon name="camera" size={14} color={theme.colors.onAccent} />
                 </View>
               </Pressable>
               <Pressable

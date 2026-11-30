@@ -1,9 +1,8 @@
 // Shared favorites state — backs the heart toggle on BarberShopScreen and
-// SearchScreen, and the "Saqlangan" list on the profile screen. A single
-// query keeps all three in sync (invalidating queryKeys.favorites after any
-// add/remove refreshes everywhere it's used).
+// SearchScreen, and the "Saqlangan" list on the profile screen. The list
+// changes on the tap itself; a failed request puts it back.
 
-import { useState } from 'react';
+import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addFavoriteBarber,
@@ -11,6 +10,7 @@ import {
   removeFavoriteBarber,
   type ApiBarberFull,
 } from '../lib/api';
+import { withFavorite } from '../lib/favorites';
 import { queryKeys } from '../lib/query';
 import { useAuthStore } from '../lib/auth';
 
@@ -18,18 +18,21 @@ export interface UseFavoriteBarbersResult {
   favorites: ApiBarberFull[];
   favoriteIds: Set<string>;
   isLoading: boolean;
-  /** Barber ids with an add/remove request currently in flight. */
-  pendingIds: Set<string>;
   toggleFavorite: (barberId: string) => void;
 }
+
+interface Toggle {
+  barberId: string;
+  saved: boolean;
+}
+
+const MUTATION_KEY = ['favorite-toggle'] as const;
 
 export function useFavoriteBarbers(): UseFavoriteBarbersResult {
   const queryClient = useQueryClient();
   const token = useAuthStore((s) => s.token);
-  // Tracked manually (rather than derived from a single useMutation's
-  // .isPending/.variables) so two different barbers being toggled at once
-  // don't get conflated into one pending id.
-  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+  // One request per barber at a time, so the server sees taps in order.
+  const inFlight = useRef(new Set<string>());
 
   const query = useQuery({
     queryKey: queryKeys.favorites,
@@ -41,47 +44,45 @@ export function useFavoriteBarbers(): UseFavoriteBarbersResult {
   const favorites = query.data ?? [];
   const favoriteIds = new Set(favorites.map((b) => b.id));
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
-
-  function setPending(barberId: string, pending: boolean) {
-    setPendingIds((prev) => {
-      const next = new Set(prev);
-      if (pending) {
-        next.add(barberId);
-      } else {
-        next.delete(barberId);
-      }
-      return next;
-    });
+  function apply(barberId: string, saved: boolean, barber?: ApiBarberFull) {
+    queryClient.setQueryData<ApiBarberFull[]>(queryKeys.favorites, (list) =>
+      withFavorite(list ?? [], barberId, saved, barber),
+    );
   }
 
-  const addMutation = useMutation({
-    mutationFn: addFavoriteBarber,
-    onMutate: (barberId) => setPending(barberId, true),
-    onSettled: (_data, _err, barberId) => setPending(barberId, false),
-    onSuccess: invalidate,
-  });
-  const removeMutation = useMutation({
-    mutationFn: removeFavoriteBarber,
-    onMutate: (barberId) => setPending(barberId, true),
-    onSettled: (_data, _err, barberId) => setPending(barberId, false),
-    onSuccess: invalidate,
+  const mutation = useMutation({
+    mutationKey: MUTATION_KEY,
+    mutationFn: ({ barberId, saved }: Toggle) =>
+      saved ? addFavoriteBarber(barberId) : removeFavoriteBarber(barberId),
+    onMutate: async ({ barberId, saved }) => {
+      const barber = [
+        ...(queryClient.getQueryData<ApiBarberFull[]>(queryKeys.barbers) ?? []),
+        ...(queryClient.getQueryData<ApiBarberFull[]>(queryKeys.favorites) ?? []),
+      ].find((b) => b.id === barberId);
+      apply(barberId, saved, barber);
+      // A list already on its way would undo the change.
+      await queryClient.cancelQueries({ queryKey: queryKeys.favorites });
+      return { barber };
+    },
+    onError: (_error, { barberId, saved }, context) => apply(barberId, !saved, context?.barber),
+    onSettled: (_data, _error, { barberId }) => {
+      inFlight.current.delete(barberId);
+      // The last request to finish fetches the server's list.
+      if (queryClient.isMutating({ mutationKey: MUTATION_KEY }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
+      }
+    },
   });
 
   function toggleFavorite(barberId: string) {
-    if (pendingIds.has(barberId)) return;
-    if (favoriteIds.has(barberId)) {
-      removeMutation.mutate(barberId);
-    } else {
-      addMutation.mutate(barberId);
-    }
+    if (inFlight.current.has(barberId)) return;
+    inFlight.current.add(barberId);
+    mutation.mutate({ barberId, saved: !favoriteIds.has(barberId) });
   }
 
   return {
     favorites,
     favoriteIds,
-    pendingIds,
     isLoading: query.isLoading,
     toggleFavorite,
   };

@@ -1,42 +1,56 @@
-// Plain themed text input. Minimal — login screen and profile-edit are the
-// only consumers for the vertical slice. Wraps RN TextInput with our theme.
+// Themed text input with a label, an error line, a fixed prefix and an
+// optional show/hide button for passwords.
 
-import React from 'react';
-import {
-  StyleSheet,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import React, { forwardRef, useContext, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
+import { Icon } from './Icon';
 import { Text } from './Text';
 import type { AppTheme } from '../lib/restyle';
+import { RevealFocusedContext } from '../lib/revealContext';
 
 export interface InputProps extends TextInputProps {
   label?: string;
   errorText?: string;
   /** Fixed text shown inside the field before the typed value. */
   prefix?: string;
+  /** Adds a button that shows or hides a `secureTextEntry` value. */
+  revealable?: boolean;
 }
 
-export const Input: React.FC<InputProps> = ({
-  label,
-  errorText,
-  prefix,
-  style,
-  ...textProps
-}) => {
+export const Input = forwardRef<TextInput, InputProps>(function Input(
+  { label, errorText, prefix, revealable, style, secureTextEntry, onFocus, onBlur, ...textProps },
+  ref,
+) {
   const theme = useTheme<AppTheme>();
+  const { t } = useTranslation();
+  const [focused, setFocused] = useState(false);
+  const reveal = useContext(RevealFocusedContext);
+  const [revealed, setRevealed] = useState(false);
+  const framed = !!prefix || !!revealable;
   const frame = {
     backgroundColor: theme.colors.surface2,
-    borderColor: errorText ? theme.colors.danger : theme.colors.border,
+    borderColor: errorText ? theme.colors.danger : focused ? theme.colors.fg : theme.colors.border,
+    borderWidth: focused || errorText ? 1 : StyleSheet.hairlineWidth,
   };
   const field = (
     <TextInput
+      ref={ref}
       placeholderTextColor={theme.colors.muted2}
       {...textProps}
+      secureTextEntry={secureTextEntry && !revealed}
+      onFocus={(event) => {
+        setFocused(true);
+        reveal?.();
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
       style={[
-        prefix ? styles.prefixedInput : [styles.input, frame],
+        framed ? styles.framedInput : [styles.input, frame],
         { color: theme.colors.fg },
         style,
       ]}
@@ -58,12 +72,24 @@ export const Input: React.FC<InputProps> = ({
           {label}
         </Text>
       ) : null}
-      {prefix ? (
-        <View style={[styles.input, styles.prefixed, frame]}>
-          <Text style={{ color: theme.colors.fg, fontSize: 15, marginRight: 8 }}>
-            {prefix}
-          </Text>
+      {framed ? (
+        <View style={[styles.input, styles.framed, frame]}>
+          {prefix ? (
+            <Text style={{ color: theme.colors.fg, fontSize: 15, marginRight: 8 }}>{prefix}</Text>
+          ) : null}
           {field}
+          {revealable ? (
+            <Pressable
+              onPress={() => setRevealed((v) => !v)}
+              hitSlop={12}
+              style={styles.reveal}
+              accessibilityRole="button"
+              accessibilityLabel={t(revealed ? 'auth.hidePassword' : 'auth.showPassword')}
+              testID={textProps.testID ? `${textProps.testID}-reveal` : undefined}
+            >
+              <Icon name={revealed ? 'eye-off' : 'eye'} size={20} color={theme.colors.muted} />
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         field
@@ -81,7 +107,7 @@ export const Input: React.FC<InputProps> = ({
       ) : null}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   wrap: {
@@ -92,17 +118,17 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: 14,
     borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
     fontSize: 15,
   },
-  prefixed: {
+  framed: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  prefixedInput: {
+  framedInput: {
     flex: 1,
     height: '100%',
     padding: 0,
     fontSize: 15,
   },
+  reveal: { paddingLeft: 10 },
 });

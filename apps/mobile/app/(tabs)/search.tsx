@@ -13,9 +13,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../../src/atoms/Text';
 import { Icon } from '../../src/atoms/Icon';
 import { BarberListRow } from '../../src/molecules/BarberListRow';
+import { BarberSkeletons } from '../../src/molecules/BarberSkeletons';
+import { Skeleton } from '../../src/atoms/Skeleton';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { getBarbers } from '../../src/lib/api';
 import { kmTo, listBarbers, type BarberFilter } from '../../src/lib/barberList';
@@ -39,7 +42,7 @@ export default function SearchScreen() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<BarberFilter>('all');
-  const { favoriteIds, pendingIds, toggleFavorite } = useFavoriteBarbers();
+  const { favoriteIds, toggleFavorite } = useFavoriteBarbers();
   const { coordinate, request } = useUserCoordinate();
 
   const barbersQuery = useQuery({
@@ -201,8 +204,10 @@ export default function SearchScreen() {
         </Text>
       ) : null}
 
-      {/* Result count */}
-      {!barbersQuery.isLoading && barbers.length > 0 ? (
+      {/* Result count; its line is held while the list loads */}
+      {barbersQuery.isLoading ? (
+        <Skeleton style={styles.countSkeleton} />
+      ) : barbers.length > 0 ? (
         <Text
           style={{
             paddingHorizontal: 20,
@@ -226,23 +231,22 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {barbersQuery.isLoading ? (
-          <Text style={{ color: theme.colors.muted }}>{t('common.loading')}</Text>
+          <BarberSkeletons count={4} variant="row" />
         ) : barbers.length === 0 ? (
           <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
         ) : (
-          <View style={styles.list}>
+          <Animated.View entering={FadeIn.duration(220)} style={styles.list}>
             {barbers.map((b) => (
               <BarberListRow
                 key={b.id}
                 barber={b}
                 distanceKm={kmTo(b, coordinate)}
                 isSaved={favoriteIds.has(b.id)}
-                isSaving={pendingIds.has(b.id)}
                 onPress={() => router.push(`/barber/${b.id}`)}
                 onToggleSave={() => toggleFavorite(b.id)}
               />
             ))}
-          </View>
+          </Animated.View>
         )}
       </ScrollView>
     </ScreenLayout>
@@ -302,5 +306,13 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
+  },
+  // The size of the result count line.
+  countSkeleton: {
+    width: 96,
+    height: 12,
+    marginHorizontal: 20,
+    marginTop: 3,
+    marginBottom: 9,
   },
 });

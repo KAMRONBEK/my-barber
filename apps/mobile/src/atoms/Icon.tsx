@@ -42,7 +42,9 @@ export type IconName =
   | 'locate'
   | 'globe'
   | 'plus'
-  | 'camera';
+  | 'camera'
+  | 'eye'
+  | 'eye-off';
 
 export interface IconProps {
   name: IconName;
@@ -284,6 +286,21 @@ function render(
         <>
           <Path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" {...common} />
           <Circle cx={12} cy={13} r={4} {...common} />
+        </>
+      );
+    case 'eye':
+      return (
+        <>
+          <Path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" {...common} />
+          <Circle cx={12} cy={12} r={3} {...common} />
+        </>
+      );
+    case 'eye-off':
+      return (
+        <>
+          <Path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a20 20 0 0 1 5.06-5.94" {...common} />
+          <Path d="M9.9 5.24A10 10 0 0 1 12 5c7 0 11 7 11 7a20 20 0 0 1-2.16 3.19" {...common} />
+          <Path d="M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22" {...common} />
         </>
       );
     default:
