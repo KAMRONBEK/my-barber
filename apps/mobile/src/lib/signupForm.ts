@@ -56,9 +56,7 @@ export function passwordErrors(password: string, confirm: string): PasswordError
   return errors;
 }
 
-export type SignupResult<T> =
-  | { ok: true; body: T }
-  | { ok: false; errors: SignupErrors };
+export type SignupResult<T> = { ok: true; body: T } | { ok: false; errors: SignupErrors };
 
 function digitsOf(text: string, max: number): string {
   return text.replace(/\D/g, '').slice(0, max);
@@ -122,42 +120,61 @@ export function buildClientSignup(
   };
 }
 
+/** The barber's application is filled in over these screens, in order. */
+export type BarberStep = 'about' | 'salon' | 'hours';
+
+export function barberStepErrors(
+  step: BarberStep,
+  v: SignupValues,
+  point: PickedLocation | null,
+  now = new Date(),
+): SignupErrors {
+  if (step === 'about') {
+    const errors = commonErrors(v);
+    if (!v.lastName.trim()) errors.lastName = 'signup.errors.required';
+    if (v.username.trim().length < 3) errors.username = 'signup.errors.username';
+    if (!parseBirthDate(v.birthDate, now)) errors.birthDate = 'signup.errors.birthDate';
+    return errors;
+  }
+  if (step === 'salon') {
+    // Without a point the shop cannot be shown on the clients' map.
+    if (!point) return { address: 'signup.errors.mapPoint' };
+    return v.address.trim() ? {} : { address: 'signup.errors.required' };
+  }
+  const errors: SignupErrors = {};
+  const opens = minutesOf(v.opensAt);
+  const closes = minutesOf(v.closesAt);
+  if (opens === null) errors.opensAt = 'signup.errors.time';
+  if (closes === null || (opens !== null && closes <= opens)) {
+    errors.closesAt = 'signup.errors.time';
+  }
+  return errors;
+}
+
 export function buildBarberSignup(
   v: SignupValues,
   point: PickedLocation | null,
   now = new Date(),
 ): SignupResult<Omit<BarberRegisterRequest, 'password'>> {
-  const errors = commonErrors(v);
-  const username = v.username.trim();
-  const address = v.address.trim();
-  const birthDate = parseBirthDate(v.birthDate, now);
-  const opens = minutesOf(v.opensAt);
-  const closes = minutesOf(v.closesAt);
-
-  if (!v.lastName.trim()) errors.lastName = 'signup.errors.required';
-  if (username.length < 3) errors.username = 'signup.errors.username';
-  if (!address) errors.address = 'signup.errors.required';
-  if (!birthDate) errors.birthDate = 'signup.errors.birthDate';
-  if (opens === null) errors.opensAt = 'signup.errors.time';
-  if (closes === null || (opens !== null && closes <= opens)) {
-    errors.closesAt = 'signup.errors.time';
-  }
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  const errors: SignupErrors = {
+    ...barberStepErrors('about', v, point, now),
+    ...barberStepErrors('salon', v, point, now),
+    ...barberStepErrors('hours', v, point, now),
+  };
+  if (!point || Object.keys(errors).length > 0) return { ok: false, errors };
 
   return {
     ok: true,
     body: {
-      username,
+      username: v.username.trim(),
       firstName: v.firstName.trim(),
       lastName: v.lastName.trim(),
       phone: phoneFromLocal(v.phone)!,
-      location: point
-        ? {
-            address,
-            coords: { latitude: point.latitude, longitude: point.longitude },
-          }
-        : address.slice(0, 100),
-      birthDate: birthDate!,
+      location: {
+        address: v.address.trim(),
+        coords: { latitude: point.latitude, longitude: point.longitude },
+      },
+      birthDate: parseBirthDate(v.birthDate, now)!,
       workingHours: `${v.opensAt} - ${v.closesAt}`,
     },
   };
