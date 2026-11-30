@@ -33,9 +33,14 @@ function getProjectId(): string | undefined {
 // Avoids redundant PUTs when this fires more than once in a session (e.g.
 // permission effect re-running) — not persisted, just a per-process guard.
 let lastRegistered: string | null = null;
+// The native token last reported by the listener (see below).
+let lastDeviceToken: string | null = null;
 
 /** Fetches this device's Expo push token and registers it with the backend for `role`. No-ops (silently) on simulators, denied permission, or missing EAS config. */
-export async function registerPushToken(role: UserRole): Promise<void> {
+export async function registerPushToken(
+  role: UserRole,
+  devicePushToken?: Notifications.DevicePushToken,
+): Promise<void> {
   try {
     const projectId = getProjectId();
     if (!projectId) return;
@@ -45,6 +50,8 @@ export async function registerPushToken(role: UserRole): Promise<void> {
 
     const { data: token } = await Notifications.getExpoPushTokenAsync({
       projectId,
+      // Without it the library asks the system for the native token again.
+      ...(devicePushToken ? { devicePushToken } : {}),
     });
     if (!token || token === lastRegistered) return;
 
@@ -64,15 +71,18 @@ export async function registerPushToken(role: UserRole): Promise<void> {
 /**
  * Subscribes to native push token rotation (rare — APNs/FCM can reissue the
  * underlying device token) for as long as the caller's effect is mounted.
- * The listener payload is the *native* device token, not an Expo push token
- * (see expo-notifications' TokenEmitter — `PushTokenListener` receives a
- * `DevicePushToken`), so on rotation we re-derive the Expo push token via
- * `registerPushToken` rather than forwarding the event payload directly —
- * the backend only accepts `ExponentPushToken[...]`-shaped tokens.
+ *
+ * Every request for the native token also fires this listener, including the
+ * one inside `getExpoPushTokenAsync`. Asking for it again from here therefore
+ * never ends: the token that arrived is passed on instead, once per value.
+ * It is the *native* token, so the Expo token is still derived from it.
  */
 export function subscribeToPushTokenRotation(role: UserRole) {
-  return Notifications.addPushTokenListener(() => {
-    void registerPushToken(role);
+  return Notifications.addPushTokenListener((devicePushToken) => {
+    const value = String(devicePushToken.data);
+    if (value === lastDeviceToken) return;
+    lastDeviceToken = value;
+    void registerPushToken(role, devicePushToken);
   });
 }
 
