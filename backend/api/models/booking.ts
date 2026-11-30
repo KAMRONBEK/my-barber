@@ -55,6 +55,8 @@ export interface BookingDetails {
   bookingId: string;
   clientFirstName: string;
   clientLastName: string;
+  /** Only filled in for the barber's own bookings. */
+  clientPhone?: string;
   timestamp: string;
   status: BookingStatus;
   services: Array<{

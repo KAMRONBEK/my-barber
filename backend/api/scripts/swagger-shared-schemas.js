@@ -78,6 +78,7 @@ function sharedSchemas() {
         bookingId: { type: 'string' },
         clientFirstName: { type: 'string' },
         clientLastName: { type: 'string' },
+        clientPhone: { type: 'string' },
         timestamp: { type: 'string', format: 'date-time' },
         status: { type: 'string', example: 'confirmed' },
         services: {

@@ -728,6 +728,7 @@ export class BarberServiceClass {
           bookingId: doc.id,
           clientFirstName: clientData?.firstName || '',
           clientLastName: clientData?.lastName || '',
+          clientPhone: clientData?.phone || '',
           timestamp: bookingData.timestamp,
           status: effectiveBookingStatus(
             bookingData.status,
