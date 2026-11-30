@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,7 +28,13 @@ import { Icon } from '../../src/atoms/Icon';
 import { ScreenHeader } from '../../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { useAuthStore } from '../../src/lib/auth';
-import { queryKeys } from '../../src/lib/query';
+import {
+  hasIncompleteService,
+  invalidateBarberProfile,
+  removedServiceIds,
+  saveErrorKey,
+} from '../../src/lib/barberSettings';
+import { refreshBarberProfile } from '../../src/lib/approval';
 import {
   getBarberMe,
   getBarberServices,
@@ -36,6 +43,7 @@ import {
   uploadBarberPortfolioImages,
   uploadBarberAvatar,
   deleteBarberPortfolioImage,
+  deleteBarberService,
   type ApiService,
 } from '../../src/lib/api';
 import type { AppTheme } from '../../src/lib/restyle';
@@ -71,8 +79,11 @@ export default function BarberPortfolioEditScreen() {
     staleTime: 30 * 1000,
   });
 
+  // Filled once: a later refetch must not overwrite what is being typed.
+  const servicesLoadedRef = useRef(false);
   useEffect(() => {
-    if (servicesQuery.data) {
+    if (servicesQuery.data && !servicesLoadedRef.current) {
+      servicesLoadedRef.current = true;
       setServices(servicesQuery.data);
     }
   }, [servicesQuery.data]);
@@ -98,36 +109,29 @@ export default function BarberPortfolioEditScreen() {
     barberMeQuery.refetch();
   };
 
+  const profileLoadedRef = useRef(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   useEffect(() => {
-    const years = barberMeQuery.data?.barber.experienceYears;
-    if (typeof years === 'number') {
-      setExperienceYears(String(years));
+    const saved = barberMeQuery.data?.barber;
+    if (!saved || profileLoadedRef.current) return;
+    profileLoadedRef.current = true;
+    setDisplayName(`${saved.firstName} ${saved.lastName}`.trim());
+    if (typeof saved.experienceYears === 'number') {
+      setExperienceYears(String(saved.experienceYears));
     }
-    if (barberMeQuery.data?.barber.title) {
-      setTitle(barberMeQuery.data.barber.title);
-    }
-    if (barberMeQuery.data?.barber.bio) {
-      setBio(barberMeQuery.data.barber.bio);
-    }
+    setTitle(saved.title ?? '');
+    setBio(saved.bio ?? '');
+    setProfileLoaded(true);
   }, [barberMeQuery.data]);
 
-  // Photos and profile fields (name, experienceYears, ...) also surface on
-  // the client-facing side (barber list, banner, individual shop page) via
-  // the same underlying barber record — those queries must be invalidated
-  // too, or a barber previewing their own public profile right after saving
-  // sees stale data until the 5-minute staleTime lapses or they sign out
-  // (queryClient.clear() in auth.ts only covers the cross-session case).
-  const invalidatePublicBarberQueries = () => {
-    queryClient.invalidateQueries({ queryKey: ['barber', 'me'] });
-    queryClient.invalidateQueries({ queryKey: queryKeys.barbers });
-    queryClient.invalidateQueries({ queryKey: queryKeys.banner });
-    queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
-  };
+  const onProfileChanged = () => invalidateBarberProfile(queryClient);
+  const onPhotoError = () => Alert.alert(t('common.error'), t('portfolioEdit.photoFailed'));
 
   const uploadPhotoMutation = useMutation({
     mutationFn: (base64DataUrl: string) =>
       uploadBarberPortfolioImages([base64DataUrl]),
-    onSuccess: invalidatePublicBarberQueries,
+    onSuccess: onProfileChanged,
+    onError: onPhotoError,
   });
 
   const uploadAvatarMutation = useMutation({
@@ -136,13 +140,15 @@ export default function BarberPortfolioEditScreen() {
       if (url && barber) {
         await setBarber({ ...barber, avatar: url });
       }
-      invalidatePublicBarberQueries();
+      onProfileChanged();
     },
+    onError: onPhotoError,
   });
 
   const deletePhotoMutation = useMutation({
     mutationFn: (index: number) => deleteBarberPortfolioImage(index),
-    onSuccess: invalidatePublicBarberQueries,
+    onSuccess: onProfileChanged,
+    onError: onPhotoError,
   });
 
   async function onAddPhoto() {
@@ -194,18 +200,20 @@ export default function BarberPortfolioEditScreen() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const [firstName, ...rest] = displayName.trim().split(' ');
-      const lastName = rest.join(' ');
+      const [firstName = '', ...rest] = displayName.trim().split(/\s+/);
       await updateBarberProfile({
         firstName,
-        lastName,
+        lastName: rest.join(' '),
         experienceYears: experienceYears.trim() === '' ? undefined : Number(experienceYears),
         title: title.trim(),
         bio: bio.trim(),
       });
+      for (const id of removedServiceIds(servicesQuery.data ?? [], services)) {
+        await deleteBarberService(id);
+      }
       if (services.length > 0) {
         const payload = services.map((s) => ({
-          name: s.name,
+          name: s.name.trim(),
           price: s.price,
           durationMinutes: s.durationMinutes ?? 30,
           isActive: s.isActive ?? true,
@@ -219,10 +227,25 @@ export default function BarberPortfolioEditScreen() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['barber-services'] });
-      invalidatePublicBarberQueries();
+      onProfileChanged();
+      // The profile tab reads the name from the session; offline can wait.
+      await refreshBarberProfile().catch(() => {});
       router.back();
     },
+    onError: (error) => {
+      Alert.alert(t('common.error'), t(saveErrorKey(error)));
+    },
   });
+
+  function onSave() {
+    if (!displayName.trim()) {
+      Alert.alert(t('common.error'), t('portfolioEdit.nameRequired'));
+    } else if (hasIncompleteService(services)) {
+      Alert.alert(t('common.error'), t('portfolioEdit.serviceIncomplete'));
+    } else {
+      saveMutation.mutate();
+    }
+  }
 
   function toggleServiceActive(index: number) {
     setServices((prev) =>
@@ -245,6 +268,8 @@ export default function BarberPortfolioEditScreen() {
       ...prev,
       {
         id: `temp-${Date.now()}`,
+        // Set here so a retried save updates this service instead of adding it twice.
+        catalogServiceId: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         barberId: barber?.id ?? '',
         name: '',
         price: 0,
@@ -266,8 +291,9 @@ export default function BarberPortfolioEditScreen() {
         title={t('barber.portfolio')}
         right={
           <Pressable
-            onPress={() => saveMutation.mutate()}
-            disabled={isSaving}
+            onPress={onSave}
+            // Saving before the profile arrives would blank its fields.
+            disabled={isSaving || !profileLoaded}
             style={styles.headerBtn}
             accessibilityRole="button"
           >

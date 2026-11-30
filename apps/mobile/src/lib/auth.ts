@@ -10,6 +10,7 @@
 import { create } from 'zustand';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storage';
 import { queryClient } from './query';
+import type { BarberLocationWire } from './maps';
 
 export interface ClientProfile {
   id: string;
@@ -34,6 +35,8 @@ export interface BarberProfile {
   bio?: string;
   approval_status?: string;
   approval_message?: string | null;
+  location?: BarberLocationWire;
+  workingHours?: string;
   ratingAverage?: number;
   ratingCount?: number;
 }

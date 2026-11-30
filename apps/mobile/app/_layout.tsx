@@ -211,6 +211,7 @@ export default function RootLayout() {
           // notifications are shared top-level screens both roles can reach.
           const onValidBarberScreen =
             onBarber ||
+            segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
             segments[0] === 'notifications';
@@ -229,7 +230,6 @@ export default function RootLayout() {
             segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
-            segments[0] === 'settings' ||
             segments[0] === 'notifications' ||
             segments[0] === 'bookings' ||
             (segments[0] as string) === 'review' ||
@@ -252,6 +252,8 @@ export default function RootLayout() {
           // Barber sign-up opens the map to pick the shop's location.
           (segments[0] as string) !== 'location-picker'
         ) {
+          // Drop the signed-in screens, or "back" would return to them.
+          if (router.canDismiss()) router.dismissAll();
           router.replace('/(auth)/login');
         }
       }

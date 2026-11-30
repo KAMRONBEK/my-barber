@@ -1,8 +1,20 @@
 {
+  "barberSettings": {
+    "pointKept": "Xaritadagi nuqta o'zgarmadi. Ko'chgan bo'lsangiz, nuqtani qayta tanlang.",
+    "hoursTitle": "Ish vaqti"
+  },
+  "time": {
+    "justNow": "Hozirgina",
+    "minutesAgo": "{{count}} daq. oldin",
+    "hoursAgo": "{{count}} soat oldin",
+    "daysAgo": "{{count}} kun oldin"
+  },
   "app": {
     "name": "My Barber"
   },
   "common": {
+    "saveFailed": "Saqlab bo'lmadi. Qayta urinib ko'ring.",
+    "networkError": "Server bilan aloqa yo'q. Internetni tekshiring.",
     "back": "Orqaga",
     "cancel": "Bekor qilish",
     "save": "Saqlash",
@@ -274,6 +286,7 @@
     }
   },
   "calendar": {
+    "now": "HOZIR",
     "today": "Bugun",
     "todayBookings": "Bugun",
     "hoursBooked": "Band",
@@ -285,6 +298,7 @@
     "hoursUnit": "soat"
   },
   "requests": {
+    "newCount": "{{count}} ta yangi",
     "title": "So'rovlar",
     "subtitle": "Qabul qilish bosing — o'rindiq ularniki. Rad etish bosing — ular xabardor bo'ladi.",
     "incoming": "Kiruvchi",
@@ -297,6 +311,8 @@
     "empty": "Hozircha so'rovlar yo'q"
   },
   "pending": {
+    "countPill": "{{count}} ta band",
+    "remaining": "{{count}} ta qoldi",
     "title": "Kutilayotgan ishlar",
     "subtitle": "Tasdiqlangan ishlar, navbatma-navbat tayyor. Kunlar bo'yicha guruhlangan.",
     "nextAppointment": "Keyingi o'rindiq",
@@ -314,6 +330,9 @@
     "empty": "Bu davrda ishlar yo'q"
   },
   "portfolioEdit": {
+    "nameRequired": "Ismni kiriting.",
+    "serviceIncomplete": "Har bir xizmatning nomi va davomiyligini kiriting.",
+    "photoFailed": "Rasm bilan amal bajarilmadi. Qayta urinib ko'ring.",
     "portfolioEditTitle": "Portfolioni tahrirlash",
     "publicProfile": "Ommaviy profil",
     "displayName": "Ko'rsatiladigan ism",
@@ -354,6 +373,20 @@
       "5": "Juma",
       "6": "Shanba"
     }
+  },
+  "monthName": {
+    "0": "Yanvar",
+    "1": "Fevral",
+    "2": "Mart",
+    "3": "Aprel",
+    "4": "May",
+    "5": "Iyun",
+    "6": "Iyul",
+    "7": "Avgust",
+    "8": "Sentyabr",
+    "9": "Oktyabr",
+    "10": "Noyabr",
+    "11": "Dekabr"
   },
   "month": {
     "0": "yanvar",

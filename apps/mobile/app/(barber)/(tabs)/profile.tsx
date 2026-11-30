@@ -31,6 +31,7 @@ import {
   BARBER_TAB_BAR_PILL_HEIGHT,
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../../src/navigation/BarberTabBar';
+import { formatPhone } from '../../../src/lib/phone';
 import type { AppTheme } from '../../../src/lib/restyle';
 
 function startOfMonth(d: Date) {
@@ -175,7 +176,7 @@ export default function BarberProfileScreen() {
                 fontSize: 14,
               }}
             >
-              {barber.phone}
+              {formatPhone(barber.phone)}
             </Text>
           ) : null}
 
@@ -267,6 +268,11 @@ export default function BarberProfileScreen() {
           />
           <MenuRow
             icon="user"
+            label={t('profileEdit.title')}
+            onPress={() => router.push('/settings')}
+          />
+          <MenuRow
+            icon="camera"
             label={t('barber.portfolio')}
             onPress={() => router.push('/portfolio-edit')}
           />
