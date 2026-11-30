@@ -3,18 +3,21 @@
 // leaves this screen once the account is approved and the short wait is over.
 
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Text } from '../src/atoms/Text';
 import { Button } from '../src/atoms/Button';
 import { Icon } from '../src/atoms/Icon';
+import { WelcomeProgress } from '../src/molecules/WelcomeProgress';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
 import {
   isBarberApproved,
   refreshBarberProfile,
   useWelcomeTimer,
+  WELCOME_DELAY_MS,
 } from '../src/lib/approval';
 import { useAuthStore } from '../src/lib/auth';
 import { authErrorKey } from '../src/lib/authErrors';
@@ -70,15 +73,21 @@ export default function AwaitingApprovalScreen() {
   if (approved) {
     return (
       <ScreenLayout>
-        <View style={styles.content}>
-          <ActivityIndicator size="large" color={theme.colors.accent} style={styles.spinner} />
+        <Animated.View entering={FadeIn.duration(300)} style={styles.content}>
+          <Animated.View
+            entering={ZoomIn.delay(120).springify().damping(20)}
+            style={[styles.badge, { backgroundColor: theme.colors.accent }]}
+          >
+            <Icon name="check" size={32} color={theme.colors.onAccent} strokeWidth={2.4} />
+          </Animated.View>
           <Text style={[styles.title, { color: theme.colors.fg }]} testID="approval-welcome">
             {t('approval.welcome.title')}
           </Text>
           <Text style={[styles.body, { color: theme.colors.muted }]}>
             {t('approval.welcome.body')}
           </Text>
-        </View>
+          <WelcomeProgress durationMs={WELCOME_DELAY_MS} />
+        </Animated.View>
       </ScreenLayout>
     );
   }
@@ -100,13 +109,9 @@ export default function AwaitingApprovalScreen() {
           {t(`approval.${status}.body`)}
         </Text>
         {status !== 'pending' && barber?.approval_message ? (
-          <Text style={[styles.body, { color: theme.colors.fg }]}>
-            {barber.approval_message}
-          </Text>
+          <Text style={[styles.body, { color: theme.colors.fg }]}>{barber.approval_message}</Text>
         ) : null}
-        {notice ? (
-          <Text style={[styles.body, { color: theme.colors.muted }]}>{notice}</Text>
-        ) : null}
+        {notice ? <Text style={[styles.body, { color: theme.colors.muted }]}>{notice}</Text> : null}
 
         <View style={styles.actions}>
           <Button
@@ -144,7 +149,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 32,
   },
-  spinner: { marginBottom: 24 },
   badge: {
     width: 72,
     height: 72,

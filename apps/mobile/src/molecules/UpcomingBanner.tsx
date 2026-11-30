@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
+import { Skeleton } from '../atoms/Skeleton';
 import type { AppTheme } from '../lib/restyle';
 import {
   formatTimeOfDay,
@@ -22,6 +23,8 @@ export interface UpcomingBannerProps {
   /** When true the banner renders nothing — avoids misleading "no bookings"
    *  state when the real cause is a network or auth error. */
   isError?: boolean;
+  /** While true nothing is claimed about bookings yet. */
+  isLoading?: boolean;
   onPress?: () => void;
 }
 
@@ -30,6 +33,7 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
   serviceLabel,
   subtitle,
   isError,
+  isLoading,
   onPress,
 }) => {
   const theme = useTheme<AppTheme>();
@@ -37,6 +41,22 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
 
   // On error: render nothing so the user isn't misled by "no bookings" text.
   if (isError) return null;
+
+  if (isLoading) {
+    return (
+      <View
+        style={[
+          styles.empty,
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+        ]}
+        testID="upcoming-loading"
+      >
+        {/* As tall as the two lines of text that replace them */}
+        <Skeleton style={{ width: '55%', height: 17 }} />
+        <Skeleton style={{ width: '35%', height: 15, marginTop: 8 }} />
+      </View>
+    );
+  }
 
   if (!bookingTimestamp) {
     return (

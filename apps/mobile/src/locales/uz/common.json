@@ -1,4 +1,8 @@
 {
+  "units": {
+    "m": "m",
+    "km": "km"
+  },
   "barberSettings": {
     "pointKept": "Xaritadagi nuqta o'zgarmadi. Ko'chgan bo'lsangiz, nuqtani qayta tanlang.",
     "hoursTitle": "Ish vaqti"
@@ -52,7 +56,9 @@
     "tooManyAttempts": "Urinishlar juda ko'p. 15 daqiqadan keyin qayta urining.",
     "signInBodyPhone": "Telefon raqami va parolni kiriting. Sizni shu qurilmada saqlab qolamiz.",
     "signInByUsername": "Login orqali kirish",
-    "signInByPhone": "Telefon raqami orqali kirish"
+    "signInByPhone": "Telefon raqami orqali kirish",
+    "showPassword": "Parolni ko'rsatish",
+    "hidePassword": "Parolni yashirish"
   },
   "home": {
     "greeting": "Salom, {{name}} —",
@@ -79,6 +85,8 @@
     "earnings": "Daromad"
   },
   "barber": {
+    "scheduleTab": "Jadval",
+    "noServices": "Xizmatlar hali yo'q",
     "verified": "Tasdiqlangan",
     "services": "Xizmatlar",
     "portfolio": "Portfolio",
@@ -106,6 +114,7 @@
   "booking": {
     "title": "Uchrashuv band qilish",
     "pickService": "Xizmatni tanlang",
+    "pickSeveral": "Bir nechtasini tanlash mumkin",
     "pickDay": "Kunni tanlang",
     "pickTime": "Vaqtni tanlang",
     "timesLocal": "{{dayLong}}, {{date}} · barcha vaqtlar mahalliy vaqtda.",
@@ -157,13 +166,37 @@
     "retry": "Qayta urinish"
   },
   "onboarding": {
-    "slide1Title": "Yaqinidagi sartaroshlarni toping",
-    "slide1Body": "Mahallangizdagi eng yaxshi baholangan sartaroshlarni kashf eting.",
-    "slide2Title": "Bir zumda band qiling",
-    "slide2Body": "Xizmatni tanlang, vaqtni belgilang, soniyalarda tasdiqlang.",
-    "slide3Title": "Buyurtmalaringizni boshqaring",
-    "slide3Body": "Kelgusi va o'tgan uchrashuvlarni bir joyda ko'ring.",
-    "skip": "O'tkazib yuborish"
+    "skip": "O'tkazib yuborish",
+    "next": "Keyingi",
+    "start": "Boshlash",
+    "client": {
+      "find": {
+        "title": "Yaqinidagi sartaroshlarni toping",
+        "body": "Mahallangizdagi eng yaxshi baholangan sartaroshlarni kashf eting."
+      },
+      "book": {
+        "title": "Bir zumda band qiling",
+        "body": "Xizmatni tanlang, vaqtni belgilang, soniyalarda tasdiqlang."
+      },
+      "manage": {
+        "title": "Buyurtmalaringizni boshqaring",
+        "body": "Kelgusi va o'tgan uchrashuvlarni bir joyda ko'ring."
+      }
+    },
+    "barber": {
+      "found": {
+        "title": "Mijozlar sizni topadi",
+        "body": "Saloningiz xaritada, xizmat va narxlaringiz mijozlarga ko'rinadi."
+      },
+      "requests": {
+        "title": "Arizalarni qabul qiling",
+        "body": "Buyurtmalarni bir necha bosishda tasdiqlang yoki rad eting."
+      },
+      "income": {
+        "title": "Jadval va daromad",
+        "body": "Kunlik buyurtmalar va daromad bitta ilovada."
+      }
+    }
   },
   "selectRole": {
     "eyebrow": "Xush kelibsiz",
@@ -214,7 +247,6 @@
     "lastName": "Familiya",
     "username": "Foydalanuvchi nomi",
     "phone": "Telefon raqami",
-    "location": "Manzil",
     "changePhoto": "Rasmni o'zgartirish",
     "saveSuccess": "Profil saqlandi"
   },
@@ -405,15 +437,12 @@
   "signup": {
     "clientTitle": "Mijoz ro'yxatdan o'tishi.",
     "clientBody": "Ism va telefon raqami, so'ng parol.",
-    "barberTitle": "Sartarosh ro'yxatdan o'tishi.",
-    "barberBody": "O'zingiz va salon haqida ma'lumot, so'ng parol.",
     "firstName": "Ism",
     "lastName": "Familiya",
     "lastNameOptional": "Familiya (ixtiyoriy)",
     "phone": "Telefon raqami",
     "address": "Salon manzili",
     "pickOnMap": "Xaritada belgilash",
-    "pointSelected": "Xaritada nuqta tanlandi",
     "birthDate": "Tug'ilgan sana",
     "birthDateHint": "KK.OO.YYYY",
     "opensAt": "Ochilish",
@@ -430,12 +459,22 @@
       "phoneTaken": "Bu raqam ro'yxatdan o'tgan.",
       "usernameTaken": "Bu login band.",
       "failed": "Akkaunt yaratilmadi. Qayta urinib ko'ring.",
-      "passwordMismatch": "Parollar mos kelmadi"
+      "passwordMismatch": "Parollar mos kelmadi",
+      "mapPoint": "Salonni xaritada belgilang"
     },
     "passwordTitle": "Parol o'ylab toping.",
     "passwordBody": "Xato bo'lmasligi uchun uni ikki marta kiriting.",
     "passwordRepeat": "Parolni takrorlang",
-    "passwordHint": "Kamida 8 ta belgi"
+    "step": "{{total}} qadamdan {{step}}-qadam",
+    "aboutTitle": "Siz haqingizda.",
+    "aboutBody": "Ism, login, telefon va tug'ilgan sana.",
+    "salonTitle": "Saloningiz.",
+    "salonBody": "Xaritada nuqta qo'ying: mijozlar sizni shu orqali topadi.",
+    "hoursTitle": "Ish vaqti.",
+    "hoursBody": "Mijozlar qachon yozilishi mumkin.",
+    "changePoint": "Xaritadagi nuqtani o'zgartirish",
+    "ruleLength": "Kamida 8 ta belgi",
+    "ruleMatch": "Parollar mos"
   },
   "approval": {
     "welcome": {

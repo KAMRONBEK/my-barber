@@ -1,6 +1,7 @@
 // Booking screen wrapper. Reads the barber from the banner cache, hands
 // it to <BookingForm/> and provides the navigation header.
 
+import { formatWorkingHours } from '@my-barber/types';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -86,7 +87,7 @@ export const BookingScreen: React.FC = () => {
               }}
               numberOfLines={1}
             >
-              {barber.workingHours}
+              {formatWorkingHours(barber.workingHours)}
             </Text>
           ) : null}
         </View>

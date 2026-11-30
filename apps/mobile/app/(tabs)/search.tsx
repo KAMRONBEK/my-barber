@@ -1,7 +1,7 @@
 // Search / All Barbers screen. Large display title, horizontally scrollable
 // filter chips, result count, and BarberCard with open/closed badge + heart.
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -13,9 +13,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../../src/atoms/Text';
 import { Icon } from '../../src/atoms/Icon';
 import { BarberListRow } from '../../src/molecules/BarberListRow';
+import { BarberSkeletons } from '../../src/molecules/BarberSkeletons';
+import { Skeleton } from '../../src/atoms/Skeleton';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { getBarbers } from '../../src/lib/api';
 import { kmTo, listBarbers, type BarberFilter } from '../../src/lib/barberList';
@@ -39,7 +42,7 @@ export default function SearchScreen() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<BarberFilter>('all');
-  const { favoriteIds, pendingIds, toggleFavorite } = useFavoriteBarbers();
+  const { favoriteIds, toggleFavorite } = useFavoriteBarbers();
   const { coordinate, request } = useUserCoordinate();
 
   const barbersQuery = useQuery({
@@ -54,7 +57,25 @@ export default function SearchScreen() {
     user: coordinate,
   });
 
+  // A new filter or search shows its results from the top.
+  const listRef = useRef<ScrollView>(null);
+  const showFromTop = () => listRef.current?.scrollTo({ y: 0, animated: false });
+  // The distance order only applies once the position arrives.
+  const sortedByDistance = activeFilter === 'distance' && coordinate !== null;
+  useEffect(() => {
+    if (sortedByDistance) showFromTop();
+  }, [sortedByDistance]);
+
+  // The chosen filter is brought into view if it sits past the edge.
+  const chipsRef = useRef<ScrollView>(null);
+  const chipOffsets = useRef<Partial<Record<BarberFilter, number>>>({});
+
   function selectFilter(key: BarberFilter) {
+    showFromTop();
+    chipsRef.current?.scrollTo({
+      x: Math.max(0, (chipOffsets.current[key] ?? 0) - 20),
+      animated: true,
+    });
     setActiveFilter(key);
     // Sorting by distance needs the user's position.
     if (key === 'distance' && !coordinate) void request();
@@ -116,7 +137,10 @@ export default function SearchScreen() {
         <Icon name="search" size={16} color={theme.colors.muted2} />
         <TextInput
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            showFromTop();
+            setQuery(text);
+          }}
           placeholder={t('tabs.search')}
           placeholderTextColor={theme.colors.muted2}
           style={[
@@ -132,6 +156,7 @@ export default function SearchScreen() {
 
       {/* Filter chips */}
       <ScrollView
+        ref={chipsRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
@@ -143,6 +168,9 @@ export default function SearchScreen() {
             <Pressable
               key={key}
               onPress={() => selectFilter(key)}
+              onLayout={(event) => {
+                chipOffsets.current[key] = event.nativeEvent.layout.x;
+              }}
               style={[
                 styles.chip,
                 {
@@ -176,8 +204,10 @@ export default function SearchScreen() {
         </Text>
       ) : null}
 
-      {/* Result count */}
-      {!barbersQuery.isLoading && barbers.length > 0 ? (
+      {/* Result count; its line is held while the list loads */}
+      {barbersQuery.isLoading ? (
+        <Skeleton style={styles.countSkeleton} />
+      ) : barbers.length > 0 ? (
         <Text
           style={{
             paddingHorizontal: 20,
@@ -192,6 +222,7 @@ export default function SearchScreen() {
       ) : null}
 
       <ScrollView
+        ref={listRef}
         contentContainerStyle={[
           styles.scroll,
           { backgroundColor: theme.colors.bg },
@@ -200,23 +231,22 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {barbersQuery.isLoading ? (
-          <Text style={{ color: theme.colors.muted }}>{t('common.loading')}</Text>
+          <BarberSkeletons count={4} variant="row" />
         ) : barbers.length === 0 ? (
           <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
         ) : (
-          <View style={styles.list}>
+          <Animated.View entering={FadeIn.duration(220)} style={styles.list}>
             {barbers.map((b) => (
               <BarberListRow
                 key={b.id}
                 barber={b}
                 distanceKm={kmTo(b, coordinate)}
                 isSaved={favoriteIds.has(b.id)}
-                isSaving={pendingIds.has(b.id)}
                 onPress={() => router.push(`/barber/${b.id}`)}
                 onToggleSave={() => toggleFavorite(b.id)}
               />
             ))}
-          </View>
+          </Animated.View>
         )}
       </ScrollView>
     </ScreenLayout>
@@ -276,5 +306,13 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
+  },
+  // The size of the result count line.
+  countSkeleton: {
+    width: 96,
+    height: 12,
+    marginHorizontal: 20,
+    marginTop: 3,
+    marginBottom: 9,
   },
 });

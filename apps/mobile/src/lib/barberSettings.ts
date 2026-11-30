@@ -1,6 +1,7 @@
 // Rules for the barber's own profile editors, kept free of React so they can be
 // unit-tested. The API validates again and has the final say.
 
+import { formatWorkingHours } from '@my-barber/types';
 import type { QueryClient } from '@tanstack/react-query';
 import type { ApiService } from './api';
 import type { BarberProfile } from './auth';
@@ -31,12 +32,13 @@ export interface BarberSettingsUpdate {
   location?: BarberLocationWire;
 }
 
+/** The form's two time fields, left blank for text it would not keep whole. */
 function hoursFrom(workingHours: string | undefined): [string, string] {
-  const match = (workingHours ?? '').match(
-    /^\s*(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*$/,
+  const match = formatWorkingHours(workingHours ?? '').match(
+    /^\s*(\d{2}):(\d{2}) - (\d{2}):(\d{2})\s*$/,
   );
   if (!match) return ['', ''];
-  return [`${match[1]!.padStart(2, '0')}:${match[2]}`, `${match[3]!.padStart(2, '0')}:${match[4]}`];
+  return [`${match[1]}:${match[2]}`, `${match[3]}:${match[4]}`];
 }
 
 export function settingsValuesFrom(barber: BarberProfile): BarberSettingsValues {

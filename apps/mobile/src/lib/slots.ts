@@ -12,7 +12,12 @@
 // expose a slot endpoint yet, so we derive client-side. Once the backend ships
 // `GET /client/slots`, this file becomes the fallback for offline rendering.
 
-import { calculateTotalDuration, type Service } from '@my-barber/types';
+import {
+  calculateTotalDuration,
+  parseTimeRanges,
+  type Service,
+  type WorkingWindow,
+} from '@my-barber/types';
 import {
   BOOKING_GRID_STEP_MINUTES,
 } from '@my-barber/config';
@@ -24,10 +29,7 @@ export interface SlotPill {
   available: boolean;
 }
 
-export interface WorkingWindow {
-  openMinutes: number; // minutes since midnight
-  closeMinutes: number;
-}
+export type { WorkingWindow };
 
 // Default operating window when the barber API doesn't expose hours yet.
 // 09:00 → 21:00, matches the OD designs.
@@ -119,6 +121,28 @@ export function deriveSlots(input: DeriveSlotsInput): SlotPill[] {
   return pills;
 }
 
+/**
+ * The day the booking screen opens on: the first of the offered days with a
+ * start time still ahead. Bookings already made are not known yet here.
+ */
+export function firstDayWithTimes(input: {
+  totalMinutes: number;
+  working: WorkingWindow;
+  days: number;
+  now?: Date;
+}): Date {
+  const { totalMinutes, working, days, now = new Date() } = input;
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  for (let i = 0; i < days; i += 1) {
+    const day = new Date(today);
+    day.setDate(today.getDate() + i);
+    const slots = deriveSlots({ day, totalMinutes, working, existing: [], now });
+    if (slots.some((s) => s.available)) return day;
+  }
+  return today;
+}
+
 // Light dedup helper for grid rendering: ensures we don't re-render duplicate
 // pills if the working window is misconfigured (e.g. close < open).
 export function uniqueSlots(pills: SlotPill[]): SlotPill[] {
@@ -133,19 +157,16 @@ export function uniqueSlots(pills: SlotPill[]): SlotPill[] {
   return out;
 }
 
-// barber.workingHours is a free-text field (1-100 chars, no enforced format —
-// see backend/api/routes/barber.ts's validator) set once at registration, not
-// a structured per-weekday schedule. We can only safely use it when it
-// matches the "HH:MM - HH:MM" shape the UI itself displays; anything else
-// (or a missing value) falls back to the default window rather than guessing.
-function parseWorkingHours(text: string | undefined): WorkingWindow | null {
-  if (!text) return null;
-  const match = text.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
-  if (!match) return null;
-  const openMinutes = Number(match[1]) * 60 + Number(match[2]);
-  const closeMinutes = Number(match[3]) * 60 + Number(match[4]);
-  if (closeMinutes <= openMinutes) return null;
-  return { openMinutes, closeMinutes };
+// barber.workingHours is free text. A split day ("09:00-13:00, 14:00-18:00")
+// offers everything from the first opening to the last closing; text without a
+// readable range falls back to the default window.
+function windowFromText(text: string | undefined): WorkingWindow | null {
+  const ranges = parseTimeRanges(text);
+  if (ranges.length === 0) return null;
+  return {
+    openMinutes: Math.min(...ranges.map((r) => r.openMinutes)),
+    closeMinutes: Math.max(...ranges.map((r) => r.closeMinutes)),
+  };
 }
 
 // Working window keyed by weekday. `workingHours` is a single string covering
@@ -156,5 +177,5 @@ export function workingWindowForWeekday(
   _weekday: number,
   workingHours?: string,
 ): WorkingWindow {
-  return parseWorkingHours(workingHours) ?? DEFAULT_WORKING_WINDOW;
+  return windowFromText(workingHours) ?? DEFAULT_WORKING_WINDOW;
 }

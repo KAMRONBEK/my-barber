@@ -2,33 +2,36 @@
 // Apple and Google sign-in are commented out until the product decides whether
 // it needs them; the blocks are kept so they can be restored.
 
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
   Linking,
   // Platform, // used by the commented-out Apple sign-in button
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
+  type TextInput,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Text } from '../atoms/Text';
 import { BackButton } from '../atoms/BackButton';
 import { Input } from '../atoms/Input';
 import { Button } from '../atoms/Button';
-import { ScreenLayout } from '../templates/ScreenLayout';
+import { FormScreen } from '../templates/FormScreen';
+import { AuthTopBar } from '../molecules/AuthTopBar';
+import { PillButton } from '../molecules/PillButton';
 import { PhoneInput } from '../molecules/PhoneInput';
 import { phoneFromLocal } from '../lib/phone';
 import { loginClient, loginBarber } from '../lib/api';
 import { useAuthStore } from '../lib/auth';
 import { authErrorKey } from '../lib/authErrors';
-import { getItem } from '../lib/storage';
+import { useEntryStore } from '../lib/entry';
 import type { AppTheme } from '../lib/restyle';
+import { useCanGoBack } from '../lib/useCanGoBack';
 
 // There is no self-service password reset (no email or SMS), so the link calls
 // support and only appears when a support number is configured.
@@ -37,6 +40,7 @@ const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE?.trim();
 export const LoginScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const canGoBack = useCanGoBack();
   const { t } = useTranslation();
   const signIn = useAuthStore((s) => s.signIn);
 
@@ -48,20 +52,15 @@ export const LoginScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [qaTapCount, setQaTapCount] = useState(0);
-  const [role, setRole] = useState<'client' | 'barber' | null>(null);
-
-  useEffect(() => {
-    async function loadRole() {
-      const r = await getItem('role');
-      if (r === 'client' || r === 'barber') setRole(r);
-    }
-    void loadRole();
-  }, []);
+  const role = useEntryStore((s) => s.role);
+  const passwordRef = useRef<TextInput>(null);
 
   const usesPhone = role !== 'barber' && !byUsername;
   const identifier = usesPhone ? (phoneFromLocal(phone) ?? '') : username.trim();
+  const ready = !!identifier && password.length > 0 && !submitting;
 
   async function onSubmit() {
+    if (!ready) return;
     Keyboard.dismiss();
     setSubmitting(true);
     setError(null);
@@ -82,14 +81,10 @@ export const LoginScreen: React.FC = () => {
   }
 
   function onForgotPassword() {
-    Alert.alert(
-      t('auth.forgotPassword'),
-      t('auth.forgotPasswordHelp', { phone: SUPPORT_PHONE }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('auth.callSupport'), onPress: () => void Linking.openURL(`tel:${SUPPORT_PHONE}`) },
-      ],
-    );
+    Alert.alert(t('auth.forgotPassword'), t('auth.forgotPasswordHelp', { phone: SUPPORT_PHONE }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('auth.callSupport'), onPress: () => void Linking.openURL(`tel:${SUPPORT_PHONE}`) },
+    ]);
   }
 
   // function onAppleSignIn() {
@@ -121,93 +116,78 @@ export const LoginScreen: React.FC = () => {
   }
 
   return (
-    <ScreenLayout>
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <View style={styles.top}>
-          {router.canGoBack() ? (
-            <BackButton testID="login-back" />
-          ) : (
-            <Pressable
+    <FormScreen
+      header={
+        <View>
+          <AuthTopBar>
+            {canGoBack ? <BackButton testID="login-back" /> : null}
+            <PillButton
+              label={t('auth.switchRole')}
               onPress={() => router.push('/select-role')}
-              style={({ pressed }) => [
-                styles.backBtn,
-                {
-                  opacity: pressed ? 0.85 : 1,
-                  backgroundColor: theme.colors.surface2,
-                  borderColor: theme.colors.border,
-                  width: undefined,
-                  paddingHorizontal: 12,
-                },
-              ]}
-              accessibilityRole="button"
               testID="login-switch-role"
-            >
-              <Text
-                style={{
-                  color: theme.colors.accent,
-                  fontSize: 12,
-                  fontWeight: '500',
-                }}
-                numberOfLines={1}
-              >
-                {t('auth.switchRole')}
-              </Text>
-            </Pressable>
-          )}
-          {__DEV__ && (
-            <Pressable
-              onPress={handleQaTap}
-              style={styles.qaBtn}
-              testID="login-qa-fill"
             />
+          </AuthTopBar>
+          {__DEV__ && (
+            <Pressable onPress={handleQaTap} style={styles.qaBtn} testID="login-qa-fill" />
           )}
         </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      }
+      footer={
+        <>
+          <Button
+            fullWidth
+            label={t('auth.signIn')}
+            onPress={onSubmit}
+            disabled={!ready}
+            loading={submitting}
+            testID="login-submit"
+          />
+          <Button
+            fullWidth
+            variant="ghost"
+            label={t('auth.createAccount')}
+            onPress={() => router.push('/(auth)/signup')}
+            testID="login-create-account"
+          />
+        </>
+      }
+    >
+      <Animated.View entering={FadeInDown.duration(320)} style={styles.head}>
+        <Text
+          style={{
+            color: theme.colors.muted,
+            fontSize: 11,
+            fontWeight: '600',
+            letterSpacing: 1.6,
+            textTransform: 'uppercase',
+          }}
         >
-          <View style={styles.head}>
-            <Text
-              style={{
-                color: theme.colors.muted,
-                fontSize: 11,
-                fontWeight: '600',
-                letterSpacing: 1.6,
-                textTransform: 'uppercase',
-              }}
-            >
-              {t('auth.welcomeBack')}
-            </Text>
-            <Text
-              style={{
-                marginTop: 14,
-                fontSize: 32,
-                fontWeight: '700',
-                color: theme.colors.fg,
-                letterSpacing: -0.6,
-              }}
-            >
-              {t('auth.signInTitle')}
-            </Text>
-            <Text
-              style={{
-                marginTop: 6,
-                color: theme.colors.muted,
-                fontSize: 15,
-              }}
-            >
-              {t(
-                role === 'barber'
-                  ? 'auth.signInBodyBarber'
-                  : usesPhone
-                    ? 'auth.signInBodyPhone'
-                    : 'auth.signInBody',
-              )}
-            </Text>
-          </View>
+          {t(`profile.role.${role}`)} · {t('auth.welcomeBack')}
+        </Text>
+        <Text
+          style={{
+            marginTop: 14,
+            fontSize: 32,
+            lineHeight: 38,
+            fontWeight: '700',
+            color: theme.colors.fg,
+            letterSpacing: -0.6,
+          }}
+        >
+          {t('auth.signInTitle')}
+        </Text>
+        <Text style={{ marginTop: 6, color: theme.colors.muted, fontSize: 15, lineHeight: 21 }}>
+          {t(
+            role === 'barber'
+              ? 'auth.signInBodyBarber'
+              : usesPhone
+                ? 'auth.signInBodyPhone'
+                : 'auth.signInBody',
+          )}
+        </Text>
+      </Animated.View>
 
-          {/* Apple and Google sign-in, disabled until we decide we need them.
+      {/* Apple and Google sign-in, disabled until we decide we need them.
           <View style={styles.social}>
             {Platform.OS === 'ios' ? (
               <Pressable
@@ -294,111 +274,84 @@ export const LoginScreen: React.FC = () => {
           </View>
           */}
 
-          <View style={styles.body}>
-            {usesPhone ? (
-              <PhoneInput
-                label={t('signup.phone')}
-                value={phone}
-                onChangeText={setPhone}
-                testID="login-phone"
-              />
-            ) : (
-              <Input
-                label={t('auth.username')}
-                value={username}
-                onChangeText={setUsername}
-                autoCapitalize="none"
-                autoCorrect={false}
-                textContentType="username"
-                testID="login-username"
-              />
-            )}
-            <Input
-              label={t('auth.password')}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              textContentType="password"
-              testID="login-password"
-              errorText={error ?? undefined}
-            />
+      {usesPhone ? (
+        <PhoneInput
+          label={t('signup.phone')}
+          value={phone}
+          onChangeText={(digits) => {
+            setPhone(digits);
+            // The number pad has no return key: a complete number moves on.
+            if (digits.length === 9) passwordRef.current?.focus();
+          }}
+          testID="login-phone"
+        />
+      ) : (
+        <Input
+          label={t('auth.username')}
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="username"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          testID="login-username"
+        />
+      )}
+      <Input
+        ref={passwordRef}
+        label={t('auth.password')}
+        value={password}
+        onChangeText={(text) => {
+          setPassword(text);
+          setError(null);
+        }}
+        secureTextEntry
+        revealable
+        autoCapitalize="none"
+        autoCorrect={false}
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={onSubmit}
+        testID="login-password"
+        errorText={error ?? undefined}
+      />
 
-            {role !== 'barber' && (
-              <Pressable
-                onPress={() => {
-                  setByUsername((v) => !v);
-                  setError(null);
-                }}
-                style={styles.switchWrap}
-                accessibilityRole="button"
-                testID="login-switch-identifier"
-              >
-                <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '500' }}>
-                  {t(byUsername ? 'auth.signInByPhone' : 'auth.signInByUsername')}
-                </Text>
-              </Pressable>
-            )}
+      {role !== 'barber' && (
+        <Pressable
+          onPress={() => {
+            setByUsername((v) => !v);
+            setError(null);
+          }}
+          style={styles.switchWrap}
+          accessibilityRole="button"
+          testID="login-switch-identifier"
+        >
+          <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '500' }}>
+            {t(byUsername ? 'auth.signInByPhone' : 'auth.signInByUsername')}
+          </Text>
+        </Pressable>
+      )}
 
-            {SUPPORT_PHONE ? (
-              <Pressable
-                onPress={onForgotPassword}
-                style={styles.forgotWrap}
-                accessibilityRole="link"
-                testID="login-forgot-password"
-              >
-                <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '500' }}>
-                  {t('auth.forgotPassword')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          <View style={styles.foot}>
-            <Button
-              fullWidth
-              label={submitting ? t('common.loading') : t('auth.signIn')}
-              onPress={onSubmit}
-              disabled={
-                !identifier || password.length === 0 || submitting
-              }
-              loading={submitting}
-              testID="login-submit"
-            />
-            <View style={{ height: 12 }} />
-            <Button
-              fullWidth
-              variant="ghost"
-              label={t('auth.createAccount')}
-              onPress={() => router.push('/(auth)/signup')}
-              testID="login-create-account"
-            />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </ScreenLayout>
+      {SUPPORT_PHONE ? (
+        <Pressable
+          onPress={onForgotPassword}
+          style={styles.forgotWrap}
+          accessibilityRole="link"
+          testID="login-forgot-password"
+        >
+          <Text style={{ color: theme.colors.accent, fontSize: 13, fontWeight: '500' }}>
+            {t('auth.forgotPassword')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </FormScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  top: {
-    paddingTop: 8,
-    paddingHorizontal: 20,
-    alignItems: 'flex-start',
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  head: {
-    paddingHorizontal: 28,
-    paddingTop: 32,
-    paddingBottom: 24,
-  },
+  head: { paddingTop: 12, paddingBottom: 24 },
   // social, socialBtn, googleBadge and the divider styles, for the disabled buttons:
   // social: {
   //   paddingHorizontal: 24,
@@ -430,9 +383,6 @@ const styles = StyleSheet.create({
   //   flex: 1,
   //   height: StyleSheet.hairlineWidth,
   // },
-  body: {
-    paddingHorizontal: 24,
-  },
   switchWrap: {
     alignSelf: 'flex-start',
     paddingVertical: 4,
@@ -442,12 +392,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingVertical: 4,
   },
-  foot: { padding: 24 },
+  // Hidden development shortcut, between the buttons of the top bar.
   qaBtn: {
     position: 'absolute',
     top: 0,
-    right: 0,
-    width: 60,
-    height: 60,
+    right: 130,
+    width: 44,
+    height: 44,
   },
 });

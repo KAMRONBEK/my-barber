@@ -1,8 +1,5 @@
-// Tabs layout. Three tabs: Home, Search, Profile. Bookings still exists as
-// a screen (reached from Home's "recent bookings" section via the top-level
-// /bookings route) but isn't a persistent bottom tab — a calendar-style tab
-// for viewing your own bookings isn't something clients need parked in the
-// tab bar at all times.
+// Tabs layout. Three tabs: Home, Search, Profile. Bookings is not a tab: it is
+// the stack screen /bookings, so "back" returns to wherever it was opened from.
 // Uses the custom GlassTabBar (floating pill with blur).
 
 import React, { useEffect } from 'react';
@@ -40,13 +37,6 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: t('tabs.search'),
-        }}
-      />
-      <Tabs.Screen
-        name="bookings"
-        options={{
-          title: t('tabs.bookings'),
-          href: null,
         }}
       />
       <Tabs.Screen

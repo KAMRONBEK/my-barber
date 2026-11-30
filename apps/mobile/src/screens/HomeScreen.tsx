@@ -13,11 +13,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
 import { Avatar } from '../atoms/Avatar';
 import { BarberCard, BarberRailCard } from '../molecules/BarberCard';
 import { UpcomingBanner } from '../molecules/UpcomingBanner';
+import { BarberSkeletons } from '../molecules/BarberSkeletons';
 import { ScreenLayout } from '../templates/ScreenLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -107,6 +109,11 @@ export const HomeScreen: React.FC = () => {
   });
   const upcoming = nextBooking(upcomingQuery.data ?? []);
   const upcomingBarber = allBarbersQuery.data?.find((b) => b.id === upcoming?.barber_id);
+
+  // The rail sits above the featured list: both appear together, so neither
+  // pushes the other down.
+  const listsLoading =
+    bannerQuery.isLoading || completedBookingsQuery.isLoading || allBarbersQuery.isLoading;
 
   const today = new Date();
 
@@ -218,14 +225,16 @@ export const HomeScreen: React.FC = () => {
                 ? `${upcomingBarber.firstName} ${upcomingBarber.lastName}`
                 : undefined
             }
-            isError={upcomingQuery.isError}
-            onPress={() => router.push('/bookings')}
+            isError={upcomingQuery.isError && !upcoming}
+            isLoading={upcomingQuery.isPending}
+            // With nothing booked the card invites the client to find a barber.
+            onPress={() => router.push((upcoming ? '/bookings' : '/(tabs)/search') as any)}
           />
         </View>
 
         {/* Book again rail */}
-        {railBarbers.length > 0 ? (
-          <View style={styles.section}>
+        {!listsLoading && railBarbers.length > 0 ? (
+          <Animated.View entering={FadeIn.duration(220)} style={styles.section}>
             <View style={styles.sectionHead}>
               <Text
                 style={{
@@ -257,7 +266,7 @@ export const HomeScreen: React.FC = () => {
                 />
               ))}
             </ScrollView>
-          </View>
+          </Animated.View>
         ) : null}
 
         {/* Featured list */}
@@ -272,7 +281,7 @@ export const HomeScreen: React.FC = () => {
             >
               {t('home.featuredTitle')}
             </Text>
-            {(bannerQuery.data ?? []).length > 0 ? (
+            {!listsLoading && (bannerQuery.data ?? []).length > 0 ? (
               <Text
                 onPress={() => router.push('/(tabs)/search' as any)}
                 style={{ color: theme.colors.accent, fontSize: 13 }}
@@ -282,16 +291,14 @@ export const HomeScreen: React.FC = () => {
             ) : null}
           </View>
 
-          {bannerQuery.isLoading ? (
-            <Text style={{ color: theme.colors.muted }}>
-              {t('common.loading')}
-            </Text>
+          {listsLoading ? (
+            <BarberSkeletons count={3} variant="card" />
           ) : featured.length === 0 ? (
             <Text style={{ color: theme.colors.muted }}>
               {t('common.empty')}
             </Text>
           ) : (
-            <View style={{ gap: 12 }}>
+            <Animated.View entering={FadeIn.duration(220)} style={{ gap: 12 }}>
               {featured.map((b) => (
                 <BarberCard
                   key={b.id}
@@ -304,7 +311,7 @@ export const HomeScreen: React.FC = () => {
                   }
                 />
               ))}
-            </View>
+            </Animated.View>
           )}
         </View>
       </ScrollView>
