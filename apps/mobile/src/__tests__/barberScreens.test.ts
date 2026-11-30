@@ -6,7 +6,7 @@ import {
   settingsValuesFrom,
 } from '../lib/barberSettings';
 import { timeAgo } from '../lib/format';
-import { timelineHours } from '../lib/timeline';
+import { isSameMonth, timelineHours } from '../lib/timeline';
 import i18n from '../lib/i18n';
 import type { ApiService } from '../lib/api';
 import type { BarberProfile } from '../lib/auth';
@@ -141,6 +141,15 @@ describe('day view hours', () => {
     const hours = timelineHours([7, 22]);
     expect(hours[0]).toBe(7);
     expect(hours[hours.length - 1]).toBe(22);
+  });
+});
+
+describe('bookings of a month', () => {
+  it('includes the whole last day', () => {
+    const month = new Date(2026, 10, 1);
+    expect(isSameMonth(new Date(2026, 10, 30, 21), month)).toBe(true);
+    expect(isSameMonth(new Date(2026, 11, 1, 0), month)).toBe(false);
+    expect(isSameMonth(new Date(2025, 10, 15), month)).toBe(false);
   });
 });
 
