@@ -82,7 +82,7 @@ function PhoneStage({ onNext }: { onNext: (phone: string) => void }) {
       testID="reset-phone-submit"
     >
       <PhoneInput
-        label={t('auth.phone')}
+        label={t('signup.phone')}
         value={local}
         onChangeText={(value) => {
           setLocal(value);
