@@ -45,6 +45,7 @@ import {
   subscribeToPushTokenRotation,
 } from '../src/lib/pushToken';
 import { syncLocaleToBackend } from '../src/lib/localeSync';
+import { isBarberApproved, useBarberApprovalSync } from '../src/lib/approval';
 import { useArrivalCheckStore } from '../src/lib/arrivalCheck';
 import { useArrivalReminderPoll } from '../src/lib/useArrivalReminderPoll';
 import { ArrivalConfirmationSheet } from '../src/molecules/ArrivalConfirmationSheet';
@@ -78,6 +79,8 @@ export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
   const role = useAuthStore((s) => s.role);
   const hydrate = useAuthStore((s) => s.hydrate);
+  const barberApproved = useAuthStore((s) => isBarberApproved(s.barber));
+  const welcoming = useAuthStore((s) => s.welcoming);
   const segments = useSegments();
   const router = useRouter();
 
@@ -120,6 +123,9 @@ export default function RootLayout() {
     if (status !== 'authenticated' || !role) return;
     void syncLocaleToBackend(role, locale);
   }, [status, role, locale]);
+
+  // Picks up approval or suspension decided by an admin since the last visit.
+  useBarberApprovalSync();
 
   // Foreground/backgrounded → foregrounded polling backstop, and periodic
   // local-notification scheduling, for the arrival-confirmation prompt.
@@ -194,11 +200,19 @@ export default function RootLayout() {
         const role = useAuthStore.getState().role;
         const onBarber = segments[0] === '(barber)';
 
-        if (role === 'barber') {
+        if (role === 'barber' && (!barberApproved || welcoming)) {
+          // Right after sign-up, and while the account is not approved, only
+          // the waiting screen and appearance/language are reachable.
+          const allowed = ['awaiting-approval', 'appearance', 'language'];
+          if (!allowed.includes(segments[0] as string)) {
+            router.replace('/awaiting-approval' as any);
+          }
+        } else if (role === 'barber') {
           // Barbers belong in the barber workspace, but appearance/language/
           // notifications are shared top-level screens both roles can reach.
           const onValidBarberScreen =
             onBarber ||
+            segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
             segments[0] === 'notifications';
@@ -217,9 +231,9 @@ export default function RootLayout() {
             segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
-            segments[0] === 'settings' ||
             segments[0] === 'notifications' ||
             segments[0] === 'bookings' ||
+            (segments[0] as string) === 'review' ||
             segments[0] === 'cuts-history' ||
             segments[0] === 'saved-barbers';
           if (!onValidClientScreen) {
@@ -233,14 +247,21 @@ export default function RootLayout() {
         const seen = await getItem(ONBOARDING_SEEN_KEY);
         if (!seen && !onOnboarding) {
           router.replace('/onboarding');
-        } else if (!onAuthRoute && !onOnboarding) {
+        } else if (
+          !onAuthRoute &&
+          !onOnboarding &&
+          // Barber sign-up opens the map to pick the shop's location.
+          (segments[0] as string) !== 'location-picker'
+        ) {
+          // Drop the signed-in screens, or "back" would return to them.
+          if (router.canDismiss()) router.dismissAll();
           router.replace('/(auth)/login');
         }
       }
     }
 
     void navigate();
-  }, [status, segments, router]);
+  }, [status, segments, router, barberApproved, welcoming]);
 
   // Consumes a deep link queued by the notification-tap effect above because
   // it arrived before auth hydration settled (cold start). Declared after

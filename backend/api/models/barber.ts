@@ -17,6 +17,8 @@ export interface BarberService {
   catalogServiceId?: string;
   durationMinutes?: number;
   isActive?: boolean;
+  /** Removed by the barber. The document stays for past bookings. */
+  deletedAt?: unknown;
 }
 
 export interface Barber {
@@ -85,12 +87,14 @@ export interface BarberDeviceUpdateRequest {
 
 export interface BarberResponse {
   id: string;
-  username: string;
+  /** Omitted from client-facing responses. */
+  username?: string;
   firstName: string;
   lastName: string;
   phone: string;
   location: LatLng;
-  birthDate: string;
+  /** Omitted from client-facing responses. */
+  birthDate?: string;
   workingHours: string;
   experienceYears?: number;
   title?: string;

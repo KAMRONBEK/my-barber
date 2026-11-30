@@ -44,6 +44,7 @@ function sharedSchemas() {
         id: { type: 'string' },
         name: { type: 'string' },
         price: { type: 'number', description: 'Price in minor units (e.g. UZS)' },
+        durationMinutes: { type: 'integer' },
       },
     },
     BookingContract: {
@@ -63,6 +64,10 @@ function sharedSchemas() {
           items: { $ref: '#/components/schemas/BookingServiceLine' },
         },
         updated_at: { type: 'string', format: 'date-time' },
+        reviewed: {
+          type: 'boolean',
+          description: 'On completed bookings in client history.',
+        },
       },
     },
     BookingCalendarRow: {
@@ -74,6 +79,7 @@ function sharedSchemas() {
         clientFirstName: { type: 'string' },
         clientLastName: { type: 'string' },
         timestamp: { type: 'string', format: 'date-time' },
+        status: { type: 'string', example: 'confirmed' },
         services: {
           type: 'array',
           items: {
@@ -353,11 +359,28 @@ function sharedSchemas() {
       ],
       properties: {
         username: { type: 'string', minLength: 3, maxLength: 50 },
-        password: { type: 'string', minLength: 6 },
+        password: { type: 'string', minLength: 8 },
         firstName: { type: 'string', maxLength: 50 },
         lastName: { type: 'string', maxLength: 50 },
         phone: { type: 'string' },
-        location: { type: 'string', maxLength: 100 },
+        location: {
+          oneOf: [
+            { type: 'string', maxLength: 100 },
+            {
+              type: 'object',
+              properties: {
+                address: { type: 'string', maxLength: 200 },
+                coords: {
+                  type: 'object',
+                  properties: {
+                    latitude: { type: 'number' },
+                    longitude: { type: 'number' },
+                  },
+                },
+              },
+            },
+          ],
+        },
         birthDate: { type: 'string', format: 'date' },
         workingHours: { type: 'string', maxLength: 100 },
       },

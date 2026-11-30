@@ -6,6 +6,10 @@ import { authenticateToken } from '../middleware/auth';
 import { barberService } from '../services/barberService';
 import { authService } from '../services/authService';
 import { logger } from '../utils/logger';
+import { toBarberApproval } from '../utils/barberVisibility';
+import { sendBookingError } from '../utils/bookingErrors';
+import { isValidBarberLocation } from '../utils/barberLocation';
+import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 import { bookingService } from '../services/bookingService';
 import { earningsService } from '../services/earningsService';
 import { bookingResponseToContract } from '../utils/bookingContract';
@@ -259,8 +263,7 @@ router.get('/getMe', authenticateToken, async (req: Request, res: Response) => {
       data: {
         barber: {
           ...rest,
-          approval_status: approvalStatus ?? 'approved',
-          approval_message: approvalMessage ?? null,
+          ...toBarberApproval({ approvalStatus, approvalMessage }),
         },
         services,
       },
@@ -372,16 +375,16 @@ router.put(
       .withMessage('First name must be 1-50 characters'),
     body('lastName')
       .optional()
-      .isLength({ min: 1, max: 50 })
-      .withMessage('Last name must be 1-50 characters'),
+      .isLength({ max: 50 })
+      .withMessage('Last name must be at most 50 characters'),
     body('phone')
       .optional()
       .isMobilePhone('any')
       .withMessage('Valid phone number is required'),
     body('location')
       .optional()
-      .isLength({ min: 1, max: 100 })
-      .withMessage('Location must be 1-100 characters'),
+      .custom(isValidBarberLocation)
+      .withMessage('Location must be an address or a map point'),
     body('birthDate')
       .optional()
       .isISO8601()
@@ -505,8 +508,10 @@ router.post(
       .isLength({ min: 3, max: 50 })
       .withMessage('Username must be 3-50 characters'),
     body('password')
-      .isLength({ min: 6 })
-      .withMessage('Password must be at least 6 characters'),
+      .isLength({ min: MIN_PASSWORD_LENGTH })
+      .withMessage(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+      ),
   ],
   async (req: Request, res: Response) => {
     try {
@@ -853,6 +858,11 @@ router.delete(
         message: 'Image removed successfully',
       });
     } catch (error) {
+      if ((error as Error).message === 'Image index out of range') {
+        return res
+          .status(400)
+          .json({ ok: false, error: 'Invalid image index' });
+      }
       logger.error('Error removing barber image:', error);
       res.status(500).json({
         ok: false,
@@ -1038,9 +1048,14 @@ router.delete(
         });
       }
 
-      const serviceId = req.params.service_id;
-
-      await barberService.deleteBarberService(serviceId);
+      // Soft delete: past bookings still show the service. Only the owner's.
+      const removed = await barberService.softDeleteBarberService(
+        (req as any).user.id,
+        req.params.service_id
+      );
+      if (!removed) {
+        return res.status(404).json({ ok: false, error: 'Service not found' });
+      }
 
       res.json({
         ok: true,
@@ -1196,6 +1211,7 @@ router.patch(
           data: { booking: bookingResponseToContract(updated) },
         });
       } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
         if ((e as Error).message === 'INVALID_STATE') {
           return res.status(409).json({
             ok: false,
@@ -1249,6 +1265,7 @@ router.post(
           data: { booking: bookingResponseToContract(updated) },
         });
       } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
         if ((e as Error).message === 'INVALID_STATE') {
           return res.status(409).json({
             ok: false,
@@ -1304,6 +1321,7 @@ router.post(
           data: { booking: bookingResponseToContract(updated) },
         });
       } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
         if ((e as Error).message === 'INVALID_STATE') {
           return res.status(409).json({
             ok: false,
@@ -1349,6 +1367,7 @@ router.post(
           data: { booking: bookingResponseToContract(updated) },
         });
       } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
         if ((e as Error).message === 'INVALID_STATE') {
           return res.status(409).json({
             ok: false,
@@ -1400,6 +1419,7 @@ router.post(
           data: { booking: bookingResponseToContract(updated) },
         });
       } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
         if ((e as Error).message === 'INVALID_STATE') {
           return res.status(409).json({
             ok: false,
@@ -1469,6 +1489,7 @@ router.post(
           data: { booking: bookingResponseToContract(updated) },
         });
       } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
         if ((e as Error).message === 'INVALID_STATE') {
           return res.status(409).json({
             ok: false,
@@ -1544,7 +1565,7 @@ router.put(
     body('services').isArray({ min: 1 }),
     body('services.*.catalog_service_id').notEmpty(),
     body('services.*.name').notEmpty(),
-    body('services.*.price').isNumeric(),
+    body('services.*.price').isFloat({ min: 0 }),
     body('services.*.duration_minutes').isInt({ min: 1 }),
     body('services.*.is_active').isBoolean(),
   ],

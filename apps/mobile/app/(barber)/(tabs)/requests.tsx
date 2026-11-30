@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   View,
@@ -14,23 +15,22 @@ import { Button } from '../../../src/atoms/Button';
 import { Badge } from '../../../src/atoms/Badge';
 import { ScreenLayout } from '../../../src/templates/ScreenLayout';
 import { getBarberBookings, patchBookingStatus } from '../../../src/lib/api';
+import { invalidateBarberBookings } from '../../../src/lib/bookingActions';
+import { bookingErrorKey } from '../../../src/lib/bookingErrors';
 import {
   BARBER_TAB_BAR_PILL_HEIGHT,
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../../src/navigation/BarberTabBar';
 import type { AppTheme } from '../../../src/lib/restyle';
+import { serviceMinutes } from '../../../src/lib/duration';
+import {
+  formatDayMonth,
+  formatTimeOfDay,
+  formatUZS,
+  formatWeekdayShort,
+} from '../../../src/lib/format';
 
 type FilterTab = 'incoming' | 'declined';
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'hozir';
-  if (mins < 60) return `${mins} min oldin`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} soat oldin`;
-  return `${Math.floor(hours / 24)} kun oldin`;
-}
 
 export default function BarberRequestsScreen() {
   const theme = useTheme<AppTheme>();
@@ -64,17 +64,19 @@ export default function BarberRequestsScreen() {
   const confirmMutation = useMutation({
     mutationFn: (bookingId: string) =>
       patchBookingStatus(bookingId, 'confirmed'),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['barber-bookings'] });
+    onError: (error) => {
+      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
     },
+    onSettled: () => invalidateBarberBookings(queryClient),
   });
 
   const declineMutation = useMutation({
     mutationFn: (bookingId: string) =>
       patchBookingStatus(bookingId, 'declined'),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['barber-bookings'] });
+    onError: (error) => {
+      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
     },
+    onSettled: () => invalidateBarberBookings(queryClient),
   });
 
   const tabs: { key: FilterTab; label: string }[] = [
@@ -111,7 +113,7 @@ export default function BarberRequestsScreen() {
                 color: theme.colors.accent,
               }}
             >
-              {incomingCount} ta yangi
+              {t('requests.newCount', { count: incomingCount })}
             </Text>
           </View>
         )}
@@ -203,20 +205,10 @@ export default function BarberRequestsScreen() {
             const totalPrice =
               b.services?.reduce((s, svc) => s + svc.price, 0) ?? 0;
             const duration =
-              b.services?.reduce(
-                (s, svc) => s + (svc.durationMinutes ?? 45),
-                0,
-              ) ?? 45;
+              serviceMinutes(b.services);
             const date = new Date(b.timestamp);
-            const dateStr = date.toLocaleDateString('uz-UZ', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-            });
-            const timeStr = date.toLocaleTimeString('uz-UZ', {
-              hour: '2-digit',
-              minute: '2-digit',
-            });
+            const dateStr = `${formatWeekdayShort(date)}, ${formatDayMonth(date)}`;
+            const timeStr = formatTimeOfDay(date);
 
             return (
               <View
@@ -267,15 +259,6 @@ export default function BarberRequestsScreen() {
                         {clientName}
                       </Text>
                     </View>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        color: theme.colors.muted,
-                        marginTop: 2,
-                      }}
-                    >
-                      {timeAgo(b.timestamp)}
-                    </Text>
                   </View>
                   <Text
                     style={{
@@ -284,7 +267,7 @@ export default function BarberRequestsScreen() {
                       color: theme.colors.fg,
                     }}
                   >
-                    {totalPrice.toLocaleString('uz-UZ')} so'm
+                    {formatUZS(totalPrice)}
                   </Text>
                 </View>
 

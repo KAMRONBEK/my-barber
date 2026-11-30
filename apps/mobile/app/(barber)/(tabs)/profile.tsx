@@ -26,10 +26,13 @@ import { useAppearanceStore, type AppearanceMode } from '../../../src/lib/appear
 import { useLocaleStore } from '../../../src/lib/locale';
 import type { SupportedLocale } from '../../../src/lib/i18n';
 import { getBarberMe, getBarberBookings, getBarberEarnings } from '../../../src/lib/api';
+import { occupiesTime } from '../../../src/lib/bookingActions';
 import {
   BARBER_TAB_BAR_PILL_HEIGHT,
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../../src/navigation/BarberTabBar';
+import { formatPhone } from '../../../src/lib/phone';
+import { isSameMonth } from '../../../src/lib/timeline';
 import type { AppTheme } from '../../../src/lib/restyle';
 
 function startOfMonth(d: Date) {
@@ -109,7 +112,8 @@ export default function BarberProfileScreen() {
   // shown here matches what tapping through to it shows.
   const bookingsCount = (bookingsQuery.data ?? []).filter((b) => {
     const d = new Date(b.timestamp);
-    return d >= monthStart && d <= monthEnd;
+    // monthEnd is the last day at 00:00, so comparing against it drops that day.
+    return occupiesTime(b.status) && isSameMonth(d, monthStart);
   }).length;
   const earningsTotal = earningsQuery.data?.summary.gross_total ?? 0;
   const rating = barberMeQuery.data?.barber.ratingAverage ?? 0;
@@ -174,7 +178,7 @@ export default function BarberProfileScreen() {
                 fontSize: 14,
               }}
             >
-              {barber.phone}
+              {formatPhone(barber.phone)}
             </Text>
           ) : null}
 
@@ -266,6 +270,11 @@ export default function BarberProfileScreen() {
           />
           <MenuRow
             icon="user"
+            label={t('profileEdit.title')}
+            onPress={() => router.push('/settings')}
+          />
+          <MenuRow
+            icon="camera"
             label={t('barber.portfolio')}
             onPress={() => router.push('/portfolio-edit')}
           />

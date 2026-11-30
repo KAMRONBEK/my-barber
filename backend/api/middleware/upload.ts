@@ -7,6 +7,7 @@ import {
   OwnerRole,
 } from '../services/fileStorage';
 import { logger } from '../utils/logger';
+import { isImageContent } from '../utils/imageContent';
 
 export interface Base64FileData {
   data: string;
@@ -93,7 +94,7 @@ export const uploadSingle = (
         });
       }
 
-      if (!isValidImageType(mimeType)) {
+      if (!isValidImageType(mimeType) || !isImageContent(fileBuffer)) {
         return res.status(400).json({
           ok: false,
           error:
@@ -188,7 +189,7 @@ export const uploadMultiple = (
             error: `File at index ${i} is too large. Maximum size is 15MB.`,
           });
         }
-        if (!isValidImageType(mimeType)) {
+        if (!isValidImageType(mimeType) || !isImageContent(fileBuffer)) {
           return res.status(400).json({
             ok: false,
             error: `Invalid file type at index ${i}. Only JPEG, PNG, GIF, and WebP are allowed.`,
