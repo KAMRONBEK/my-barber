@@ -50,7 +50,7 @@
     "continueWithGoogle": "Войти через Google",
     "continueWithApple": "Войти через Apple",
     "switchRole": "Сменить роль",
-    "signInBodyBarber": "Введите логин и пароль барбера. Мы запомним вас на этом устройстве.",
+    "signInBodyBarber": "Введите телефон или логин и пароль барбера. Мы запомним вас на этом устройстве.",
     "forgotPasswordHelp": "Позвоните в поддержку {{phone}}, чтобы восстановить доступ.",
     "callSupport": "Позвонить",
     "networkError": "Нет связи с сервером. Проверьте интернет.",
@@ -59,7 +59,8 @@
     "signInByUsername": "Войти по логину",
     "signInByPhone": "Войти по номеру телефона",
     "showPassword": "Показать пароль",
-    "hidePassword": "Скрыть пароль"
+    "hidePassword": "Скрыть пароль",
+    "phoneOrUsername": "Телефон или логин"
   },
   "home": {
     "greeting": "Привет, {{name}} —",

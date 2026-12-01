@@ -41,6 +41,31 @@ describe('auth routes', () => {
     expect(res.body.data.token).toBeDefined();
   });
 
+  it('POST /auth/barber/login accepts the phone number in place of the username', async () => {
+    const digits = String(Math.floor(100000000 + Math.random() * 899999999)).slice(0, 7);
+    const body = { ...barberRegisterBody(), phone: `+99890${digits}` };
+    await request(app).post('/auth/barber/register').send(body).expect(201);
+
+    for (const phone of [body.phone, `90 ${digits.slice(0, 3)} ${digits.slice(3, 5)} ${digits.slice(5)}`]) {
+      const res = await request(app)
+        .post('/auth/barber/login')
+        .send({ username: phone, password: body.password })
+        .expect(200);
+      expect(res.body.data.barber.username).toBe(body.username);
+    }
+  });
+
+  it('POST /auth/barber/login by phone still checks the password', async () => {
+    const digits = String(Math.floor(100000000 + Math.random() * 899999999)).slice(0, 7);
+    const body = { ...barberRegisterBody(), phone: `+99890${digits}` };
+    await request(app).post('/auth/barber/register').send(body).expect(201);
+
+    await request(app)
+      .post('/auth/barber/login')
+      .send({ username: body.phone, password: 'wrongpw12' })
+      .expect(401);
+  });
+
   it('POST /auth/barber/login rejects wrong password', async () => {
     const body = barberRegisterBody();
     await request(app).post('/auth/barber/register').send(body).expect(201);

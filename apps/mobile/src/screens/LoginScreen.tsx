@@ -283,7 +283,7 @@ export const LoginScreen: React.FC = () => {
         />
       ) : (
         <Input
-          label={t('auth.username')}
+          label={t(role === 'barber' ? 'auth.phoneOrUsername' : 'auth.username')}
           value={username}
           onChangeText={setUsername}
           autoCapitalize="none"

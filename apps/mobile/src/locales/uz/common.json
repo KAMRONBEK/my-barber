@@ -50,7 +50,7 @@
     "continueWithGoogle": "Google orqali kirish",
     "continueWithApple": "Apple orqali kirish",
     "switchRole": "Rolni o'zgartirish",
-    "signInBodyBarber": "Sartarosh logini va parolini kiriting. Sizni shu qurilmada saqlab qolamiz.",
+    "signInBodyBarber": "Sartarosh telefoni yoki logini va parolini kiriting. Sizni shu qurilmada eslab qolamiz.",
     "forgotPasswordHelp": "Kirishni tiklash uchun qo'llab-quvvatlashga qo'ng'iroq qiling: {{phone}}.",
     "callSupport": "Qo'ng'iroq qilish",
     "networkError": "Server bilan aloqa yo'q. Internetni tekshiring.",
@@ -59,7 +59,8 @@
     "signInByUsername": "Login orqali kirish",
     "signInByPhone": "Telefon raqami orqali kirish",
     "showPassword": "Parolni ko'rsatish",
-    "hidePassword": "Parolni yashirish"
+    "hidePassword": "Parolni yashirish",
+    "phoneOrUsername": "Telefon yoki login"
   },
   "home": {
     "greeting": "Salom, {{name}} —",

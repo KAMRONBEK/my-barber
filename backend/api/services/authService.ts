@@ -92,10 +92,13 @@ export class AuthServiceClass {
 
   async barberLogin(loginData: BarberLoginRequest): Promise<AuthResponse> {
     try {
-      // Get barber by username
-      const barber = await barberService.getBarberByUsername(
-        loginData.username
-      );
+      // The username field also accepts the barber's phone number in any
+      // common format. A username is tried first, so existing logins keep working.
+      let barber = await barberService.getBarberByUsername(loginData.username);
+      if (!barber) {
+        const phone = normalizePhone(loginData.username);
+        if (phone) barber = await barberService.getBarberByPhone(phone);
+      }
       if (!barber) {
         return {
           ok: false,
