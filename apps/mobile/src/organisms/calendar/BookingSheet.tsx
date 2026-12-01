@@ -15,7 +15,8 @@ import { CallClientButton } from '../../molecules/CallClientButton';
 import { deleteTimeBlock } from '../../lib/api';
 import { invalidateBarberBookings, isAgreed } from '../../lib/bookingActions';
 import { bookingErrorKey } from '../../lib/bookingErrors';
-import { isBlock, occupiedMinutes, shownMinutes, type CalendarBooking } from '../../lib/calendarDay';
+import { isBlock, shownMinutes, type CalendarBooking } from '../../lib/calendarDay';
+import { rescheduleLink } from '../../lib/calendarForm';
 import {
   bookingStatusLabel,
   formatDurationMinutes,
@@ -65,15 +66,7 @@ export const BookingSheet: React.FC<BookingSheetProps> = ({ sheetRef, booking })
 
   function openReschedule(b: CalendarBooking) {
     close();
-    router.push({
-      pathname: '/(barber)/reschedule',
-      params: {
-        id: b.bookingId,
-        ts: b.timestamp,
-        minutes: String(occupiedMinutes(b)),
-        name: bookingTitle(b, ''),
-      },
-    } as never);
+    router.push(rescheduleLink(b, bookingTitle(b, '')));
   }
 
   const row = (label: string, value: string) => (

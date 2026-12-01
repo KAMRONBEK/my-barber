@@ -1,7 +1,7 @@
 // The day as a list: visits, the barber's own blocked time and the free windows
 // between them. A free window is a place to put someone, so it can be tapped.
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,15 @@ import { Text } from '../../atoms/Text';
 import { Icon } from '../../atoms/Icon';
 import { Button } from '../../atoms/Button';
 import { needsOutcome } from '../../lib/completionReminders';
-import { isBlock, type AgendaItem, type CalendarBooking } from '../../lib/calendarDay';
+import {
+  freeSlotStarts,
+  isBlock,
+  localDayStart,
+  periodOf,
+  type AgendaItem,
+  type CalendarBooking,
+  type DayPeriod,
+} from '../../lib/calendarDay';
 import {
   bookingStatusLabel,
   bookingStatusTone,
@@ -47,6 +55,8 @@ export function repeatLabelKey(repeat: CalendarBooking['repeat']): string | null
 
 export interface AgendaListProps {
   items: AgendaItem[];
+  /** The open day, to read the clock times of free slots. */
+  day: Date;
   now: number;
   onOpen: (booking: CalendarBooking) => void;
   /** A free window was tapped: offer to fill it from `start`. */
@@ -55,10 +65,12 @@ export interface AgendaListProps {
   onAddBlock: () => void;
 }
 
-export const AgendaList: React.FC<AgendaListProps> = ({ items, now, onOpen, onFree, onAddWalkIn, onAddBlock }) => {
+export const AgendaList: React.FC<AgendaListProps> = ({ items, day, now, onOpen, onFree, onAddWalkIn, onAddBlock }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
   const tone = useToneColor();
+  // One free window is open at a time.
+  const [openGap, setOpenGap] = useState<string | null>(null);
 
   const hasContent = items.some((i) => i.type === 'visit' || i.type === 'block');
   if (!hasContent) {
@@ -79,7 +91,7 @@ export const AgendaList: React.FC<AgendaListProps> = ({ items, now, onOpen, onFr
   }
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       {items.map((item) => {
         if (item.type === 'now') {
           return (
@@ -94,27 +106,25 @@ export const AgendaList: React.FC<AgendaListProps> = ({ items, now, onOpen, onFr
         }
 
         if (item.type === 'free') {
+          const open = openGap === item.key;
           return (
-            <Pressable
-              key={item.key}
-              onPress={() => onFree(item.start)}
-              accessibilityRole="button"
-              style={[styles.free, { borderColor: theme.colors.border }]}
-              testID="agenda-free"
-            >
-              <View style={styles.timeCol}>
-                <Text style={[styles.time, { color: theme.colors.muted }]}>{formatTimeOfDay(new Date(item.start))}</Text>
-              </View>
-              <View style={styles.flex}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: theme.colors.muted }}>
-                  {`${t('calendar.free')} · ${formatDurationMinutes(item.minutes)}`}
+            <View key={item.key}>
+              <Pressable
+                onPress={() => setOpenGap(open ? null : item.key)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                hitSlop={{ top: 8, bottom: 8 }}
+                style={styles.gap}
+                testID="agenda-free"
+              >
+                <View style={[styles.gapLine, { backgroundColor: theme.colors.border }]} />
+                <Text style={{ fontSize: 12, fontWeight: open ? '600' : '400', color: open ? theme.colors.fg : theme.colors.muted }}>
+                  {t('calendar.freeGap', { time: formatDurationMinutes(item.minutes) })}
                 </Text>
-                <Text style={{ fontSize: 12, color: theme.colors.muted2, marginTop: 2 }}>
-                  {`${formatTimeOfDay(new Date(item.start))} – ${formatTimeOfDay(new Date(item.end))}`}
-                </Text>
-              </View>
-              <Icon name="plus" size={18} color={theme.colors.accent} />
-            </Pressable>
+                <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.muted} />
+              </Pressable>
+              {open ? <SlotsPanel window={item} day={day} onPick={onFree} /> : null}
+            </View>
           );
         }
 
@@ -181,6 +191,77 @@ export const AgendaList: React.FC<AgendaListProps> = ({ items, now, onOpen, onFr
   );
 };
 
+const PERIOD_KEY: Record<DayPeriod, string> = {
+  morning: 'calendar.periodMorning',
+  day: 'calendar.periodDay',
+  evening: 'calendar.periodEvening',
+};
+
+/** The half hours of a free window, split into morning, day and evening. */
+const SlotsPanel: React.FC<{ window: { start: number; end: number }; day: Date; onPick: (start: number) => void }> = ({
+  window,
+  day,
+  onPick,
+}) => {
+  const theme = useTheme<AppTheme>();
+  const { t } = useTranslation();
+  const dayStart = localDayStart(day).getTime();
+  const slots = freeSlotStarts(window, day);
+  const periods = (['morning', 'day', 'evening'] as const).filter((p) =>
+    slots.some((ms) => periodOf((ms - dayStart) / 60_000) === p),
+  );
+  const [period, setPeriod] = useState<DayPeriod | null>(null);
+  const shown = period && periods.includes(period) ? period : periods[0];
+  if (!shown) return null;
+
+  return (
+    <View style={[styles.panel, { borderColor: theme.colors.border }]} testID="agenda-slots">
+      {periods.length > 1 ? (
+        <View style={styles.tabs}>
+          {periods.map((p) => (
+            <Pressable
+              key={p}
+              onPress={() => setPeriod(p)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: p === shown }}
+              style={[
+                styles.tab,
+                {
+                  backgroundColor: p === shown ? theme.colors.fg : 'transparent',
+                  borderColor: p === shown ? theme.colors.fg : theme.colors.border,
+                },
+              ]}
+              testID={`slots-${p}`}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '600', color: p === shown ? theme.colors.bg : theme.colors.muted }}>
+                {t(PERIOD_KEY[p])}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.slots}>
+        {slots
+          .filter((ms) => periodOf((ms - dayStart) / 60_000) === shown)
+          .map((ms) => (
+            <Pressable
+              key={ms}
+              onPress={() => onPick(ms)}
+              accessibilityRole="button"
+              style={[styles.slot, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
+              testID={`slot-${formatTimeOfDay(new Date(ms))}`}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], color: theme.colors.fg }}>
+                {formatTimeOfDay(new Date(ms))}
+              </Text>
+            </Pressable>
+          ))}
+      </View>
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: 10 },
@@ -190,16 +271,13 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tag: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
-  free: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingRight: 12,
-  },
+  gap: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 54, minHeight: 32 },
+  gapLine: { width: 14, height: StyleSheet.hairlineWidth * 2 },
+  panel: { marginLeft: 54, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 10, marginBottom: 4 },
+  tabs: { flexDirection: 'row', gap: 6, marginBottom: 8 },
+  tab: { minHeight: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  slot: { width: '23%', minHeight: 44, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 38 },
   nowDot: { width: 7, height: 7, borderRadius: 3.5 },
   nowLine: { flex: 1, height: 1 },

@@ -298,3 +298,34 @@ export function suggestedStart(day: Date, window: DayWindow, now: number = Date.
   }
   return atMinutes(day, window.open);
 }
+
+export type DayPeriod = 'morning' | 'day' | 'evening';
+
+/** Morning until noon, day until five, then evening. */
+export function periodOf(minutesOfDay: number): DayPeriod {
+  if (minutesOfDay < 12 * 60) return 'morning';
+  return minutesOfDay < 17 * 60 ? 'day' : 'evening';
+}
+
+/**
+ * The half-hour starts a free window offers: every step on the clock grid where
+ * a half hour still fits before the window ends.
+ */
+export function freeSlotStarts(window: { start: number; end: number }, day: Date): number[] {
+  const dayStart = localDayStart(day).getTime();
+  const startMin = Math.ceil((window.start - dayStart) / MIN / STEP_MINUTES) * STEP_MINUTES;
+  const endMin = Math.floor((window.end - dayStart) / MIN);
+  const out: number[] = [];
+  for (let m = startMin; m + STEP_MINUTES <= endMin; m += STEP_MINUTES) out.push(dayStart + m * MIN);
+  return out;
+}
+
+/** The visit that is on now or comes next on the open day, if any. */
+export function nextUp(agenda: ReadonlyArray<AgendaItem>, now: number): (AgendaItem & { type: 'visit' }) | null {
+  for (const item of agenda) {
+    if (item.type === 'visit' && item.end > now && item.booking.status !== 'completed' && item.booking.status !== 'no_show') {
+      return item;
+    }
+  }
+  return null;
+}

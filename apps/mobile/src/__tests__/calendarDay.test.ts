@@ -4,6 +4,9 @@ import {
   countsByDay,
   dayKey,
   dotsFor,
+  freeSlotStarts,
+  nextUp,
+  periodOf,
   isFree,
   monthWindow,
   openingWindow,
@@ -191,5 +194,38 @@ describe('opening hours and times', () => {
     const now = at(12, 10).getTime();
     expect(suggestedStart(day, { open: 540, close: 1080 }, now).getTime()).toBe(at(12, 30).getTime());
     expect(suggestedStart(new Date(2026, 11, 3), { open: 540, close: 1080 }, now).getHours()).toBe(9);
+  });
+});
+
+describe('evening and the next visit', () => {
+  it('offers every half hour a free window can hold', () => {
+    const slots = freeSlotStarts({ start: at(16, 30).getTime(), end: at(18).getTime() }, day);
+    expect(slots).toEqual([at(16, 30).getTime(), at(17).getTime(), at(17, 30).getTime()]);
+    // a window that ends mid-slot does not offer the half hour it cannot hold
+    expect(freeSlotStarts({ start: at(16).getTime(), end: at(16, 45).getTime() }, day)).toEqual([at(16).getTime()]);
+    expect(freeSlotStarts({ start: at(16, 10).getTime(), end: at(17).getTime() }, day)).toEqual([at(16, 30).getTime()]);
+  });
+
+  it('splits the day into morning, day and evening', () => {
+    expect([9 * 60, 11 * 60 + 30, 12 * 60, 16 * 60 + 30, 17 * 60, 23 * 60].map(periodOf)).toEqual([
+      'morning',
+      'morning',
+      'day',
+      'day',
+      'evening',
+      'evening',
+    ]);
+  });
+
+  it('finds the visit that is on now, else the next one', () => {
+    const agenda = buildAgenda({
+      bookings: [visit('a', 10, 0, 30), visit('b', 11, 0, 30), visit('c', 15, 0, 30, { status: 'completed' })],
+      day,
+      window,
+      now: at(10, 10).getTime(),
+    });
+    expect(nextUp(agenda, at(10, 10).getTime())?.booking.bookingId).toBe('a');
+    expect(nextUp(agenda, at(10, 40).getTime())?.booking.bookingId).toBe('b');
+    expect(nextUp(agenda, at(12).getTime())).toBeNull();
   });
 });

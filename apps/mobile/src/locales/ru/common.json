@@ -367,7 +367,15 @@
     "freeSeriesConfirmTitle": "Освободить это и все следующие?",
     "freeSeriesConfirmBody": "Повтор закончится. Прошедшие дни не изменятся.",
     "pickDay": "Выбрать день",
-    "monthEmpty": "Нет записей"
+    "monthEmpty": "Нет записей",
+    "freeGap": "{{time}} свободно",
+    "periodMorning": "Утро",
+    "periodDay": "День",
+    "periodEvening": "Вечер",
+    "nextIn": "Ближайшая · через {{time}}",
+    "nextNow": "Сейчас идёт",
+    "open": "Открыть",
+    "callShort": "Позвонить"
   },
   "requests": {
     "newCount": "Новых: {{count}}",

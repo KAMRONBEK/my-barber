@@ -23,6 +23,7 @@ import {
   countsByDay,
   dayBookings,
   isSameLocalDay,
+  nextUp as findNextUp,
   openingWindow,
   suggestedStart,
   summarize,
@@ -43,6 +44,7 @@ import { BARBER_TAB_BAR_BOTTOM_OFFSET, BARBER_TAB_BAR_PILL_HEIGHT } from '../../
 import type { AppTheme } from '../../../src/lib/restyle';
 import { WeekStrip } from '../../../src/organisms/calendar/WeekStrip';
 import { AgendaList } from '../../../src/organisms/calendar/AgendaList';
+import { NextUpCard } from '../../../src/organisms/calendar/NextUpCard';
 import { DayGrid, gridOffset } from '../../../src/organisms/calendar/DayGrid';
 import { BookingSheet } from '../../../src/organisms/calendar/BookingSheet';
 import { CreateSheet } from '../../../src/organisms/calendar/CreateSheet';
@@ -84,6 +86,7 @@ export default function BarberCalendarScreen() {
   const dayItems = useMemo(() => dayBookings(bookings, selected), [bookings, selected]);
   const agenda = useMemo(() => buildAgenda({ bookings, day: selected, window, now }), [bookings, selected, window, now]);
   const summary = useMemo(() => summarize(agenda), [agenda]);
+  const upNext = useMemo(() => findNextUp(agenda, now), [agenda, now]);
   const gridView = useMemo(() => viewWindow(window, dayItems, selected), [window, dayItems, selected]);
   const opened = useMemo(() => bookings.find((b) => b.bookingId === openId) ?? null, [bookings, openId]);
   const isToday = isSameLocalDay(selected, today);
@@ -149,6 +152,7 @@ export default function BarberCalendarScreen() {
       <View style={styles.header}>
         <Pressable
           onPress={() => monthSheet.current?.present()}
+          hitSlop={{ top: 8, bottom: 8, right: 12 }}
           style={styles.monthButton}
           accessibilityRole="button"
           accessibilityLabel={t('calendar.pickDay')}
@@ -161,17 +165,28 @@ export default function BarberCalendarScreen() {
         </Pressable>
 
         <View style={styles.headerActions}>
-          <Pressable
-            onPress={goToday}
-            style={[styles.todayButton, { backgroundColor: theme.colors.surface2, borderColor: theme.colors.border }]}
-            accessibilityRole="button"
-            testID="calendar-today"
-          >
-            <View style={[styles.todayDot, { backgroundColor: theme.colors.accent }]} />
-            <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.fg }}>{t('calendar.today')}</Text>
-          </Pressable>
+          <View style={[styles.toggle, { borderColor: theme.colors.border }]} testID="calendar-view-toggle">
+            {([['list', 'list'], ['grid', 'calendar']] as const).map(([v, icon]) => (
+              <Pressable
+                key={v}
+                onPress={() => {
+                  hapticSelection();
+                  setView(v);
+                }}
+                hitSlop={{ top: 6, bottom: 6, left: v === 'list' ? 6 : 0, right: v === 'grid' ? 6 : 0 }}
+                accessibilityRole="button"
+                accessibilityLabel={t(v === 'list' ? 'calendar.listView' : 'calendar.gridView')}
+                accessibilityState={{ selected: view === v }}
+                style={[styles.toggleItem, { backgroundColor: view === v ? theme.colors.fg : 'transparent' }]}
+                testID={`calendar-view-${v}`}
+              >
+                <Icon name={icon} size={16} color={view === v ? theme.colors.bg : theme.colors.muted} />
+              </Pressable>
+            ))}
+          </View>
           <Pressable
             onPress={() => router.push('/notifications')}
+            hitSlop={8}
             style={[styles.iconButton, { backgroundColor: theme.colors.surface2, borderColor: theme.colors.border }]}
             accessibilityRole="button"
             accessibilityLabel={t('home.notifications')}
@@ -181,6 +196,7 @@ export default function BarberCalendarScreen() {
           </Pressable>
           <Pressable
             onPress={() => offerAt(suggestedStart(selected, window))}
+            hitSlop={8}
             style={[styles.iconButton, { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent }]}
             accessibilityRole="button"
             accessibilityLabel={t('calendar.add')}
@@ -208,25 +224,18 @@ export default function BarberCalendarScreen() {
           <Text style={{ fontSize: 17, fontWeight: '600', color: theme.colors.fg }}>
             {`${formatWeekdayLong(selected)}, ${formatDayMonth(selected)}`}
           </Text>
-          <View style={styles.segment} testID="calendar-view-toggle">
-            {(['list', 'grid'] as const).map((v) => (
-              <Pressable
-                key={v}
-                onPress={() => {
-                  hapticSelection();
-                  setView(v);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: view === v }}
-                style={[styles.segmentItem, { backgroundColor: view === v ? theme.colors.surface : 'transparent', borderColor: view === v ? theme.colors.border : 'transparent' }]}
-                testID={`calendar-view-${v}`}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: view === v ? theme.colors.fg : theme.colors.muted }}>
-                  {t(v === 'list' ? 'calendar.listView' : 'calendar.gridView')}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          {!isToday ? (
+            <Pressable
+              onPress={goToday}
+              hitSlop={10}
+              accessibilityRole="button"
+              style={[styles.todayLink, { borderColor: theme.colors.border }]}
+              testID="calendar-today"
+            >
+              <View style={[styles.todayDot, { backgroundColor: theme.colors.accent }]} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.fg }}>{t('calendar.today')}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {!loading && !error ? (
@@ -259,8 +268,11 @@ export default function BarberCalendarScreen() {
               <Button label={t('common.retry')} variant="secondary" onPress={() => void refetch()} />
             </View>
           ) : view === 'list' ? (
-            <AgendaList
+            <>
+              {isToday && upNext ? <NextUpCard item={upNext} now={now} onOpen={() => openBooking(upNext.booking)} /> : null}
+              <AgendaList
               items={agenda}
+              day={selected}
               now={now}
               onOpen={openBooking}
               onFree={(start) => offerAt(new Date(start))}
@@ -271,6 +283,7 @@ export default function BarberCalendarScreen() {
                 router.push({ pathname: '/(barber)/time-block', params: { ts: startParam(suggestedStart(selected, window)) } } as never);
               }}
             />
+            </>
           ) : (
             <View onLayout={(e) => { gridY.current = e.nativeEvent.layout.y + 40; }}>
               <Text style={{ fontSize: 12, color: theme.colors.muted, marginBottom: 12 }}>{t('calendar.gridHint')}</Text>
@@ -312,8 +325,8 @@ const styles = StyleSheet.create({
   },
   monthButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  todayButton: {
-    height: 36,
+  todayLink: {
+    height: 30,
     flexDirection: 'row',
     gap: 6,
     borderRadius: 999,
@@ -322,6 +335,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  toggle: { flexDirection: 'row', borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  toggleItem: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
   todayDot: { width: 6, height: 6, borderRadius: 3 },
   iconButton: {
     width: 36,
@@ -338,15 +353,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: SIDE,
     paddingTop: 12,
-  },
-  segment: { flexDirection: 'row', gap: 2 },
-  segmentItem: {
-    minHeight: 32,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   summaryRow: {
     flexDirection: 'row',

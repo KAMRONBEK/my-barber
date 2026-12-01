@@ -367,7 +367,15 @@
     "freeSeriesConfirmTitle": "Buni va keyingilarini bo'shatamizmi?",
     "freeSeriesConfirmBody": "Takrorlanish tugaydi. O'tgan kunlar o'zgarmaydi.",
     "pickDay": "Kunni tanlash",
-    "monthEmpty": "Yozuv yo'q"
+    "monthEmpty": "Yozuv yo'q",
+    "freeGap": "{{time}} bo'sh",
+    "periodMorning": "Ertalab",
+    "periodDay": "Kun",
+    "periodEvening": "Kechqurun",
+    "nextIn": "Eng yaqin · {{time}} dan keyin",
+    "nextNow": "Hozir davom etmoqda",
+    "open": "Ochish",
+    "callShort": "Qo'ng'iroq"
   },
   "requests": {
     "newCount": "{{count}} ta yangi",

@@ -34,6 +34,7 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'chevron-down'
+  | 'chevron-up'
   | 'x'
   | 'more-horizontal'
   | 'filter'
@@ -233,6 +234,8 @@ function render(
       return <Path d="M9 18l6-6-6-6" {...common} />;
     case 'chevron-down':
       return <Path d="M6 9l6 6 6-6" {...common} />;
+    case 'chevron-up':
+      return <Path d="M18 15l-6-6-6 6" {...common} />;
     case 'x':
       return (
         <>
