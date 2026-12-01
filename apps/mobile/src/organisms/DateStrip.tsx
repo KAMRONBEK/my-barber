@@ -15,6 +15,8 @@ export interface DateStripProps {
   onSelect: (date: Date) => void;
   /** Days that cannot be picked, e.g. the barber's day off. */
   isDisabled?: (date: Date) => boolean;
+  /** Written under a day that cannot be picked. */
+  disabledCaption?: string;
 }
 
 export const DateStrip: React.FC<DateStripProps> = ({
@@ -23,6 +25,7 @@ export const DateStrip: React.FC<DateStripProps> = ({
   selected,
   onSelect,
   isDisabled,
+  disabledCaption,
 }) => {
   const dates = useMemo(() => {
     const base = startOfDay(startDate);
@@ -45,6 +48,7 @@ export const DateStrip: React.FC<DateStripProps> = ({
             d.getDate() === selected.getDate()
           }
           disabled={isDisabled?.(d)}
+          caption={isDisabled?.(d) ? disabledCaption : undefined}
           onPress={onSelect}
         />
       ))}

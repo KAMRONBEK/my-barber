@@ -246,6 +246,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           startDate={new Date()}
           selected={selectedDay}
           isDisabled={isOff}
+          disabledCaption={t('booking.dayOffChip')}
           onSelect={(d) => {
             setSelectedDay(d);
             setSelectedSlot(null);
