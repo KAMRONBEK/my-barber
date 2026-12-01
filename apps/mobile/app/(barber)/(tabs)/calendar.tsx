@@ -69,7 +69,10 @@ export default function BarberCalendarScreen() {
   const createSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const monthSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const scrollRef = useRef<ScrollView>(null);
-  const gridY = useRef(0);
+  // Where the hour grid starts inside the scrolled content.
+  const innerY = useRef(0);
+  const wrapY = useRef(0);
+  const gridY = { get current() { return innerY.current + wrapY.current; } };
 
   const unread = useQuery({ queryKey: ['notifications-unread-count'], queryFn: getUnreadNotificationCount, staleTime: 15_000 });
   const me = useQuery({ queryKey: ['barber', 'me'], queryFn: getBarberMe, staleTime: 30_000 });
@@ -207,52 +210,52 @@ export default function BarberCalendarScreen() {
         </View>
       </View>
 
+      {/* The days and the open day's heading stay put; only the day's content scrolls under them. */}
+      <View style={{ paddingHorizontal: SIDE, paddingBottom: 6 }}>
+        <WeekStrip selected={selected} onSelect={setSelected} counts={counts} today={today} />
+      </View>
+
+      <View style={styles.dayHead}>
+        <Text style={{ fontSize: 17, fontWeight: '600', color: theme.colors.fg }}>
+          {`${formatWeekdayLong(selected)}, ${formatDayMonth(selected)}`}
+        </Text>
+        {!isToday ? (
+          <Pressable
+            onPress={goToday}
+            hitSlop={10}
+            accessibilityRole="button"
+            style={[styles.todayLink, { borderColor: theme.colors.border }]}
+            testID="calendar-today"
+          >
+            <View style={[styles.todayDot, { backgroundColor: theme.colors.accent }]} />
+            <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.fg }}>{t('calendar.today')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {!loading && !error ? (
+        <View style={styles.summaryRow} testID="calendar-summary">
+          <Text style={[styles.summaryText, { color: theme.colors.fg }]}>{t('calendar.visitsCount', { count: summary.visits })}</Text>
+          {freeLabel ? <Text style={[styles.summaryText, { color: theme.colors.muted }]}>{t('calendar.freeLeft', { time: freeLabel })}</Text> : null}
+          {summary.income > 0 ? (
+            <Text style={[styles.summaryText, { color: theme.colors.success }]}>
+              {t('calendar.incomeToday', { amount: `${formatAmountGrouped(summary.income)} ${t('common.sum')}` })}
+            </Text>
+          ) : null}
+          {summary.pending > 0 ? (
+            <Text style={[styles.summaryText, { color: theme.colors.warning }]}>{t('calendar.waiting', { count: summary.pending })}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[0]}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.accent} colors={[theme.colors.accent]} />
         }
       >
-        <View style={{ backgroundColor: theme.colors.bg, paddingHorizontal: SIDE, paddingBottom: 6 }}>
-          <WeekStrip selected={selected} onSelect={setSelected} counts={counts} today={today} />
-        </View>
-
-        <View style={styles.dayHead}>
-          <Text style={{ fontSize: 17, fontWeight: '600', color: theme.colors.fg }}>
-            {`${formatWeekdayLong(selected)}, ${formatDayMonth(selected)}`}
-          </Text>
-          {!isToday ? (
-            <Pressable
-              onPress={goToday}
-              hitSlop={10}
-              accessibilityRole="button"
-              style={[styles.todayLink, { borderColor: theme.colors.border }]}
-              testID="calendar-today"
-            >
-              <View style={[styles.todayDot, { backgroundColor: theme.colors.accent }]} />
-              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.fg }}>{t('calendar.today')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {!loading && !error ? (
-          <View style={styles.summaryRow} testID="calendar-summary">
-            <Text style={[styles.summaryText, { color: theme.colors.fg }]}>{t('calendar.visitsCount', { count: summary.visits })}</Text>
-            {freeLabel ? <Text style={[styles.summaryText, { color: theme.colors.muted }]}>{t('calendar.freeLeft', { time: freeLabel })}</Text> : null}
-            {summary.income > 0 ? (
-              <Text style={[styles.summaryText, { color: theme.colors.success }]}>
-                {t('calendar.incomeToday', { amount: `${formatAmountGrouped(summary.income)} ${t('common.sum')}` })}
-              </Text>
-            ) : null}
-            {summary.pending > 0 ? (
-              <Text style={[styles.summaryText, { color: theme.colors.warning }]}>{t('calendar.waiting', { count: summary.pending })}</Text>
-            ) : null}
-          </View>
-        ) : null}
-
         <View style={{ paddingHorizontal: SIDE, paddingTop: 8 }}>
           {loading ? (
             <View style={{ gap: 10 }} testID="calendar-loading">
@@ -285,8 +288,9 @@ export default function BarberCalendarScreen() {
             />
             </>
           ) : (
-            <View onLayout={(e) => { gridY.current = e.nativeEvent.layout.y + 40; }}>
+            <View onLayout={(e) => { innerY.current = e.nativeEvent.layout.y; }}>
               <Text style={{ fontSize: 12, color: theme.colors.muted, marginBottom: 12 }}>{t('calendar.gridHint')}</Text>
+              <View onLayout={(e) => { wrapY.current = e.nativeEvent.layout.y; }}>
               <DayGrid
                 day={selected}
                 view={gridView}
@@ -295,6 +299,7 @@ export default function BarberCalendarScreen() {
                 onOpen={openBooking}
                 onHoldEmpty={(minutes) => offerAt(atMinutes(selected, minutes))}
               />
+              </View>
             </View>
           )}
         </View>
