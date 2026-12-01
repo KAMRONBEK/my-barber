@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { loadErrorKey } from '../../src/lib/loadError';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -90,7 +91,7 @@ export default function BarberBookingsHistoryScreen() {
 
   // Shares its query key with (barber)/(tabs)/profile.tsx — one fetch of
   // every booking, split into upcoming/past here.
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['barber', 'bookings', 'all'],
     queryFn: () => getBarberBookings(),
     staleTime: 60 * 1000,
@@ -161,7 +162,7 @@ export default function BarberBookingsHistoryScreen() {
         ) : isError ? (
           <View style={styles.center}>
             <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>
-              {t('common.error')}
+              {t(loadErrorKey(error))}
             </Text>
             <View style={{ alignSelf: 'center' }}>
               <Button label={t('common.retry')} onPress={() => refetch()} />

@@ -24,6 +24,7 @@
   "common": {
     "saveFailed": "Saqlab bo'lmadi. Qayta urinib ko'ring.",
     "networkError": "Server bilan aloqa yo'q. Internetni tekshiring.",
+    "loadFailed": "Yuklab bo'lmadi. Qayta urinib ko'ring.",
     "back": "Orqaga",
     "cancel": "Bekor qilish",
     "save": "Saqlash",

@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { loadErrorKey } from '../../../src/lib/loadError';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -158,7 +159,7 @@ export default function BarberEarningsScreen() {
         ) : query.isError ? (
           <View style={styles.centered}>
             <Text style={{ color: theme.colors.danger }}>
-              {t('common.error')}
+              {t(loadErrorKey(query.error))}
             </Text>
           </View>
         ) : data ? (

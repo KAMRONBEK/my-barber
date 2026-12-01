@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { loadErrorKey } from '../src/lib/loadError';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -125,7 +126,7 @@ export default function NotificationsScreen() {
   const queryClient = useQueryClient();
   const role = useAuthStore((s) => s.role);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotifications,
     staleTime: 15_000,
@@ -217,7 +218,7 @@ export default function NotificationsScreen() {
       ) : isError ? (
         <View style={styles.center}>
           <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>
-            {t('common.error')}
+            {t(loadErrorKey(error))}
           </Text>
           <Button label={t('common.retry')} onPress={() => refetch()} />
         </View>

@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { loadErrorKey } from '../src/lib/loadError';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +42,7 @@ export default function ProfileEditScreen() {
   const { t } = useTranslation();
   const setClient = useAuthStore((s) => s.setClient);
 
-  const { data: profile, isLoading, isError, refetch } = useQuery({
+  const { data: profile, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.me,
     queryFn: getMe,
     staleTime: STALE.me,
@@ -187,7 +188,7 @@ export default function ProfileEditScreen() {
           </View>
         ) : isError ? (
           <View style={styles.center}>
-            <Text style={{ color: theme.colors.danger }}>{t('common.error')}</Text>
+            <Text style={{ color: theme.colors.danger }}>{t(loadErrorKey(error))}</Text>
           </View>
         ) : (
           <ScrollView

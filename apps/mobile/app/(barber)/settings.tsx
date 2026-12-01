@@ -26,6 +26,7 @@ import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { getBarberMe, updateBarberProfile } from '../../src/lib/api';
 import { refreshBarberProfile } from '../../src/lib/approval';
 import { authErrorKey } from '../../src/lib/authErrors';
+import { loadErrorKey } from '../../src/lib/loadError';
 import {
   buildBarberUpdate,
   conflictDates,
@@ -201,7 +202,7 @@ export default function BarberSettingsScreen() {
           {meQuery.isError ? (
             <>
               <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>
-                {t('common.error')}
+                {t(loadErrorKey(meQuery.error))}
               </Text>
               <Button label={t('common.retry')} onPress={() => meQuery.refetch()} />
             </>

@@ -14,6 +14,7 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { loadErrorKey } from '../lib/loadError';
 import { useTheme } from '@shopify/restyle';
 import {
   calculateTotalDuration,
@@ -285,7 +286,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           // Without the day's bookings every time would look free.
           <View style={{ gap: 12, alignItems: 'flex-start' }}>
             <Text style={{ color: theme.colors.danger, fontSize: 13 }}>
-              {t('common.error')}
+              {t(loadErrorKey(bookingsQuery.error))}
             </Text>
             <Button label={t('common.retry')} onPress={() => bookingsQuery.refetch()} />
           </View>

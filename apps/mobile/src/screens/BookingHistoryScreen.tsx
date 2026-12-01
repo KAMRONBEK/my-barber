@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { loadErrorKey } from '../lib/loadError';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -332,7 +333,7 @@ export const BookingHistoryScreen: React.FC = () => {
         ) : state === 'error' ? (
           <View style={styles.center}>
             <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>
-              {t('common.error')}
+              {t(loadErrorKey(queries.find((q) => q.isError)?.error))}
             </Text>
             <View style={{ alignSelf: 'center' }}>
               <Button label={t('common.retry')} onPress={() => refetch()} />
