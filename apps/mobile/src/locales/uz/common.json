@@ -295,7 +295,8 @@
     "chooseApp": "Yo'nalish uchun ilovani tanlang",
     "selectLocation": "Manzilni tanlang",
     "confirmLocation": "Manzilni tasdiqlash",
-    "noAddressFound": "Manzil topilmadi"
+    "noAddressFound": "Manzil topilmadi",
+    "typeAddress": "Manzilni qo'lda kiriting"
   },
   "profile": {
     "title": "Profil",

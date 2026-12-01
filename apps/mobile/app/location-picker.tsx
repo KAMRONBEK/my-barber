@@ -4,7 +4,7 @@
 // via useLocationPickerStore (see src/lib/locationPicker.ts).
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import {
   YandexMapView,
   type YandexMapViewRef,
@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../src/atoms/Text';
 import { Icon } from '../src/atoms/Icon';
 import { Button } from '../src/atoms/Button';
+import { Input } from '../src/atoms/Input';
 import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
 import { MapCover } from '../src/molecules/MapCover';
@@ -52,6 +53,8 @@ export default function LocationPickerScreen() {
     longitude: initialCamera.longitude,
   });
   const [address, setAddress] = useState('');
+  // When the phone cannot name the spot, the barber writes the address.
+  const [typedAddress, setTypedAddress] = useState('');
   const [resolving, setResolving] = useState(false);
   const [locating, setLocating] = useState(false);
 
@@ -104,11 +107,13 @@ export default function LocationPickerScreen() {
     }
   }, [resolveAddress]);
 
+  const finalAddress = address || typedAddress.trim();
+
   const handleConfirm = useCallback(() => {
-    if (!address) return;
-    setResult({ address, ...coordinate });
+    if (!finalAddress) return;
+    setResult({ address: finalAddress, ...coordinate });
     router.back();
-  }, [address, coordinate, router, setResult]);
+  }, [finalAddress, coordinate, router, setResult]);
 
   // The strip under the sheet takes the sheet's colour.
   return (
@@ -165,6 +170,10 @@ export default function LocationPickerScreen() {
         </Pressable>
 
         {/* Confirm sheet */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.sheetWrap}
+        >
         <View
           style={[
             styles.sheet,
@@ -189,14 +198,25 @@ export default function LocationPickerScreen() {
               </Text>
             )}
           </View>
+          {!resolving && !address ? (
+            <Input
+              value={typedAddress}
+              onChangeText={setTypedAddress}
+              placeholder={t('map.typeAddress')}
+              returnKeyType="done"
+              style={{ marginBottom: 12 }}
+              testID="location-picker-address"
+            />
+          ) : null}
           <Button
             fullWidth
             label={t('map.confirmLocation')}
             onPress={handleConfirm}
-            disabled={resolving || !address}
+            disabled={resolving || !finalAddress}
             testID="location-picker-confirm"
           />
         </View>
+        </KeyboardAvoidingView>
       </View>
     </ScreenLayout>
   );
@@ -232,11 +252,13 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 3,
   },
-  sheet: {
+  sheetWrap: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
+  },
+  sheet: {
     paddingHorizontal: 20,
     paddingTop: 16,
     borderTopLeftRadius: 24,
