@@ -26,16 +26,7 @@ import { useMapTheme } from '../src/lib/useMapTheme';
 import { useLocationPickerStore } from '../src/lib/locationPicker';
 import { readUserCoordinate } from '../src/lib/useUserCoordinate';
 import type { AppTheme } from '../src/lib/restyle';
-
-function formatAddress(place: Location.LocationGeocodedAddress): string {
-  const parts = [
-    [place.street, place.streetNumber].filter(Boolean).join(' '),
-    place.district,
-    place.city,
-    place.region,
-  ].filter((part): part is string => !!part && part.trim().length > 0);
-  return parts.length > 0 ? parts.join(', ') : '';
-}
+import { formatAddress } from '../src/lib/formatAddress';
 
 export default function LocationPickerScreen() {
   const theme = useTheme<AppTheme>();
