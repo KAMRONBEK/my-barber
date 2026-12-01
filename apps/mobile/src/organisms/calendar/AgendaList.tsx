@@ -57,6 +57,8 @@ export interface AgendaListProps {
   items: AgendaItem[];
   /** The open day, to read the clock times of free slots. */
   day: Date;
+  /** The barber does not work this weekday. */
+  dayOff?: boolean;
   now: number;
   onOpen: (booking: CalendarBooking) => void;
   /** A free window was tapped: offer to fill it from `start`. */
@@ -65,7 +67,7 @@ export interface AgendaListProps {
   onAddBlock: () => void;
 }
 
-export const AgendaList: React.FC<AgendaListProps> = ({ items, day, now, onOpen, onFree, onAddWalkIn, onAddBlock }) => {
+export const AgendaList: React.FC<AgendaListProps> = ({ items, day, dayOff, now, onOpen, onFree, onAddWalkIn, onAddBlock }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
   const tone = useToneColor();
@@ -77,10 +79,10 @@ export const AgendaList: React.FC<AgendaListProps> = ({ items, day, now, onOpen,
     return (
       <View style={[styles.empty, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
         <Text style={{ fontSize: 16, fontWeight: '700', color: theme.colors.fg, textAlign: 'center' }}>
-          {t('calendar.emptyTitle')}
+          {t(dayOff ? 'calendar.dayOffTitle' : 'calendar.emptyTitle')}
         </Text>
         <Text style={{ fontSize: 13, color: theme.colors.muted, textAlign: 'center', marginTop: 6, marginBottom: 16 }}>
-          {t('calendar.emptyBody')}
+          {t(dayOff ? 'calendar.dayOffBody' : 'calendar.emptyBody')}
         </Text>
         <View style={{ gap: 10 }}>
           <Button fullWidth label={t('calendar.walkIn')} onPress={onAddWalkIn} testID="empty-day-walk-in" />

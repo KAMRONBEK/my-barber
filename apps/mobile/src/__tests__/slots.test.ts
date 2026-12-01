@@ -5,6 +5,7 @@
 import { calculateTotalDuration } from '@my-barber/types';
 import {
   deriveSlots,
+  firstDayWithTimes,
   DEFAULT_WORKING_WINDOW,
   type WorkingWindow,
 } from '../lib/slots';
@@ -124,5 +125,21 @@ describe('calculateTotalDuration ↔ deriveSlots', () => {
     for (const s of slots) {
       expect(s.endAt.getTime() - s.startAt.getTime()).toBe(60 * 60 * 1000);
     }
+  });
+});
+
+describe('the day the booking screen opens on', () => {
+  const working: WorkingWindow = { openMinutes: 9 * 60, closeMinutes: 18 * 60 };
+  const base = { totalMinutes: 30, working, days: 7, now: new Date(2026, 4, 13, 8, 0) }; // a Wednesday
+
+  it('is today when the barber works today', () => {
+    expect(firstDayWithTimes(base).getDate()).toBe(13);
+  });
+
+  it('skips days off', () => {
+    const wednesdayOff = (d: Date) => d.getDay() === 3;
+    expect(firstDayWithTimes({ ...base, isOff: wednesdayOff }).getDate()).toBe(14);
+    const wedAndThu = (d: Date) => d.getDay() === 3 || d.getDay() === 4;
+    expect(firstDayWithTimes({ ...base, isOff: wedAndThu }).getDate()).toBe(15);
   });
 });

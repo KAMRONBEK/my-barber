@@ -248,3 +248,11 @@ describe('where a new entry starts', () => {
     expect(firstFreeStart(agenda, day)).toBeNull();
   });
 });
+
+describe('a day off', () => {
+  it('offers no free time but still shows what is booked', () => {
+    const agenda = buildAgenda({ bookings: [visit('a', 10, 0, 30)], day, window, now: 0, dayOff: true });
+    expect(types(agenda)).toEqual(['visit']);
+    expect(buildAgenda({ bookings: [], day, window, now: 0, dayOff: true })).toEqual([]);
+  });
+});

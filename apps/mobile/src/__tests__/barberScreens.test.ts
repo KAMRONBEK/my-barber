@@ -1,9 +1,11 @@
 import {
   buildBarberUpdate,
+  conflictDates,
   hasIncompleteService,
   removedServiceIds,
   saveErrorKey,
   settingsValuesFrom,
+  toggleDayOff,
 } from '../lib/barberSettings';
 import { timeAgo } from '../lib/format';
 import { isSameMonth, timelineHours } from '../lib/timeline';
@@ -31,6 +33,7 @@ describe('barber settings', () => {
       address: 'Chilonzor 5',
       opensAt: '09:00',
       closesAt: '18:00',
+      daysOff: [],
     });
   });
 
@@ -168,5 +171,41 @@ describe('relative time', () => {
     expect(timeAgo(ago(60 * 24 * 2), now)).toBe('2 kun oldin');
     await i18n.changeLanguage('ru');
     expect(timeAgo(ago(120), now)).toBe('2 ч назад');
+  });
+});
+
+describe('days off in the settings', () => {
+  it('sends the weekdays only when they changed, in order', () => {
+    expect(buildBarberUpdate(saved, barber, null)).toEqual({
+      ok: true,
+      body: { firstName: 'Davron', lastName: 'Usta' },
+    });
+    expect(buildBarberUpdate({ ...saved, daysOff: [0, 6] }, barber, null)).toEqual({
+      ok: true,
+      body: { firstName: 'Davron', lastName: 'Usta', daysOff: [0, 6] },
+    });
+    // A day taken back off the list is a change too.
+    const withOff = { ...barber, daysOff: [0, 6] };
+    expect(buildBarberUpdate({ ...settingsValuesFrom(withOff), daysOff: [0] }, withOff, null)).toEqual({
+      ok: true,
+      body: { firstName: 'Davron', lastName: 'Usta', daysOff: [0] },
+    });
+    expect(buildBarberUpdate(settingsValuesFrom(withOff), withOff, null)).toEqual({
+      ok: true,
+      body: { firstName: 'Davron', lastName: 'Usta' },
+    });
+  });
+
+  it('turns a day off and on, and never takes all seven', () => {
+    expect(toggleDayOff([], 0)).toEqual([0]);
+    expect(toggleDayOff([0, 6], 0)).toEqual([6]);
+    const six = [0, 1, 2, 3, 4, 5];
+    expect(toggleDayOff(six, 6)).toEqual(six);
+  });
+
+  it('shows which visits stand in the way', () => {
+    const at = (h: number) => new Date(2026, 11, 6, h, 30).toISOString();
+    expect(conflictDates([{ timestamp: at(11) }, { timestamp: at(15) }])).toBe('06.12 11:30, 06.12 15:30');
+    expect(conflictDates([1, 2, 3, 4, 5, 6].map((h) => ({ timestamp: at(h) })), 2)).toBe('06.12 01:30, 06.12 02:30 +4');
   });
 });

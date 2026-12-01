@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { isAxiosError } from 'axios';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,9 +28,12 @@ import { refreshBarberProfile } from '../../src/lib/approval';
 import { authErrorKey } from '../../src/lib/authErrors';
 import {
   buildBarberUpdate,
+  conflictDates,
   invalidateBarberProfile,
   saveErrorKey,
   settingsValuesFrom,
+  toggleDayOff,
+  WEEK_ORDER,
   type BarberSettingsErrors,
   type BarberSettingsUpdate,
   type BarberSettingsValues,
@@ -37,8 +41,11 @@ import {
 import { useLocationPickerStore, type PickedLocation } from '../../src/lib/locationPicker';
 import { usePhoneChangeStore } from '../../src/lib/phoneChange';
 import { extractBarberCoordinate } from '../../src/lib/maps';
+import { hapticSelection } from '../../src/lib/haptics';
 import { maskTime } from '../../src/lib/signupForm';
 import type { AppTheme } from '../../src/lib/restyle';
+
+type TextField = Exclude<keyof BarberSettingsValues, 'daysOff'>;
 
 export default function BarberSettingsScreen() {
   const theme = useTheme<AppTheme>();
@@ -96,6 +103,17 @@ export default function BarberSettingsScreen() {
       router.back();
     },
     onError: (error) => {
+      // A day off cannot be set over visits; say which ones.
+      const data = isAxiosError(error)
+        ? (error.response?.data as { code?: string; conflicts?: { timestamp: string }[] } | undefined)
+        : undefined;
+      if (data?.code === 'DAYS_OFF_HAVE_BOOKINGS' && data.conflicts) {
+        Alert.alert(
+          t('barberSettings.daysOffBlockedTitle'),
+          t('barberSettings.daysOffBlockedBody', { list: conflictDates(data.conflicts) }),
+        );
+        return;
+      }
       // A number that already belongs to someone reads differently from a failure.
       Alert.alert(t('common.error'), t(authErrorKey(error, saveErrorKey(error))));
     },
@@ -130,18 +148,18 @@ export default function BarberSettingsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [verified]);
 
-  function change(name: keyof BarberSettingsValues, text: string) {
+  function change(name: TextField, text: string) {
     setValues((v) => (v ? { ...v, [name]: text } : v));
     setErrors((e) => ({ ...e, [name]: undefined }));
   }
 
-  function errorFor(name: keyof BarberSettingsValues) {
+  function errorFor(name: TextField) {
     const key = errors[name];
     return key ? t(key) : undefined;
   }
 
   function field(
-    name: keyof BarberSettingsValues,
+    name: TextField,
     label: string,
     props: InputProps = {},
     mask?: (text: string) => string,
@@ -242,6 +260,40 @@ export default function BarberSettingsScreen() {
               </View>
             </View>
 
+            <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
+              {t('barberSettings.daysOffTitle')}
+            </Text>
+            <View style={styles.days} testID="barber-settings-days-off">
+              {WEEK_ORDER.map((day) => {
+                const off = values.daysOff.includes(day);
+                return (
+                  <Pressable
+                    key={day}
+                    onPress={() => {
+                      hapticSelection();
+                      setValues((v) => (v ? { ...v, daysOff: toggleDayOff(v.daysOff, day) } : v));
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: off }}
+                    hitSlop={{ top: 4, bottom: 4 }}
+                    style={[
+                      styles.day,
+                      {
+                        backgroundColor: off ? theme.colors.fg : theme.colors.surface,
+                        borderColor: off ? theme.colors.fg : theme.colors.border,
+                      },
+                    ]}
+                    testID={`barber-settings-day-${day}`}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: off ? theme.colors.bg : theme.colors.fg }}>
+                      {t(`weekday.short.${day}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[styles.note, { color: theme.colors.muted }]}>{t('barberSettings.daysOffHint')}</Text>
+
             <Button
               fullWidth
               label={t('common.save')}
@@ -286,4 +338,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   row: { flexDirection: 'row', gap: 12 },
+  days: { flexDirection: 'row', gap: 6, marginBottom: 4 },
+  day: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -68,6 +68,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({
     [barber.services],
   );
 
+  const daysOff = barber.daysOff ?? [];
+  const isOff = (d: Date) => daysOff.includes(d.getDay());
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // Late in the day the form opens on tomorrow instead of a day of greyed times.
   const [selectedDay, setSelectedDay] = useState<Date>(() =>
@@ -75,6 +78,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       totalMinutes: calculateTotalDuration(services.slice(0, 1)),
       working: workingWindowForWeekday(new Date().getDay(), barber.workingHours),
       days: DATE_STRIP_DAYS,
+      isOff: (d) => (barber.daysOff ?? []).includes(d.getDay()),
     }),
   );
   const [selectedSlot, setSelectedSlot] = useState<Date | null>(null);
@@ -241,6 +245,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         <DateStrip
           startDate={new Date()}
           selected={selectedDay}
+          isDisabled={isOff}
           onSelect={(d) => {
             setSelectedDay(d);
             setSelectedSlot(null);
@@ -269,7 +274,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           })}
         </Text>
 
-        {selectedIds.length === 0 ? (
+        {isOff(selectedDay) ? (
+          <Text style={{ color: theme.colors.muted, fontSize: 13 }}>{t('booking.dayOffNote')}</Text>
+        ) : selectedIds.length === 0 ? (
           <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
             {t('booking.noServiceSelected')}
           </Text>

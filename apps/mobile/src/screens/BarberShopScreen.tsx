@@ -401,7 +401,16 @@ export const BarberShopScreen: React.FC = () => {
                   { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
                 ]}
               >
-                <Text style={{ fontSize: 14, color: theme.colors.fg }}>{t('barber.everyDay')}</Text>
+                <Text style={{ fontSize: 14, color: theme.colors.fg }}>
+                  {barber.daysOff?.length
+                    ? t('barber.daysOffLabel', {
+                        days: [1, 2, 3, 4, 5, 6, 0]
+                          .filter((d) => barber.daysOff?.includes(d))
+                          .map((d) => t(`weekday.short.${d}`))
+                          .join(', '),
+                      })
+                    : t('barber.everyDay')}
+                </Text>
                 <Text style={{ fontSize: 14, color: theme.colors.muted }}>
                   {barber.workingHours
                     ? formatWorkingHours(barber.workingHours)

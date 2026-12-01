@@ -7,6 +7,7 @@ const BY_CODE: Record<string, string> = {
   PAST_TIME: 'bookingErrors.pastTime',
   INVALID_TIME: 'bookingErrors.pastTime',
   OUTSIDE_WORKING_HOURS: 'bookingErrors.outsideHours',
+  DAY_OFF: 'bookingErrors.dayOff',
   INVALID_SERVICES: 'bookingErrors.invalidServices',
   BARBER_NOT_AVAILABLE: 'bookingErrors.barberUnavailable',
   NOT_STARTED: 'bookingErrors.notStarted',

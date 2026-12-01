@@ -6,7 +6,11 @@
   "barberSettings": {
     "pointKept": "Xaritadagi nuqta o'zgarmadi. Ko'chgan bo'lsangiz, nuqtani qayta tanlang.",
     "hoursTitle": "Ish vaqti",
-    "menuTitle": "Aloqa va ish vaqti"
+    "menuTitle": "Aloqa va ish vaqti",
+    "daysOffTitle": "Dam olish kunlari",
+    "daysOffHint": "Ishlamaydigan kunlaringizni belgilang. Mijozlar bu kunlarga yozila olmaydi, siz esa baribir qo'lda yozishingiz mumkin.",
+    "daysOffBlockedTitle": "Dam olish kuni qilib bo'lmaydi",
+    "daysOffBlockedBody": "Bu kunlarda yozuv yoki so'rovlar bor: {{list}}. So'rovlarga javob bering yoki yozuvlarni ko'chiring, keyin yana saqlang."
   },
   "time": {
     "justNow": "Hozirgina",
@@ -114,7 +118,8 @@
     "allServices": "Barchasi {{count}} ta",
     "shareText": "My Barber barberi",
     "call": "Qo'ng'iroq qilish",
-    "everyDay": "Har kuni"
+    "everyDay": "Har kuni",
+    "daysOffLabel": "Dam olish: {{days}}"
   },
   "booking": {
     "title": "Uchrashuv band qilish",
@@ -135,7 +140,9 @@
     "creating": "Yaratilmoqda…",
     "createError": "Buyurtmani yaratib bo'lmadi.",
     "duration": "{{minutes}} min",
-    "durationHrMin": "{{hours}} soat {{minutes}} min"
+    "durationHrMin": "{{hours}} soat {{minutes}} min",
+    "dayOffNote": "Bu kuni sartarosh ishlamaydi. Boshqa kunni tanlang.",
+    "dayOffChip": "Dam olish"
   },
   "confirmation": {
     "addCalendar": "Kalendarga qo'shish",
@@ -372,7 +379,10 @@
     "nextIn": "Eng yaqin · {{time}} dan keyin",
     "nextNow": "Hozir davom etmoqda",
     "open": "Ochish",
-    "callShort": "Qo'ng'iroq"
+    "callShort": "Qo'ng'iroq",
+    "dayOff": "Dam olish kuni",
+    "dayOffTitle": "Dam olish kuni",
+    "dayOffBody": "Mijozlar bu kunga yozila olmaydi. Qo'lda yozuv qo'shishingiz yoki vaqtni band qilishingiz mumkin."
   },
   "requests": {
     "newCount": "{{count}} ta yangi",
@@ -578,7 +588,8 @@
     "invalidServices": "Bu xizmatlar endi mavjud emas. Sahifani yangilang.",
     "barberUnavailable": "Bu sartarosh hozir yozuv qabul qilmaydi.",
     "notStarted": "Tashrif hali boshlanmagan.",
-    "changed": "Yozuv holati o'zgargan. Ro'yxat yangilandi."
+    "changed": "Yozuv holati o'zgargan. Ro'yxat yangilandi.",
+    "dayOff": "Bu kuni sartarosh ishlamaydi. Boshqa kunni tanlang."
   },
   "review": {
     "title": "Sharh",

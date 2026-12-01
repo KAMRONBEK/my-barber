@@ -168,6 +168,8 @@ export interface ApiBarber {
   services?: ApiService[];
   ratingAverage?: number;
   ratingCount?: number;
+  /** Weekdays the barber does not work (0 is Sunday). */
+  daysOff?: number[];
 }
 
 export interface ApiService {

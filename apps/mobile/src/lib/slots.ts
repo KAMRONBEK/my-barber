@@ -130,13 +130,16 @@ export function firstDayWithTimes(input: {
   working: WorkingWindow;
   days: number;
   now?: Date;
+  /** Days the barber does not work are never offered. */
+  isOff?: (day: Date) => boolean;
 }): Date {
-  const { totalMinutes, working, days, now = new Date() } = input;
+  const { totalMinutes, working, days, now = new Date(), isOff } = input;
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   for (let i = 0; i < days; i += 1) {
     const day = new Date(today);
     day.setDate(today.getDate() + i);
+    if (isOff?.(day)) continue;
     const slots = deriveSlots({ day, totalMinutes, working, existing: [], now });
     if (slots.some((s) => s.available)) return day;
   }

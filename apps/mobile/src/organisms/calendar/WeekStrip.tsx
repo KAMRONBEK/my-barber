@@ -35,6 +35,8 @@ export interface WeekStripProps {
   counts: Map<string, DayCounts>;
   /** Today, so the strip can mark it and dim the days before. */
   today: Date;
+  /** Weekdays the barber does not work (0 is Sunday). */
+  daysOff?: number[];
 }
 
 interface DayCellProps {
@@ -43,10 +45,11 @@ interface DayCellProps {
   isToday: boolean;
   isPast: boolean;
   counts: DayCounts | undefined;
+  dayOff: boolean;
   onPress: (date: Date) => void;
 }
 
-const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, counts, onPress }: DayCellProps) {
+const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, counts, dayOff, onPress }: DayCellProps) {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
   const dots = dotsFor(counts);
@@ -66,7 +69,7 @@ const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, c
         {
           borderColor: isToday && !selected ? theme.colors.accent : theme.colors.border,
           backgroundColor: selected ? theme.colors.accent : theme.colors.surface,
-          opacity: isPast && !selected ? 0.6 : 1,
+          opacity: (isPast || dayOff) && !selected ? 0.5 : 1,
         },
       ]}
       testID={`week-day-${dayKey(date)}`}
@@ -105,7 +108,7 @@ const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, c
   );
 });
 
-export const WeekStrip: React.FC<WeekStripProps> = ({ selected, onSelect, counts, today }) => {
+export const WeekStrip: React.FC<WeekStripProps> = ({ selected, onSelect, counts, today, daysOff = [] }) => {
   const { width } = useWindowDimensions();
   const pageWidth = width - SIDE_PADDING * 2;
   const listRef = useRef<FlatList<Date>>(null);
@@ -160,13 +163,14 @@ export const WeekStrip: React.FC<WeekStripProps> = ({ selected, onSelect, counts
               isToday={isSameLocalDay(date, today)}
               isPast={date < todayStart}
               counts={counts.get(dayKey(date))}
+              dayOff={daysOff.includes(date.getDay())}
               onPress={onSelect}
             />
           );
         })}
       </View>
     ),
-    [pageWidth, selected, today, todayStart, counts, onSelect],
+    [pageWidth, selected, today, todayStart, counts, daysOff, onSelect],
   );
 
   return (
@@ -181,7 +185,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({ selected, onSelect, counts
       getItemLayout={(_, index) => ({ length: pageWidth, offset: pageWidth * index, index })}
       keyExtractor={(_, index) => `week-${index}`}
       renderItem={renderWeek}
-      extraData={`${dayKey(selected)}|${counts.size}`}
+      extraData={`${dayKey(selected)}|${counts.size}|${daysOff.join()}`}
       onMomentumScrollEnd={onScrollEnd}
       windowSize={5}
       initialNumToRender={3}

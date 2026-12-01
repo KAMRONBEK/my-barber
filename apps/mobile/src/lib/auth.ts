@@ -38,6 +38,8 @@ export interface BarberProfile {
   approval_message?: string | null;
   location?: BarberLocationWire;
   workingHours?: string;
+  /** Weekdays the barber does not work (0 is Sunday). */
+  daysOff?: number[];
   ratingAverage?: number;
   ratingCount?: number;
 }

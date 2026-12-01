@@ -189,6 +189,8 @@ export function buildAgenda(input: {
   day: Date;
   window: DayWindow;
   now?: number;
+  /** A day the barber does not work: no free time is offered. */
+  dayOff?: boolean;
 }): AgendaItem[] {
   const { day } = input;
   const now = input.now ?? Date.now();
@@ -213,7 +215,7 @@ export function buildAgenda(input: {
   const limit = dayStart + view.close * MIN;
 
   const free = (from: number, to: number) => {
-    if (to - from >= STEP_MINUTES * MIN) {
+    if (!input.dayOff && to - from >= STEP_MINUTES * MIN) {
       items.push({
         type: 'free',
         key: `free-${from}`,

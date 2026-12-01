@@ -20,9 +20,11 @@ export interface BarberSettingsValues {
   /** `HH:MM`; empty when the stored hours are free text */
   opensAt: string;
   closesAt: string;
+  /** Weekdays the barber does not work, 0 is Sunday */
+  daysOff: number[];
 }
 
-export type BarberSettingsErrors = Partial<Record<keyof BarberSettingsValues, string>>;
+export type BarberSettingsErrors = Partial<Record<Exclude<keyof BarberSettingsValues, 'daysOff'>, string>>;
 
 export interface BarberSettingsUpdate {
   firstName: string;
@@ -31,6 +33,7 @@ export interface BarberSettingsUpdate {
   /** Proves a changed phone number; from the code screen. */
   verificationToken?: string;
   workingHours?: string;
+  daysOff?: number[];
   location?: BarberLocationWire;
 }
 
@@ -52,6 +55,7 @@ export function settingsValuesFrom(barber: BarberProfile): BarberSettingsValues 
     address: formatBarberAddress(barber.location) ?? '',
     opensAt,
     closesAt,
+    daysOff: [...(barber.daysOff ?? [])].sort((a, b) => a - b),
   };
 }
 
@@ -87,6 +91,9 @@ export function buildBarberUpdate(
     body.workingHours = `${values.opensAt} - ${values.closesAt}`;
   }
 
+  const daysOff = [...values.daysOff].sort((a, b) => a - b);
+  if (daysOff.join() !== before.daysOff.join()) body.daysOff = daysOff;
+
   const address = values.address.trim();
   if (point || address !== before.address) {
     // A typed correction keeps the map point; moving it takes a new pick.
@@ -121,4 +128,31 @@ export function invalidateBarberProfile(queryClient: QueryClient): void {
   for (const queryKey of [['barber', 'me'], queryKeys.barbers, queryKeys.banner, queryKeys.favorites]) {
     void queryClient.invalidateQueries({ queryKey });
   }
+}
+
+/** Monday first, as the week reads in this country. */
+export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+/** At most six days off: a barber who is closed all week is not a barber to book. */
+export const MAX_DAYS_OFF = 6;
+
+/** Turns a weekday off or on; a seventh day off is not allowed. */
+export function toggleDayOff(daysOff: number[], day: number): number[] {
+  if (daysOff.includes(day)) return daysOff.filter((d) => d !== day);
+  if (daysOff.length >= MAX_DAYS_OFF) return daysOff;
+  return [...daysOff, day];
+}
+
+/** The visits the API named when it refused a day off, as the short dates to show. */
+export function conflictDates(
+  conflicts: ReadonlyArray<{ timestamp: string }>,
+  limit = 4,
+): string {
+  const shown = conflicts.slice(0, limit).map((c) => {
+    const d = new Date(c.timestamp);
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  });
+  const more = conflicts.length > limit ? ` +${conflicts.length - limit}` : '';
+  return `${shown.join(', ')}${more}`;
 }

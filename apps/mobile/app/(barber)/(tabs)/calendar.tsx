@@ -83,9 +83,11 @@ export default function BarberCalendarScreen() {
 
   const today = useMemo(() => new Date(now), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
   const window = useMemo(() => openingWindow(me.data?.barber?.workingHours), [me.data?.barber?.workingHours]);
+  const daysOff = me.data?.barber?.daysOff;
+  const dayIsOff = !!daysOff?.includes(selected.getDay());
   const counts = useMemo(() => countsByDay(bookings), [bookings]);
   const dayItems = useMemo(() => dayBookings(bookings, selected), [bookings, selected]);
-  const agenda = useMemo(() => buildAgenda({ bookings, day: selected, window, now }), [bookings, selected, window, now]);
+  const agenda = useMemo(() => buildAgenda({ bookings, day: selected, window, now, dayOff: dayIsOff }), [bookings, selected, window, now, dayIsOff]);
   const summary = useMemo(() => summarize(agenda), [agenda]);
   const upNext = useMemo(() => findNextUp(agenda, now), [agenda, now]);
   const newStart = useMemo(() => firstFreeStart(agenda, selected) ?? suggestedStart(selected, window, now), [agenda, selected, window, now]);
@@ -208,7 +210,7 @@ export default function BarberCalendarScreen() {
 
       {/* The days and the open day's heading stay put; only the day's content scrolls under them. */}
       <View style={{ paddingHorizontal: SIDE, paddingBottom: 6 }}>
-        <WeekStrip selected={selected} onSelect={setSelected} counts={counts} today={today} />
+        <WeekStrip selected={selected} onSelect={setSelected} counts={counts} today={today} daysOff={daysOff} />
       </View>
 
       <View style={styles.dayHead}>
@@ -232,7 +234,13 @@ export default function BarberCalendarScreen() {
       {!loading && !error ? (
         <View style={styles.summaryRow} testID="calendar-summary">
           <Text style={[styles.summaryText, { color: theme.colors.fg }]}>{t('calendar.visitsCount', { count: summary.visits })}</Text>
-          {freeLabel ? <Text style={[styles.summaryText, { color: theme.colors.muted }]}>{t('calendar.freeLeft', { time: freeLabel })}</Text> : null}
+          {dayIsOff ? (
+            <Text style={[styles.summaryText, { color: theme.colors.muted }]} testID="calendar-day-off">
+              {t('calendar.dayOff')}
+            </Text>
+          ) : freeLabel ? (
+            <Text style={[styles.summaryText, { color: theme.colors.muted }]}>{t('calendar.freeLeft', { time: freeLabel })}</Text>
+          ) : null}
           {summary.income > 0 ? (
             <Text style={[styles.summaryText, { color: theme.colors.success }]}>
               {t('calendar.incomeToday', { amount: `${formatAmountGrouped(summary.income)} ${t('common.sum')}` })}
@@ -272,6 +280,7 @@ export default function BarberCalendarScreen() {
               <AgendaList
               items={agenda}
               day={selected}
+              dayOff={dayIsOff}
               now={now}
               onOpen={openBooking}
               onFree={(start) => offerAt(new Date(start))}
