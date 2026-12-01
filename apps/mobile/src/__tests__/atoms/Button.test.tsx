@@ -5,8 +5,13 @@ import React from 'react';
 import { fireEvent } from '@testing-library/react-native';
 import { renderWithProviders } from '../../../tests/render-utils';
 import { Button } from '../../atoms/Button';
+import { hapticPress } from '../../lib/haptics';
+
+jest.mock('../../lib/haptics', () => ({ hapticPress: jest.fn() }));
 
 describe('Button', () => {
+  beforeEach(() => jest.clearAllMocks());
+
   describe('rendering', () => {
     it('renders the label', () => {
       const { getByText } = renderWithProviders(
@@ -52,6 +57,17 @@ describe('Button', () => {
       );
       fireEvent.press(getByTestId('btn'));
       expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers a press with a haptic tap, but not a disabled one', () => {
+      const { getByTestId, rerender } = renderWithProviders(
+        <Button label="Tap" onPress={jest.fn()} testID="btn" />,
+      );
+      fireEvent.press(getByTestId('btn'));
+      expect(hapticPress).toHaveBeenCalledTimes(1);
+      rerender(<Button label="Tap" onPress={jest.fn()} disabled testID="btn" />);
+      fireEvent.press(getByTestId('btn'));
+      expect(hapticPress).toHaveBeenCalledTimes(1);
     });
 
     it('does NOT call onPress when disabled', () => {

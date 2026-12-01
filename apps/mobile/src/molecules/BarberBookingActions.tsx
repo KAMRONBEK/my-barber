@@ -18,6 +18,7 @@ import {
   type BarberAction,
 } from '../lib/bookingActions';
 import { bookingErrorKey } from '../lib/bookingErrors';
+import { hapticError, hapticSuccess, hapticWarning } from '../lib/haptics';
 
 const RUN: Record<BarberAction, (bookingId: string) => Promise<unknown>> = {
   confirm: (id) => patchBookingStatus(id, 'confirmed'),
@@ -54,7 +55,13 @@ export const BarberBookingActions: React.FC<BarberBookingActionsProps> = ({
 
   const mutation = useMutation({
     mutationFn: (action: BarberAction) => RUN[action](bookingId),
+    onSuccess: (_result, action) => {
+      // Accepting and finishing are good news; declining and cancelling are not.
+      if (action === 'confirm' || action === 'complete') hapticSuccess();
+      else hapticWarning();
+    },
     onError: (error) => {
+      hapticError();
       Alert.alert(t('common.error'), t(bookingErrorKey(error)));
     },
     onSettled: () => {
@@ -69,6 +76,7 @@ export const BarberBookingActions: React.FC<BarberBookingActionsProps> = ({
       mutation.mutate(action);
       return;
     }
+    if (action !== 'complete') hapticWarning();
     Alert.alert(
       t(`barberActions.${action}.title`),
       t(`barberActions.${action}.body`),

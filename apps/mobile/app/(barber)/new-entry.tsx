@@ -39,7 +39,7 @@ import {
   formatTimeRange,
   formatWeekdayShort,
 } from '../../src/lib/format';
-import { hapticSelection } from '../../src/lib/haptics';
+import { hapticError, hapticSelection, hapticSuccess } from '../../src/lib/haptics';
 import { phoneFromLocal } from '../../src/lib/phone';
 import type { AppTheme } from '../../src/lib/restyle';
 
@@ -109,16 +109,21 @@ export default function NewEntryScreen() {
         note: note.trim() || undefined,
       }),
     onSuccess: () => {
+      hapticSuccess();
       onDone();
       router.back();
     },
-    onError: (error) => Alert.alert(t('common.error'), t(bookingErrorKey(error))),
+    onError: (error) => {
+      hapticError();
+      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+    },
   });
 
   const saveBlock = useMutation({
     mutationFn: () =>
       createTimeBlock({ timestamp: start.toISOString(), durationMinutes: minutes, note: title.trim() || undefined, repeat }),
     onSuccess: (result: TimeBlockResult) => {
+      hapticSuccess();
       onDone();
       if (result.skipped.length > 0) {
         const days = result.skipped
@@ -134,6 +139,7 @@ export default function NewEntryScreen() {
       router.back();
     },
     onError: (error) => {
+      hapticError();
       const conflict = isAxiosError(error)
         ? (error.response?.data as { conflict?: { bookingId: string; timestamp: string } } | undefined)?.conflict
         : undefined;

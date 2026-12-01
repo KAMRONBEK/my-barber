@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useTheme } from '@shopify/restyle';
 import { Text } from './Text';
+import { hapticPress } from '../lib/haptics';
 import type { AppTheme } from '../lib/restyle';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'dark' | 'ghost';
@@ -67,7 +68,12 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={(e) => {
+        hapticPress();
+        onPress?.(e);
+      }}
+      // Android's touch ripple; the pill's overflow keeps it inside the shape.
+      android_ripple={{ color: 'rgba(128,128,128,0.25)' }}
       disabled={disabled || loading}
       testID={testID}
       accessibilityRole="button"
@@ -104,5 +110,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
 });

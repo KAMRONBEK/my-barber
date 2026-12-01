@@ -15,6 +15,7 @@ import { ScreenHeader } from '../../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { createReview } from '../../src/lib/api';
 import { bookingErrorKey } from '../../src/lib/bookingErrors';
+import { hapticError, hapticSuccess } from '../../src/lib/haptics';
 import { queryKeys } from '../../src/lib/query';
 import type { AppTheme } from '../../src/lib/restyle';
 
@@ -36,6 +37,7 @@ export default function ReviewScreen() {
   const mutation = useMutation({
     mutationFn: () => createReview(bookingId, rating, comment.trim()),
     onSuccess: () => {
+      hapticSuccess();
       // The barber's average rating changed along with the booking.
       for (const queryKey of [['bookings'], queryKeys.barbers, queryKeys.banner]) {
         void queryClient.invalidateQueries({ queryKey });
@@ -43,6 +45,7 @@ export default function ReviewScreen() {
       router.back();
     },
     onError: () => {
+      hapticError();
       void queryClient.invalidateQueries({ queryKey: ['bookings'] });
     },
   });

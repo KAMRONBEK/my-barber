@@ -17,6 +17,7 @@ import { invalidateBarberBookings } from '../../src/lib/bookingActions';
 import { bookingErrorKey } from '../../src/lib/bookingErrors';
 import { startFrom } from '../../src/lib/calendarForm';
 import { formatDayMonth, formatTimeOfDay } from '../../src/lib/format';
+import { hapticError, hapticSuccess } from '../../src/lib/haptics';
 import type { AppTheme } from '../../src/lib/restyle';
 
 export default function RescheduleScreen() {
@@ -34,10 +35,12 @@ export default function RescheduleScreen() {
   const save = useMutation({
     mutationFn: () => rescheduleBarberBooking(String(params.id), start.toISOString()),
     onSuccess: () => {
+      hapticSuccess();
       invalidateBarberBookings(queryClient);
       router.back();
     },
     onError: (error) => {
+      hapticError();
       Alert.alert(t('common.error'), t(bookingErrorKey(error)));
     },
   });

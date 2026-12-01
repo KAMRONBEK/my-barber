@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadErrorKey } from '../lib/loadError';
+import { hapticError, hapticWarning } from '../lib/haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -154,10 +155,12 @@ export const BookingHistoryScreen: React.FC = () => {
   const cancelMutation = useMutation({
     mutationFn: (bookingId: string) => cancelBooking(bookingId),
     onSuccess: (_booking, bookingId) => {
+      hapticWarning();
       sheetRef.current?.dismiss();
       void showCancelledBooking(qc, bookingId);
     },
     onError: (error) => {
+      hapticError();
       Alert.alert(t('common.error'), t(bookingErrorKey(error)));
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },

@@ -15,6 +15,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { loadErrorKey } from '../lib/loadError';
+import { hapticError, hapticSuccess } from '../lib/haptics';
 import { useTheme } from '@shopify/restyle';
 import {
   calculateTotalDuration,
@@ -143,6 +144,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       });
     },
     onSuccess: (booking) => {
+      hapticSuccess();
       // The new booking is in the client's lists before they open them.
       if (booking) {
         void showCreatedBooking(qc, {
@@ -169,6 +171,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       onBooked(booking);
     },
     onError: () => {
+      hapticError();
       // Someone may have just taken the slot: show the current availability.
       void qc.invalidateQueries({
         queryKey: queryKeys.bookings(barber.id, dateKey),
