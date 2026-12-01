@@ -79,6 +79,23 @@ function sharedSchemas() {
         clientFirstName: { type: 'string' },
         clientLastName: { type: 'string' },
         clientPhone: { type: 'string' },
+        kind: {
+          type: 'string',
+          enum: ['walk_in', 'time_block'],
+          description:
+            'Left out for a client booking. walk_in: written down by the barber. time_block: the barber\'s own time.',
+        },
+        note: { type: 'string' },
+        durationMinutes: {
+          type: 'integer',
+          description: 'Time blocks only.',
+        },
+        seriesId: { type: 'string', description: 'Time blocks only.' },
+        repeat: {
+          type: 'string',
+          enum: ['none', 'daily', 'weekdays', 'weekly'],
+          description: 'Time blocks only.',
+        },
         timestamp: { type: 'string', format: 'date-time' },
         status: { type: 'string', example: 'confirmed' },
         services: {

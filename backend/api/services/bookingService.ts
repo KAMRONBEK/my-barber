@@ -5,6 +5,7 @@ import {
   Booking,
   BookingContract,
   BookingCreateRequest,
+  BookingKind,
   BookingResponse,
   BookingStatus,
 } from '../models/booking';
@@ -23,6 +24,8 @@ import {
   effectiveBookingStatus,
   fitsWorkingHours,
   isExpiredRequest,
+  isTimeBlock,
+  kindOf,
   occupiesSlot,
 } from '../utils/bookingRules';
 import { isPublicBarber } from '../utils/barberVisibility';
@@ -35,17 +38,24 @@ const PAST_GRACE_MS = 60_000;
  * Parse a requested start time into the stored UTC form. A value without a
  * timezone is Tashkent wall-clock time.
  */
-function parseStartTime(input: string): string {
+export function parseStartTime(input: string, allowPast = false): string {
   const hasTime = /T\d{2}/.test(input);
   const hasZone = /(Z|[+-]\d{2}(:?\d{2})?)$/i.test(input);
   const date = new Date(hasZone ? input : `${input}+05:00`);
   if (!hasTime || Number.isNaN(date.getTime())) {
     throw new BookingError('INVALID_TIME');
   }
-  if (date.getTime() < Date.now() - PAST_GRACE_MS) {
+  if (!allowPast && date.getTime() < Date.now() - PAST_GRACE_MS) {
     throw new BookingError('PAST_TIME');
   }
   return date.toISOString();
+}
+
+export interface BusyInterval {
+  id: string;
+  start: number;
+  end: number;
+  kind: BookingKind;
 }
 
 export class BookingServiceClass {
@@ -93,25 +103,31 @@ export class BookingServiceClass {
     return rows;
   }
 
-  /** Throws when the barber already has a booking overlapping this interval. */
-  private async assertSlotFree(
+  /**
+   * Every booking and time block of the barber that still takes up time and
+   * starts before `endMs`, with the interval it takes. Reads a wider window
+   * than asked for so an earlier one that runs into the range is seen.
+   */
+  async loadBusyIntervals(
     tx: Transaction,
     barberId: string,
-    timestamp: string,
-    durationMinutes: number,
+    startMs: number,
+    endMs: number,
     ignoreBookingId?: string
-  ): Promise<void> {
-    const start = new Date(timestamp).getTime();
-    const end = start + durationMinutes * 60_000;
-    // Wider than any booking, so an earlier one that runs into this slot is seen.
+  ): Promise<BusyInterval[]> {
     const nearby = await tx.get(
       this.firestore
         .collection(COLLECTIONS.BOOKINGS)
         .where('barberId', '==', barberId)
-        .where('timestamp', '>=', new Date(start - 48 * HOUR_MS).toISOString())
-        .where('timestamp', '<', new Date(end + 24 * HOUR_MS).toISOString())
+        .where(
+          'timestamp',
+          '>=',
+          new Date(startMs - 48 * HOUR_MS).toISOString()
+        )
+        .where('timestamp', '<', new Date(endMs + 24 * HOUR_MS).toISOString())
     );
 
+    const busy: BusyInterval[] = [];
     for (const doc of nearby.docs) {
       if (doc.id === ignoreBookingId) continue;
       const other = doc.data() as Booking;
@@ -121,13 +137,40 @@ export class BookingServiceClass {
         continue;
       }
       const otherStart = new Date(other.timestamp).getTime();
-      if (otherStart >= end) continue;
-      const services = await this.serviceRowsOfBooking(tx, doc.id);
-      const otherEnd = otherStart + bookingDurationMinutes(services) * 60_000;
-      if (otherEnd > start) {
-        throw new BookingError('SLOT_TAKEN');
+      if (otherStart >= endMs) continue;
+      const minutes = isTimeBlock(other)
+        ? bookingDurationMinutes([{ durationMinutes: other.durationMinutes }])
+        : bookingDurationMinutes(await this.serviceRowsOfBooking(tx, doc.id));
+      const otherEnd = otherStart + minutes * 60_000;
+      if (otherEnd > startMs) {
+        busy.push({
+          id: doc.id,
+          start: otherStart,
+          end: otherEnd,
+          kind: kindOf(other),
+        });
       }
     }
+    return busy;
+  }
+
+  /** Throws when the barber already has a booking overlapping this interval. */
+  async assertSlotFree(
+    tx: Transaction,
+    barberId: string,
+    timestamp: string,
+    durationMinutes: number,
+    ignoreBookingId?: string
+  ): Promise<void> {
+    const start = new Date(timestamp).getTime();
+    const busy = await this.loadBusyIntervals(
+      tx,
+      barberId,
+      start,
+      start + durationMinutes * 60_000,
+      ignoreBookingId
+    );
+    if (busy.length > 0) throw new BookingError('SLOT_TAKEN');
   }
 
   async createBooking(bookingData: BookingCreateRequest): Promise<string> {
@@ -236,7 +279,8 @@ export class BookingServiceClass {
   ): Promise<void> {
     try {
       const bookingRow = await this.getBookingById(bookingId);
-      if (!bookingRow) return;
+      // Nobody to tell: a walk-in or a time block has no client account.
+      if (!bookingRow || !bookingRow.clientId) return;
       const snap = {
         id: bookingRow.id,
         barberId: bookingRow.barberId,
@@ -270,11 +314,15 @@ export class BookingServiceClass {
 
       const bookingData = { id: doc.id, ...doc.data() } as Booking;
 
-      const clientDoc = await this.firestore
-        .collection(COLLECTIONS.CLIENTS)
-        .doc(bookingData.clientId)
-        .get();
-      const clientData = clientDoc.data();
+      // Walk-ins and time blocks have no client account.
+      const clientData = bookingData.clientId
+        ? (
+            await this.firestore
+              .collection(COLLECTIONS.CLIENTS)
+              .doc(bookingData.clientId)
+              .get()
+          ).data()
+        : undefined;
 
       const servicesSnapshot = await this.firestore
         .collection(COLLECTIONS.BOOKING_SERVICES)
@@ -341,6 +389,9 @@ export class BookingServiceClass {
         clientArrivalConfirmedAt: bookingData.clientArrivalConfirmedAt ?? null,
         barberArrivalResponse: bookingData.barberArrivalResponse ?? null,
         barberArrivalConfirmedAt: bookingData.barberArrivalConfirmedAt ?? null,
+        ...(bookingData.kind ? { kind: bookingData.kind } : {}),
+        ...(bookingData.guestName ? { guestName: bookingData.guestName } : {}),
+        ...(bookingData.note ? { note: bookingData.note } : {}),
         updatedAt: bookingData.updatedAt,
       };
     } catch (error) {
@@ -361,6 +412,11 @@ export class BookingServiceClass {
     return status === 'confirmed' || status === 'rescheduled';
   }
 
+  /** A time block is not a visit: it has no status flow of its own. */
+  private assertVisit(row: BookingResponse): void {
+    if (isTimeBlock(row)) throw new Error('INVALID_STATE');
+  }
+
   private assertStarted(timestamp: string): void {
     if (new Date(timestamp).getTime() > Date.now()) {
       throw new BookingError('NOT_STARTED');
@@ -376,6 +432,7 @@ export class BookingServiceClass {
     const bookingRow = await this.getBookingById(bookingId);
     if (!bookingRow || bookingRow.barberId !== barberId) return null;
 
+    this.assertVisit(bookingRow);
     const st = normalizeBookingStatus(bookingRow.status);
     if (st !== 'pending_confirmation') {
       throw new Error('INVALID_STATE');
@@ -420,6 +477,7 @@ export class BookingServiceClass {
     if (party === 'barber' && bookingRow.barberId !== userId) return null;
     if (party === 'client' && bookingRow.clientId !== userId) return null;
 
+    this.assertVisit(bookingRow);
     const st = normalizeBookingStatus(bookingRow.status);
     if (!this.activeForCancelOrReschedule(st)) {
       throw new Error('INVALID_STATE');
@@ -459,6 +517,7 @@ export class BookingServiceClass {
     if (party === 'barber' && bookingRow.barberId !== userId) return null;
     if (party === 'client' && bookingRow.clientId !== userId) return null;
 
+    this.assertVisit(bookingRow);
     const st = normalizeBookingStatus(bookingRow.status);
     if (!this.activeForCancelOrReschedule(st)) {
       throw new Error('INVALID_STATE');
@@ -482,7 +541,11 @@ export class BookingServiceClass {
       const duration = bookingDurationMinutes(
         await this.serviceRowsOfBooking(tx, bookingId)
       );
-      if (!fitsWorkingHours(timestamp, duration, barber.data()?.workingHours)) {
+      // The barber may fit in their own walk-ins outside the posted hours.
+      if (
+        kindOf(bookingRow) !== 'walk_in' &&
+        !fitsWorkingHours(timestamp, duration, barber.data()?.workingHours)
+      ) {
         throw new BookingError('OUTSIDE_WORKING_HOURS');
       }
       await this.assertSlotFree(tx, barberId, timestamp, duration, bookingId);
@@ -515,6 +578,7 @@ export class BookingServiceClass {
     const bookingRow = await this.getBookingById(bookingId);
     if (!bookingRow || bookingRow.barberId !== barberId) return null;
 
+    this.assertVisit(bookingRow);
     const st = normalizeBookingStatus(bookingRow.status);
     if (st !== 'confirmed' && st !== 'rescheduled') {
       throw new Error('INVALID_STATE');
@@ -549,6 +613,7 @@ export class BookingServiceClass {
     if (party === 'barber' && bookingRow.barberId !== userId) return null;
     if (party === 'client' && bookingRow.clientId !== userId) return null;
 
+    this.assertVisit(bookingRow);
     const st = normalizeBookingStatus(bookingRow.status);
     if (!this.isActiveForArrival(st)) {
       throw new Error('INVALID_STATE');
@@ -589,6 +654,7 @@ export class BookingServiceClass {
     const bookingRow = await this.getBookingById(bookingId);
     if (!bookingRow || bookingRow.barberId !== barberId) return null;
 
+    this.assertVisit(bookingRow);
     const st = normalizeBookingStatus(bookingRow.status);
     if (st !== 'confirmed' && st !== 'rescheduled') {
       throw new Error('INVALID_STATE');
@@ -799,6 +865,7 @@ export class BookingServiceClass {
       const b = d.data() as Booking;
       const st = normalizeBookingStatus(b.status);
       return (
+        kindOf(b) === 'booking' &&
         this.isActiveForArrival(st) &&
         !b.barberArrivalResponse &&
         this.isWithinArrivalWindow(b.timestamp)

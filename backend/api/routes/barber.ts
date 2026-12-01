@@ -13,6 +13,8 @@ import { sendBookingError } from '../utils/bookingErrors';
 import { isValidBarberLocation } from '../utils/barberLocation';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 import { bookingService } from '../services/bookingService';
+import { calendarService } from '../services/calendarService';
+import { BLOCK_MAX_MINUTES, isValidBlockLength } from '../utils/bookingRules';
 import { earningsService } from '../services/earningsService';
 import { bookingResponseToContract } from '../utils/bookingContract';
 import {
@@ -1132,6 +1134,9 @@ router.delete(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
+/** Longest range the calendar may ask for in one request. */
+const MAX_RANGE_DAYS = 62;
+
 // Barber bookings list
 router.get(
   '/bookings',
@@ -1141,6 +1146,14 @@ router.get(
       .optional()
       .isISO8601()
       .withMessage('Date must be in ISO format (YYYY-MM-DD)'),
+    query('from')
+      .optional()
+      .isISO8601()
+      .withMessage('from must be in ISO format (YYYY-MM-DD)'),
+    query('to')
+      .optional()
+      .isISO8601()
+      .withMessage('to must be in ISO format (YYYY-MM-DD)'),
   ],
   async (req: Request, res: Response) => {
     try {
@@ -1157,7 +1170,31 @@ router.get(
       }
 
       const date = req.query.date as string;
-      const bookings = await barberService.getBarberBookings(barberId, date);
+      const from = req.query.from as string | undefined;
+      const to = req.query.to as string | undefined;
+      if (!!from !== !!to) {
+        return res
+          .status(400)
+          .json({ ok: false, error: 'from and to go together' });
+      }
+      if (from && to) {
+        const days =
+          (Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) /
+          86_400_000;
+        if (!(days > 0 && days <= MAX_RANGE_DAYS)) {
+          return res.status(400).json({
+            ok: false,
+            error: `The range must cover 1 to ${MAX_RANGE_DAYS} days`,
+          });
+        }
+        // Repeating blocks are written ahead of time; top them up on the way.
+        await calendarService.extendSeries(barberId).catch(() => {});
+      }
+      const bookings = await barberService.getBarberBookings(
+        barberId,
+        date,
+        from && to ? { from, to } : undefined
+      );
 
       res.json({
         ok: true,
@@ -1169,6 +1206,226 @@ router.get(
         ok: false,
         error: 'Internal server error',
       });
+    }
+  }
+);
+
+/**
+ * @openapi
+ * /barber/bookings/walk-in:
+ *   post:
+ *     summary: Write down a client who has no account
+ *     description: >
+ *       Confirmed straight away and counted like any booking. The time may be in
+ *       the past and outside the posted working hours.
+ *     tags: [Barber]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [timestamp, serviceIds, guestName]
+ *             properties:
+ *               timestamp: { type: string, format: date-time }
+ *               serviceIds: { type: array, items: { type: string } }
+ *               guestName: { type: string }
+ *               guestPhone: { type: string }
+ *               note: { type: string }
+ *     responses:
+ *       201:
+ *         description: Created
+ *       400:
+ *         description: Invalid time or services
+ *       409:
+ *         description: The time is already taken (code SLOT_TAKEN)
+ */
+router.post(
+  '/bookings/walk-in',
+  [
+    authenticateToken,
+    body('timestamp').isISO8601(),
+    body('serviceIds').isArray({ min: 1, max: 10 }),
+    body('serviceIds.*').isString().notEmpty(),
+    body('guestName').isString().trim().isLength({ min: 1, max: 80 }),
+    body('guestPhone')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isLength({ max: 32 }),
+    body('note')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isLength({ max: 300 }),
+  ],
+  async (req: Request, res: Response) => {
+    try {
+      if (handleValidationErrors(req, res)) return;
+      if ((req as any).user.type !== 'barber') {
+        return res.status(403).json({
+          ok: false,
+          error: 'Access denied. Barber account required.',
+        });
+      }
+      const barberId = (req as any).user.id;
+      try {
+        const bookingId = await calendarService.createWalkIn(barberId, {
+          timestamp: req.body.timestamp,
+          serviceIds: req.body.serviceIds,
+          guestName: req.body.guestName,
+          guestPhone: req.body.guestPhone || undefined,
+          note: req.body.note || undefined,
+        });
+        res.status(201).json({ ok: true, data: { bookingId } });
+      } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
+        throw e;
+      }
+    } catch (error) {
+      logger.error('Error creating walk-in:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @openapi
+ * /barber/time-blocks:
+ *   post:
+ *     summary: Block the barber's own time
+ *     description: >
+ *       Clients see the time as taken. A repeating block is written for the next
+ *       90 days; days that already hold a booking are skipped and returned.
+ *       A single block over a booking is refused with 409.
+ *     tags: [Barber]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [timestamp, durationMinutes]
+ *             properties:
+ *               timestamp: { type: string, format: date-time }
+ *               durationMinutes: { type: integer, minimum: 30, maximum: 720, multipleOf: 30 }
+ *               note: { type: string }
+ *               repeat: { type: string, enum: [none, daily, weekdays, weekly] }
+ *     responses:
+ *       201:
+ *         description: Created (some days may be skipped)
+ *       409:
+ *         description: Nothing could be blocked (code SLOT_TAKEN, conflict holds the booking)
+ */
+router.post(
+  '/time-blocks',
+  [
+    authenticateToken,
+    body('timestamp').isISO8601(),
+    body('durationMinutes')
+      .custom(value => isValidBlockLength(value))
+      .withMessage(
+        `durationMinutes must be a multiple of 30 up to ${BLOCK_MAX_MINUTES}`
+      ),
+    body('note')
+      .optional({ values: 'falsy' })
+      .isString()
+      .trim()
+      .isLength({ max: 80 }),
+    body('repeat').optional().isIn(['none', 'daily', 'weekdays', 'weekly']),
+  ],
+  async (req: Request, res: Response) => {
+    try {
+      if (handleValidationErrors(req, res)) return;
+      if ((req as any).user.type !== 'barber') {
+        return res.status(403).json({
+          ok: false,
+          error: 'Access denied. Barber account required.',
+        });
+      }
+      const barberId = (req as any).user.id;
+      try {
+        const result = await calendarService.createTimeBlocks(barberId, {
+          timestamp: req.body.timestamp,
+          durationMinutes: req.body.durationMinutes,
+          note: req.body.note || undefined,
+          repeat: req.body.repeat ?? 'none',
+        });
+        if (result.created === 0 && result.skipped.length > 0) {
+          return res.status(409).json({
+            ok: false,
+            error: 'This time is already booked',
+            code: 'SLOT_TAKEN',
+            conflict: result.skipped[0],
+          });
+        }
+        res.status(201).json({ ok: true, data: result });
+      } catch (e: unknown) {
+        if (sendBookingError(res, e)) return;
+        throw e;
+      }
+    } catch (error) {
+      logger.error('Error creating time block:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @openapi
+ * /barber/time-blocks/{blockId}:
+ *   delete:
+ *     summary: Free blocked time
+ *     tags: [Barber]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: blockId
+ *         required: true
+ *         schema: { type: string }
+ *       - in: query
+ *         name: scope
+ *         description: one frees this block, future also ends the repeat
+ *         schema: { type: string, enum: [one, future], default: one }
+ *     responses:
+ *       200:
+ *         description: Freed
+ *       404:
+ *         description: Not found
+ */
+router.delete(
+  '/time-blocks/:blockId',
+  [
+    authenticateToken,
+    param('blockId').notEmpty(),
+    query('scope').optional().isIn(['one', 'future']),
+  ],
+  async (req: Request, res: Response) => {
+    try {
+      if (handleValidationErrors(req, res)) return;
+      if ((req as any).user.type !== 'barber') {
+        return res.status(403).json({
+          ok: false,
+          error: 'Access denied. Barber account required.',
+        });
+      }
+      const freed = await calendarService.deleteTimeBlock(
+        (req as any).user.id,
+        req.params.blockId,
+        (req.query.scope as 'one' | 'future' | undefined) ?? 'one'
+      );
+      if (!freed) {
+        return res.status(404).json({ ok: false, error: 'Block not found' });
+      }
+      res.json({ ok: true });
+    } catch (error) {
+      logger.error('Error freeing time block:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
     }
   }
 );

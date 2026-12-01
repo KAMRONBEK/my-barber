@@ -13,6 +13,15 @@ export type BookingStatus =
 
 export type CancellationParty = 'client' | 'barber';
 
+/**
+ * What a row in `bookings` is. A missing value means a client's booking.
+ * - `walk_in`: the barber wrote down a client who has no account.
+ * - `time_block`: the barber's own time (lunch, a break) that clients cannot book.
+ */
+export type BookingKind = 'booking' | 'walk_in' | 'time_block';
+
+export type BlockRepeat = 'none' | 'daily' | 'weekdays' | 'weekly';
+
 export interface Booking {
   id: string;
   barberId: string;
@@ -32,6 +41,17 @@ export interface Booking {
   clientArrivalConfirmedAt?: string | null;
   barberArrivalResponse?: 'yes' | 'no' | null;
   barberArrivalConfirmedAt?: string | null;
+  kind?: BookingKind;
+  /** Walk-ins only: the name the barber typed. */
+  guestName?: string;
+  guestPhone?: string;
+  /** Walk-ins: a note on the visit. Time blocks: what the time is for. */
+  note?: string;
+  /** Time blocks only: length in minutes (a multiple of 30). */
+  durationMinutes?: number;
+  /** Time blocks only: shared by every occurrence of a repeating block. */
+  seriesId?: string;
+  repeat?: BlockRepeat;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -64,6 +84,13 @@ export interface BookingDetails {
     price: number;
     durationMinutes?: number;
   }>;
+  /** Left out for a client's own booking. */
+  kind?: BookingKind;
+  note?: string;
+  /** Time blocks only. */
+  durationMinutes?: number;
+  seriesId?: string;
+  repeat?: BlockRepeat;
 }
 
 export interface BookingResponse {
@@ -83,6 +110,9 @@ export interface BookingResponse {
   clientArrivalConfirmedAt?: string | null;
   barberArrivalResponse?: 'yes' | 'no' | null;
   barberArrivalConfirmedAt?: string | null;
+  kind?: BookingKind;
+  guestName?: string;
+  note?: string;
   updatedAt?: Date;
 }
 

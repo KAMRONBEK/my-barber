@@ -1,4 +1,4 @@
-import { BookingStatus } from '../models/booking';
+import { Booking, BookingKind, BookingStatus } from '../models/booking';
 import { normalizeBookingStatus } from './bookingContract';
 import { tashkentMinutesOfDay } from './tashkentTime';
 
@@ -11,6 +11,29 @@ const GRANULARITY_MINUTES = 30;
 const DEFAULT_SERVICE_MINUTES = 30;
 
 export const EXPIRED_REASON = 'expired';
+
+export const BLOCK_STEP_MINUTES = GRANULARITY_MINUTES;
+export const BLOCK_MAX_MINUTES = 12 * 60;
+
+export function kindOf(booking: Pick<Booking, 'kind'>): BookingKind {
+  return booking.kind ?? 'booking';
+}
+
+/** A time block is the barber's own time: it has no client, services or outcome. */
+export function isTimeBlock(booking: Pick<Booking, 'kind'>): boolean {
+  return kindOf(booking) === 'time_block';
+}
+
+/** Whole steps only, so a block lines up with the slot grid clients see. */
+export function isValidBlockLength(minutes: unknown): minutes is number {
+  return (
+    typeof minutes === 'number' &&
+    Number.isInteger(minutes) &&
+    minutes >= BLOCK_STEP_MINUTES &&
+    minutes <= BLOCK_MAX_MINUTES &&
+    minutes % BLOCK_STEP_MINUTES === 0
+  );
+}
 
 export function bookingDurationMinutes(
   services: ReadonlyArray<{ durationMinutes?: number | null }>

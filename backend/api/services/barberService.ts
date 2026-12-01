@@ -21,7 +21,7 @@ import {
 } from './fileStorage';
 import { writeWithUniqueUsername } from './usernameRegistry';
 import { isPublicBarber, toPublicBarber } from '../utils/barberVisibility';
-import { effectiveBookingStatus } from '../utils/bookingRules';
+import { effectiveBookingStatus, kindOf } from '../utils/bookingRules';
 import { tashkentDayRange } from '../utils/tashkentTime';
 
 /** The only fields a barber may change about themselves. */
@@ -673,16 +673,25 @@ export class BarberServiceClass {
     }));
   }
 
+  /**
+   * The barber's bookings for one day, or for the range `[from, to)` given as
+   * `YYYY-MM-DD` Tashkent days. Includes the barber's walk-ins and time blocks.
+   */
   async getBarberBookings(
     barberId: string,
-    date?: string
+    date?: string,
+    range?: { from: string; to: string }
   ): Promise<BookingDetails[]> {
     try {
       let query: any = this.firestore
         .collection(COLLECTIONS.BOOKINGS)
         .where('barberId', '==', barberId);
 
-      if (date) {
+      if (range) {
+        query = query
+          .where('timestamp', '>=', tashkentDayRange(range.from).start)
+          .where('timestamp', '<', tashkentDayRange(range.to).start);
+      } else if (date) {
         const { start, end } = tashkentDayRange(date);
         query = query
           .where('timestamp', '>=', start)
@@ -690,55 +699,108 @@ export class BarberServiceClass {
       }
 
       const snapshot = await query.get();
-      const bookings: BookingDetails[] = [];
 
-      for (const doc of snapshot.docs) {
-        const bookingData = { id: doc.id, ...doc.data() } as Booking;
-
-        const clientDoc = await this.firestore
-          .collection(COLLECTIONS.CLIENTS)
-          .doc(bookingData.clientId)
-          .get();
-        const clientData = clientDoc.data();
-
-        const servicesSnapshot = await this.firestore
-          .collection(COLLECTIONS.BOOKING_SERVICES)
-          .where('bookingId', '==', doc.id)
-          .get();
-
-        const services = [];
-        for (const serviceDoc of servicesSnapshot.docs) {
-          const joinRow = serviceDoc.data();
-          const serviceDetails = await this.firestore
-            .collection(COLLECTIONS.BARBER_SERVICES)
-            .doc(joinRow.serviceId)
-            .get();
-
-          if (serviceDetails.exists) {
-            const service = serviceDetails.data();
-            services.push({
-              name: service?.name,
-              price: service?.price,
-              durationMinutes: service?.durationMinutes,
-            });
-          }
+      // One lookup per client and per service, however many bookings share them.
+      const clients = new Map<string, Promise<any>>();
+      const services = new Map<string, Promise<any>>();
+      const clientOf = (id: string) => {
+        if (!clients.has(id)) {
+          clients.set(
+            id,
+            this.firestore
+              .collection(COLLECTIONS.CLIENTS)
+              .doc(id)
+              .get()
+              .then((d: any) => d.data())
+          );
         }
+        return clients.get(id)!;
+      };
+      const serviceOf = (id: string) => {
+        if (!services.has(id)) {
+          services.set(
+            id,
+            this.firestore
+              .collection(COLLECTIONS.BARBER_SERVICES)
+              .doc(id)
+              .get()
+              .then((d: any) => (d.exists ? d.data() : null))
+          );
+        }
+        return services.get(id)!;
+      };
 
-        bookings.push({
-          bookingId: doc.id,
-          clientFirstName: clientData?.firstName || '',
-          clientLastName: clientData?.lastName || '',
-          clientPhone: clientData?.phone || '',
-          timestamp: bookingData.timestamp,
-          status: effectiveBookingStatus(
+      // Time blocks belong to the calendar: the plain list of every booking
+      // (requests, history, reminders) leaves them out.
+      const wantsBlocks = !!date || !!range;
+      const docs = snapshot.docs.filter(
+        (doc: any) => wantsBlocks || kindOf(doc.data()) !== 'time_block'
+      );
+
+      return await Promise.all(
+        docs.map(async (doc: any): Promise<BookingDetails> => {
+          const bookingData = { id: doc.id, ...doc.data() } as Booking;
+          const kind = kindOf(bookingData);
+          const status = effectiveBookingStatus(
             bookingData.status,
             bookingData.timestamp
-          ),
-          services,
-        });
-      }
+          );
 
-      return bookings;
+          if (kind === 'time_block') {
+            return {
+              bookingId: doc.id,
+              clientFirstName: '',
+              clientLastName: '',
+              timestamp: bookingData.timestamp,
+              status,
+              services: [],
+              kind,
+              durationMinutes: bookingData.durationMinutes,
+              ...(bookingData.note ? { note: bookingData.note } : {}),
+              ...(bookingData.seriesId
+                ? { seriesId: bookingData.seriesId }
+                : {}),
+              ...(bookingData.repeat ? { repeat: bookingData.repeat } : {}),
+            };
+          }
+
+          const clientData = bookingData.clientId
+            ? await clientOf(bookingData.clientId)
+            : undefined;
+
+          const links = await this.firestore
+            .collection(COLLECTIONS.BOOKING_SERVICES)
+            .where('bookingId', '==', doc.id)
+            .get();
+          const rows = await Promise.all(
+            links.docs.map((link: any) => serviceOf(link.data().serviceId))
+          );
+          const bookedServices = rows
+            .filter((service: any) => !!service)
+            .map((service: any) => ({
+              name: service.name,
+              price: service.price,
+              durationMinutes: service.durationMinutes,
+            }));
+
+          const isWalkIn = kind === 'walk_in';
+          return {
+            bookingId: doc.id,
+            clientFirstName: isWalkIn
+              ? bookingData.guestName || ''
+              : clientData?.firstName || '',
+            clientLastName: isWalkIn ? '' : clientData?.lastName || '',
+            clientPhone: isWalkIn
+              ? bookingData.guestPhone || ''
+              : clientData?.phone || '',
+            timestamp: bookingData.timestamp,
+            status,
+            services: bookedServices,
+            ...(isWalkIn ? { kind } : {}),
+            ...(isWalkIn && bookingData.note ? { note: bookingData.note } : {}),
+          };
+        })
+      );
     } catch (error) {
       logger.error('Error getting barber bookings:', error);
       throw error;

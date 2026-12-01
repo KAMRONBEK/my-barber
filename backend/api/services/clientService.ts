@@ -16,7 +16,11 @@ import {
   validateStoredAvatarRef,
 } from './fileStorage';
 import { writeWithUniqueUsername } from './usernameRegistry';
-import { effectiveBookingStatus, occupiesSlot } from '../utils/bookingRules';
+import {
+  effectiveBookingStatus,
+  isTimeBlock,
+  occupiesSlot,
+} from '../utils/bookingRules';
 import { tashkentDayRange } from '../utils/tashkentTime';
 import { normalizePhone } from '../utils/phone';
 
@@ -289,6 +293,26 @@ export class ClientServiceClass {
           bookingData.timestamp
         );
         if (!occupiesSlot(status)) continue;
+
+        // A barber's own time reads as one service as long as the block, so
+        // the slot grid blocks it out without saying why.
+        if (isTimeBlock(bookingData)) {
+          bookings.push({
+            bookingId: doc.id,
+            clientFirstName: '',
+            clientLastName: '',
+            timestamp: bookingData.timestamp,
+            status,
+            services: [
+              {
+                name: '',
+                price: 0,
+                durationMinutes: bookingData.durationMinutes,
+              },
+            ],
+          });
+          continue;
+        }
 
         const servicesSnapshot = await this.firestore
           .collection(COLLECTIONS.BOOKING_SERVICES)
