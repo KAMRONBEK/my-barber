@@ -49,7 +49,9 @@ export type IconName =
   | 'plus'
   | 'camera'
   | 'eye'
-  | 'eye-off';
+  | 'eye-off'
+  | 'alert'
+  | 'info';
 
 export interface IconProps {
   name: IconName;
@@ -93,6 +95,20 @@ function render(
   stroke: string,
 ) {
   switch (name) {
+    case 'alert':
+      return (
+        <>
+          <Path d="M12 3.5L2.8 19.5h18.4z" {...common} />
+          <Path d="M12 10v4.5M12 17.2v.1" {...common} />
+        </>
+      );
+    case 'info':
+      return (
+        <>
+          <Circle cx={12} cy={12} r={9} {...common} />
+          <Path d="M12 11v5M12 7.8v.1" {...common} />
+        </>
+      );
     case 'home':
       return <Path d="M3 11l9-7 9 7v9a2 2 0 0 1-2 2h-4v-6h-6v6H5a2 2 0 0 1-2-2z" {...common} />;
     case 'search':

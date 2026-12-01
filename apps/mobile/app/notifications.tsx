@@ -6,12 +6,12 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { popup } from '../src/lib/popup';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadErrorKey } from '../src/lib/loadError';
 import { useRouter } from 'expo-router';
@@ -187,7 +187,7 @@ export default function NotificationsScreen() {
       await patchBookingStatus(notif.bookingId, status);
       void markRead(notif.id);
     } catch (error) {
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      popup.error(t(bookingErrorKey(error)));
     } finally {
       invalidateBarberBookings(queryClient);
       await bookingsQuery.refetch();

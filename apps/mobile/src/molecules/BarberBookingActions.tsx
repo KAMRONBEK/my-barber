@@ -2,7 +2,8 @@
 // agreed visit, and after it starts mark it done or the client absent.
 
 import React from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { popup } from '../lib/popup';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, type ButtonVariant } from '../atoms/Button';
@@ -18,7 +19,7 @@ import {
   type BarberAction,
 } from '../lib/bookingActions';
 import { bookingErrorKey } from '../lib/bookingErrors';
-import { hapticError, hapticSuccess, hapticWarning } from '../lib/haptics';
+import { hapticSuccess, hapticWarning } from '../lib/haptics';
 
 const RUN: Record<BarberAction, (bookingId: string) => Promise<unknown>> = {
   confirm: (id) => patchBookingStatus(id, 'confirmed'),
@@ -61,8 +62,7 @@ export const BarberBookingActions: React.FC<BarberBookingActionsProps> = ({
       else hapticWarning();
     },
     onError: (error) => {
-      hapticError();
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      popup.error(t(bookingErrorKey(error)));
     },
     onSettled: () => {
       invalidateBarberBookings(queryClient);
@@ -76,8 +76,7 @@ export const BarberBookingActions: React.FC<BarberBookingActionsProps> = ({
       mutation.mutate(action);
       return;
     }
-    if (action !== 'complete') hapticWarning();
-    Alert.alert(
+    popup.confirm(
       t(`barberActions.${action}.title`),
       t(`barberActions.${action}.body`),
       [

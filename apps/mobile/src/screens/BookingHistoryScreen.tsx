@@ -4,7 +4,6 @@
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Linking,
   Pressable,
   RefreshControl,
@@ -12,9 +11,10 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { popup } from '../lib/popup';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadErrorKey } from '../lib/loadError';
-import { hapticError, hapticWarning } from '../lib/haptics';
+import { hapticWarning } from '../lib/haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -160,8 +160,7 @@ export const BookingHistoryScreen: React.FC = () => {
       void showCancelledBooking(qc, bookingId);
     },
     onError: (error) => {
-      hapticError();
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      popup.error(t(bookingErrorKey(error)));
       void qc.invalidateQueries({ queryKey: ['bookings'] });
     },
   });
@@ -187,7 +186,7 @@ export const BookingHistoryScreen: React.FC = () => {
   function handleCancel() {
     if (!activeItem) return;
     const bookingId = activeItem.id;
-    Alert.alert(
+    popup.confirm(
       t('confirmation.cancelConfirmTitle'),
       t('confirmation.cancelConfirmBody'),
       [

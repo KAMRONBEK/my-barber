@@ -4,7 +4,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { popup } from '../../src/lib/popup';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@shopify/restyle';
@@ -123,7 +123,7 @@ export default function BarberPortfolioEditScreen() {
   }, [barberMeQuery.data]);
 
   const onProfileChanged = () => invalidateBarberProfile(queryClient);
-  const onPhotoError = () => Alert.alert(t('common.error'), t('portfolioEdit.photoFailed'));
+  const onPhotoError = () => popup.error(t('portfolioEdit.photoFailed'));
 
   const uploadPhotoMutation = useMutation({
     mutationFn: (base64DataUrl: string) =>
@@ -231,13 +231,13 @@ export default function BarberPortfolioEditScreen() {
       router.back();
     },
     onError: (error) => {
-      Alert.alert(t('common.error'), t(saveErrorKey(error)));
+      popup.error(t(saveErrorKey(error)));
     },
   });
 
   function onSave() {
     if (hasIncompleteService(services)) {
-      Alert.alert(t('common.error'), t('portfolioEdit.serviceIncomplete'));
+      popup.error(t('portfolioEdit.serviceIncomplete'));
     } else {
       saveMutation.mutate();
     }
@@ -276,7 +276,7 @@ export default function BarberPortfolioEditScreen() {
   }
 
   function confirmRemoveService(index: number) {
-    Alert.alert(t('portfolioEdit.removeServiceTitle'), t('portfolioEdit.removeServiceBody'), [
+    popup.confirm(t('portfolioEdit.removeServiceTitle'), t('portfolioEdit.removeServiceBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('portfolioEdit.removeService'), style: 'destructive', onPress: () => removeService(index) },
     ]);
@@ -311,7 +311,7 @@ export default function BarberPortfolioEditScreen() {
     return navigation.addListener('beforeRemove', (e) => {
       if (!dirty || leaveAllowedRef.current) return;
       e.preventDefault();
-      Alert.alert(t('portfolioEdit.discardTitle'), t('portfolioEdit.discardBody'), [
+      popup.confirm(t('portfolioEdit.discardTitle'), t('portfolioEdit.discardBody'), [
         { text: t('portfolioEdit.keepEditing'), style: 'cancel' },
         {
           text: t('portfolioEdit.discard'),

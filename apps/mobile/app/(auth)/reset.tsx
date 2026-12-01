@@ -3,7 +3,8 @@
 // code check.
 
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, Keyboard, Linking, View, type TextInput } from 'react-native';
+import { Keyboard, Linking, View, type TextInput } from 'react-native';
+import { popup } from '../../src/lib/popup';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
@@ -148,7 +149,7 @@ function PasswordStage({ phone, token }: { phone: string; token: string }) {
     setFailure(null);
     try {
       await resetPassword({ role, phone, verificationToken: token, newPassword: password });
-      Alert.alert(t('reset.doneTitle'), t('reset.doneBody'));
+      popup.notice(t('reset.doneTitle'), t('reset.doneBody'));
       router.replace('/(auth)/login' as any);
     } catch (error) {
       const code = isAxiosError(error) ? (error.response?.data as { code?: string })?.code : null;

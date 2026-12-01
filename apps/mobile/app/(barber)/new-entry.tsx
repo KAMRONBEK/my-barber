@@ -3,7 +3,8 @@
 // settings list, so the whole thing fits without a long scroll.
 
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { popup } from '../../src/lib/popup';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useTheme } from '@shopify/restyle';
@@ -39,7 +40,7 @@ import {
   formatTimeRange,
   formatWeekdayShort,
 } from '../../src/lib/format';
-import { hapticError, hapticSelection, hapticSuccess } from '../../src/lib/haptics';
+import { hapticSelection, hapticSuccess } from '../../src/lib/haptics';
 import { phoneFromLocal } from '../../src/lib/phone';
 import type { AppTheme } from '../../src/lib/restyle';
 
@@ -114,8 +115,7 @@ export default function NewEntryScreen() {
       router.back();
     },
     onError: (error) => {
-      hapticError();
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      popup.error(t(bookingErrorKey(error)));
     },
   });
 
@@ -134,12 +134,11 @@ export default function NewEntryScreen() {
           })
           .join(', ');
         const more = result.skipped.length > 6 ? ` +${result.skipped.length - 6}` : '';
-        Alert.alert(t('timeBlock.skippedTitle'), t('timeBlock.skippedBody', { created: result.created, days: `${days}${more}` }));
+        popup.notice(t('timeBlock.skippedTitle'), t('timeBlock.skippedBody', { created: result.created, days: `${days}${more}` }));
       }
       router.back();
     },
     onError: (error) => {
-      hapticError();
       const conflict = isAxiosError(error)
         ? (error.response?.data as { conflict?: { bookingId: string; timestamp: string } } | undefined)?.conflict
         : undefined;
@@ -148,13 +147,13 @@ export default function NewEntryScreen() {
         const who = other
           ? `${other.clientFirstName} ${other.clientLastName}`.trim() || t('calendar.blockTitle')
           : t('calendar.blockTitle');
-        Alert.alert(
+        popup.error(
           t('timeBlock.conflictTitle'),
           t('timeBlock.conflictBody', { name: who, time: formatTimeOfDay(new Date(conflict.timestamp)) }),
         );
         return;
       }
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      popup.error(t(bookingErrorKey(error)));
     },
   });
 

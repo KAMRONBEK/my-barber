@@ -3,12 +3,12 @@
 
 import React, { useRef } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { popup } from '../../../src/lib/popup';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
@@ -83,7 +83,7 @@ export default function BarberProfileScreen() {
     8;
 
   function onSignOut() {
-    Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmBarberBody'), [
+    popup.confirm(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmBarberBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('profile.signOut'), style: 'destructive', onPress: () => void signOutNow() },
     ]);
