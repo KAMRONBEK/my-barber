@@ -23,6 +23,7 @@ import {
   bookingDurationMinutes,
   effectiveBookingStatus,
   fitsWorkingHours,
+  isDayOff,
   isExpiredRequest,
   isTimeBlock,
   kindOf,
@@ -222,6 +223,9 @@ export class BookingServiceClass {
         }
 
         const duration = bookingDurationMinutes(services);
+        if (isDayOff(timestamp, barberData?.daysOff)) {
+          throw new BookingError('DAY_OFF');
+        }
         if (!fitsWorkingHours(timestamp, duration, barberData?.workingHours)) {
           throw new BookingError('OUTSIDE_WORKING_HOURS');
         }
@@ -541,6 +545,10 @@ export class BookingServiceClass {
       const duration = bookingDurationMinutes(
         await this.serviceRowsOfBooking(tx, bookingId)
       );
+      // The barber may move a visit onto their own day off; a client may not.
+      if (party === 'client' && isDayOff(timestamp, barber.data()?.daysOff)) {
+        throw new BookingError('DAY_OFF');
+      }
       // The barber may fit in their own walk-ins outside the posted hours.
       if (
         kindOf(bookingRow) !== 'walk_in' &&

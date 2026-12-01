@@ -31,6 +31,8 @@ export interface Barber {
   location: LatLng;
   birthDate: string;
   workingHours: string;
+  /** Weekdays the barber does not work (0 is Sunday). */
+  daysOff?: number[];
   experienceYears?: number;
   title?: string;
   bio?: string;
@@ -71,6 +73,7 @@ export interface BarberUpdateRequest {
   location?: LatLng;
   birthDate?: string;
   workingHours?: string;
+  daysOff?: number[];
   experienceYears?: number;
   title?: string;
   bio?: string;
@@ -96,6 +99,8 @@ export interface BarberResponse {
   /** Omitted from client-facing responses. */
   birthDate?: string;
   workingHours: string;
+  /** Weekdays the barber does not work (0 is Sunday). */
+  daysOff?: number[];
   experienceYears?: number;
   title?: string;
   bio?: string;

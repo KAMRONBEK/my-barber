@@ -1,6 +1,6 @@
 import { Booking, BookingKind, BookingStatus } from '../models/booking';
 import { normalizeBookingStatus } from './bookingContract';
-import { tashkentMinutesOfDay } from './tashkentTime';
+import { tashkentMinutesOfDay, tashkentWeekday } from './tashkentTime';
 
 /**
  * Duration math mirrors `calculateTotalDuration` in `@my-barber/types`, which
@@ -131,4 +131,20 @@ export function fitsWorkingHours(
   if (!window) return true;
   const start = tashkentMinutesOfDay(timestamp);
   return start >= window.open && start + durationMinutes <= window.close;
+}
+
+/** Whether the barber does not work on the weekday this instant falls on. */
+export function isDayOff(timestamp: string, daysOff: unknown): boolean {
+  if (!Array.isArray(daysOff)) return false;
+  return daysOff.includes(tashkentWeekday(timestamp));
+}
+
+/** The weekdays the API accepts as days off: whole numbers 0-6, none twice, not all seven. */
+export function isValidDaysOff(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= 6 &&
+    value.every(d => Number.isInteger(d) && d >= 0 && d <= 6) &&
+    new Set(value).size === value.length
+  );
 }

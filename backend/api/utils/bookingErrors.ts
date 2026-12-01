@@ -4,6 +4,7 @@ const BOOKING_ERRORS = {
   INVALID_TIME: [400, 'Booking time is not a valid date and time'],
   PAST_TIME: [400, 'Booking time is in the past'],
   OUTSIDE_WORKING_HOURS: [400, 'Barber does not work at this time'],
+  DAY_OFF: [400, 'Barber does not work on this day'],
   INVALID_SERVICES: [400, 'Selected services are not offered by this barber'],
   BARBER_NOT_AVAILABLE: [404, 'Barber is not available for booking'],
   SLOT_TAKEN: [409, 'This time is already booked'],

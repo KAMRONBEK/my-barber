@@ -14,7 +14,11 @@ import { isValidBarberLocation } from '../utils/barberLocation';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 import { bookingService } from '../services/bookingService';
 import { calendarService } from '../services/calendarService';
-import { BLOCK_MAX_MINUTES, isValidBlockLength } from '../utils/bookingRules';
+import {
+  BLOCK_MAX_MINUTES,
+  isValidBlockLength,
+  isValidDaysOff,
+} from '../utils/bookingRules';
 import { earningsService } from '../services/earningsService';
 import { bookingResponseToContract } from '../utils/bookingContract';
 import {
@@ -323,6 +327,17 @@ router.get('/getMe', authenticateToken, async (req: Request, res: Response) => {
  *                 minLength: 1
  *                 maxLength: 100
  *                 example: 9:00 AM - 6:00 PM
+ *               daysOff:
+ *                 type: array
+ *                 maxItems: 6
+ *                 items:
+ *                   type: integer
+ *                   minimum: 0
+ *                   maximum: 6
+ *                 description: >
+ *                   Weekdays the barber does not work (0 is Sunday). Refused with
+ *                   409 DAYS_OFF_HAVE_BOOKINGS while visits or requests are on a
+ *                   day that is newly a day off.
  *               experienceYears:
  *                 type: integer
  *                 minimum: 0
@@ -398,6 +413,12 @@ router.put(
       .optional()
       .isLength({ min: 1, max: 100 })
       .withMessage('Working hours must be 1-100 characters'),
+    body('daysOff')
+      .optional()
+      .custom(value => isValidDaysOff(value))
+      .withMessage(
+        'daysOff must be a list of different weekdays 0-6, at most six'
+      ),
     body('experienceYears')
       .optional()
       .isInt({ min: 0, max: 80 })
@@ -428,6 +449,26 @@ router.put(
           ok: false,
           error: 'Access denied. Barber account required.',
         });
+      }
+
+      // A day off cannot be set over visits that are already agreed or asked for.
+      if (Array.isArray(req.body.daysOff)) {
+        const current = await barberService.getBarberById(barberId);
+        const added = (req.body.daysOff as number[]).filter(
+          day => !(current?.daysOff ?? []).includes(day)
+        );
+        const conflicts = await calendarService.findDayOffConflicts(
+          barberId,
+          added
+        );
+        if (conflicts.length > 0) {
+          return res.status(409).json({
+            ok: false,
+            error: 'There are bookings on these days',
+            code: 'DAYS_OFF_HAVE_BOOKINGS',
+            conflicts: conflicts.slice(0, 20),
+          });
+        }
       }
 
       await barberService.updateBarberProfile(barberId, req.body);

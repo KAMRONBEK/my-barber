@@ -18,6 +18,11 @@ export function tashkentDay(instant: string | Date): string {
   return toWallClock(instant).toISOString().slice(0, 10);
 }
 
+/** Day of the week as seen in Tashkent: 0 is Sunday, 6 is Saturday. */
+export function tashkentWeekday(instant: string | Date): number {
+  return toWallClock(instant).getUTCDay();
+}
+
 /** Minutes since Tashkent midnight. */
 export function tashkentMinutesOfDay(instant: string | Date): number {
   const d = toWallClock(instant);

@@ -496,6 +496,7 @@ function sharedSchemas() {
         location: { type: 'object', additionalProperties: true },
         birthDate: { type: 'string' },
         workingHours: { type: 'string' },
+        daysOff: { type: 'array', items: { type: 'integer' } },
         avatar: { type: 'string', nullable: true },
         images: { type: 'array', items: { type: 'string' } },
         services: { type: 'array', items: { type: 'object' } },

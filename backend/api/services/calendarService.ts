@@ -3,9 +3,17 @@ import { Transaction } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
 import { Booking, BlockRepeat } from '../models/booking';
 import { BookingError } from '../utils/bookingErrors';
-import { bookingDurationMinutes, isTimeBlock } from '../utils/bookingRules';
+import {
+  bookingDurationMinutes,
+  effectiveBookingStatus,
+  isTimeBlock,
+  occupiesSlot,
+} from '../utils/bookingRules';
 import { logger } from '../utils/logger';
-import { TASHKENT_OFFSET_MINUTES } from '../utils/tashkentTime';
+import {
+  TASHKENT_OFFSET_MINUTES,
+  tashkentWeekday,
+} from '../utils/tashkentTime';
 import { bookingService, parseStartTime } from './bookingService';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -291,6 +299,36 @@ export class CalendarService {
 
     await ref.update(patch);
     return true;
+  }
+
+  /**
+   * Upcoming visits that fall on these weekdays: what stands in the way of
+   * making them days off. Requests still waiting for an answer count.
+   */
+  async findDayOffConflicts(
+    barberId: string,
+    weekdays: number[],
+    now: number = Date.now()
+  ): Promise<SkippedBlock[]> {
+    if (weekdays.length === 0) return [];
+    const upcoming = await this.firestore
+      .collection(COLLECTIONS.BOOKINGS)
+      .where('barberId', '==', barberId)
+      .where('timestamp', '>=', new Date(now).toISOString())
+      .get();
+
+    const conflicts: SkippedBlock[] = [];
+    for (const doc of upcoming.docs) {
+      const row = doc.data() as Booking;
+      if (isTimeBlock(row)) continue;
+      if (!occupiesSlot(effectiveBookingStatus(row.status, row.timestamp))) {
+        continue;
+      }
+      if (weekdays.includes(tashkentWeekday(row.timestamp))) {
+        conflicts.push({ timestamp: row.timestamp, bookingId: doc.id });
+      }
+    }
+    return conflicts.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   }
 
   /**
