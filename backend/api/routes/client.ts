@@ -3,6 +3,7 @@ import { Expo } from 'expo-server-sdk';
 import { body, validationResult, query, param } from 'express-validator';
 import { uploadAvatar } from '../middleware/upload';
 import { authenticateToken } from '../middleware/auth';
+import { requirePhoneChangeVerification } from '../middleware/phoneChangeVerification';
 import { clientService } from '../services/clientService';
 import { barberService } from '../services/barberService';
 import { favoriteService } from '../services/favoriteService';
@@ -228,6 +229,7 @@ router.put(
       .isLength({ max: 200 })
       .withMessage('Location must be at most 200 characters'),
   ],
+  requirePhoneChangeVerification('client'),
   async (req: Request, res: Response) => {
     try {
       if (handleValidationErrors(req, res)) return;

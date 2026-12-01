@@ -197,7 +197,11 @@ export default function BarberPortfolioEditScreen() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      // The API wants the name on every save; it is edited on the contacts screen.
+      const saved = barberMeQuery.data?.barber;
       await updateBarberProfile({
+        firstName: saved?.firstName ?? barber?.firstName ?? '',
+        lastName: saved?.lastName ?? barber?.lastName ?? '',
         experienceYears: experienceYears.trim() === '' ? undefined : Number(experienceYears),
         title: title.trim(),
         bio: bio.trim(),

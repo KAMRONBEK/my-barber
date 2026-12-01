@@ -24,6 +24,7 @@ import { ScreenHeader } from '../../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { getBarberMe, updateBarberProfile } from '../../src/lib/api';
 import { refreshBarberProfile } from '../../src/lib/approval';
+import { authErrorKey } from '../../src/lib/authErrors';
 import {
   buildBarberUpdate,
   invalidateBarberProfile,
@@ -34,6 +35,7 @@ import {
   type BarberSettingsValues,
 } from '../../src/lib/barberSettings';
 import { useLocationPickerStore, type PickedLocation } from '../../src/lib/locationPicker';
+import { usePhoneChangeStore } from '../../src/lib/phoneChange';
 import { extractBarberCoordinate } from '../../src/lib/maps';
 import { maskTime } from '../../src/lib/signupForm';
 import type { AppTheme } from '../../src/lib/restyle';
@@ -76,6 +78,15 @@ export default function BarberSettingsScreen() {
     clearPicked();
   }, [picked, clearPicked]);
 
+  // A new number is saved once the code screen has vouched for it.
+  const verified = usePhoneChangeStore((s) => s.verified);
+  const clearVerified = usePhoneChangeStore((s) => s.clear);
+  const awaitingCode = useRef(false);
+  useEffect(() => {
+    clearVerified();
+    return () => clearVerified();
+  }, [clearVerified]);
+
   const saveMutation = useMutation({
     mutationFn: (body: BarberSettingsUpdate) => updateBarberProfile(body),
     onSuccess: async () => {
@@ -85,7 +96,8 @@ export default function BarberSettingsScreen() {
       router.back();
     },
     onError: (error) => {
-      Alert.alert(t('common.error'), t(saveErrorKey(error)));
+      // A number that already belongs to someone reads differently from a failure.
+      Alert.alert(t('common.error'), t(authErrorKey(error, saveErrorKey(error))));
     },
   });
 
@@ -97,8 +109,26 @@ export default function BarberSettingsScreen() {
       return;
     }
     setErrors({});
-    saveMutation.mutate(result.body);
+    const body = result.body;
+    if (body.phone) {
+      if (verified?.phone !== body.phone) {
+        awaitingCode.current = true;
+        router.push({ pathname: '/verify-phone', params: { phone: body.phone } } as any);
+        return;
+      }
+      body.verificationToken = verified.token;
+    }
+    saveMutation.mutate(body);
   }
+
+  useEffect(() => {
+    if (verified && awaitingCode.current) {
+      awaitingCode.current = false;
+      onSave();
+    }
+    // Runs when the code screen reports back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verified]);
 
   function change(name: keyof BarberSettingsValues, text: string) {
     setValues((v) => (v ? { ...v, [name]: text } : v));

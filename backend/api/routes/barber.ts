@@ -3,9 +3,11 @@ import { Expo } from 'expo-server-sdk';
 import { body, validationResult, query, param } from 'express-validator';
 import { uploadPortfolio, uploadAvatar } from '../middleware/upload';
 import { authenticateToken } from '../middleware/auth';
+import { requirePhoneChangeVerification } from '../middleware/phoneChangeVerification';
 import { barberService } from '../services/barberService';
 import { authService } from '../services/authService';
 import { logger } from '../utils/logger';
+import { normalizePhone } from '../utils/phone';
 import { toBarberApproval } from '../utils/barberVisibility';
 import { sendBookingError } from '../utils/bookingErrors';
 import { isValidBarberLocation } from '../utils/barberLocation';
@@ -377,9 +379,10 @@ router.put(
       .optional()
       .isLength({ max: 50 })
       .withMessage('Last name must be at most 50 characters'),
+    // Same formats as sign-up accepts.
     body('phone')
       .optional()
-      .isMobilePhone('any')
+      .custom(value => normalizePhone(value) !== null)
       .withMessage('Valid phone number is required'),
     body('location')
       .optional()
@@ -410,6 +413,7 @@ router.put(
       .isLength({ max: 500 })
       .withMessage('Bio must be at most 500 characters'),
   ],
+  requirePhoneChangeVerification('barber'),
   async (req: Request, res: Response) => {
     try {
       if (handleValidationErrors(req, res)) return;

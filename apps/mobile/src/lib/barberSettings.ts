@@ -28,6 +28,8 @@ export interface BarberSettingsUpdate {
   firstName: string;
   lastName: string;
   phone?: string;
+  /** Proves a changed phone number; from the code screen. */
+  verificationToken?: string;
   workingHours?: string;
   location?: BarberLocationWire;
 }

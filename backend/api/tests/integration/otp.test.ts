@@ -192,3 +192,132 @@ describe('POST /auth/password/reset', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('changing the phone number', () => {
+  function randomPhone() {
+    const tail = String(Math.floor(1000000 + Math.random() * 8999999));
+    return `+99890${tail}`;
+  }
+
+  async function newClient() {
+    const phone = randomPhone();
+    const res = await request(app)
+      .post('/auth/client/register')
+      .send({ firstName: 'Chg', phone, password: 'DevTest12345' });
+    return { phone, token: res.body.token as string };
+  }
+
+  async function newBarber() {
+    const phone = randomPhone();
+    const res = await request(app)
+      .post('/auth/barber/register')
+      .send({
+        username: `chg_${Math.random().toString(36).slice(2, 10)}`,
+        password: 'DevTest12345',
+        firstName: 'Chg',
+        lastName: 'Barber',
+        phone,
+        location: 'Tashkent',
+        birthDate: '1990-01-01',
+        workingHours: '09:00 - 18:00',
+      });
+    return { phone, token: res.body.data.token as string };
+  }
+
+  it('lets a client change it without a token while the check is off', async () => {
+    const { token } = await newClient();
+    const res = await request(app)
+      .put('/client/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: randomPhone() });
+    expect(res.status).toBe(200);
+  });
+
+  it('refuses a new number for a client without a token once required', async () => {
+    const { token } = await newClient();
+    process.env.OTP_REQUIRED = 'true';
+    const res = await request(app)
+      .put('/client/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: randomPhone() });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PHONE_NOT_VERIFIED');
+  });
+
+  it('accepts a client number proven by a code', async () => {
+    const { token } = await newClient();
+    const next = randomPhone();
+    const proof = await verifiedToken(next);
+    process.env.OTP_REQUIRED = 'true';
+    const res = await request(app)
+      .put('/client/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: next, verificationToken: proof });
+    expect(res.status).toBe(200);
+  });
+
+  it('refuses a token that was issued for another number', async () => {
+    const { token } = await newClient();
+    const proof = await verifiedToken(randomPhone());
+    process.env.OTP_REQUIRED = 'true';
+    const res = await request(app)
+      .put('/client/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phone: randomPhone(), verificationToken: proof });
+    expect(res.status).toBe(400);
+  });
+
+  it('does not ask for a code when the number stays the same', async () => {
+    const { token, phone } = await newClient();
+    process.env.OTP_REQUIRED = 'true';
+    const res = await request(app)
+      .put('/client/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ firstName: 'Renamed', phone });
+    expect(res.status).toBe(200);
+  });
+
+  it('refuses a number that belongs to another client', async () => {
+    const a = await newClient();
+    const b = await newClient();
+    const res = await request(app)
+      .put('/client/update')
+      .set('Authorization', `Bearer ${b.token}`)
+      .send({ phone: a.phone });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Phone already registered');
+  });
+
+  it('asks a barber for a code too', async () => {
+    const { token } = await newBarber();
+    const next = randomPhone();
+    process.env.OTP_REQUIRED = 'true';
+    const refused = await request(app)
+      .put('/barber/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ firstName: 'Chg', phone: next });
+    expect(refused.status).toBe(400);
+    expect(refused.body.code).toBe('PHONE_NOT_VERIFIED');
+
+    const proof = await verifiedToken(next);
+    const accepted = await request(app)
+      .put('/barber/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ firstName: 'Chg', phone: next, verificationToken: proof });
+    expect(accepted.status).toBe(200);
+  });
+
+  it('stores a barber number in the +998 form so phone sign-in finds it', async () => {
+    const { token } = await newBarber();
+    const digits = String(Math.floor(1000000 + Math.random() * 8999999));
+    const res = await request(app)
+      .put('/barber/update')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ firstName: 'Chg', phone: `90 ${digits.slice(0, 3)} ${digits.slice(3, 5)} ${digits.slice(5)}` });
+    expect(res.status).toBe(200);
+    const me = await request(app)
+      .get('/barber/getMe')
+      .set('Authorization', `Bearer ${token}`);
+    expect(me.body.data.barber.phone).toBe(`+99890${digits}`);
+  });
+});

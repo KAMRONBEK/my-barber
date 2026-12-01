@@ -1,7 +1,7 @@
 // Profile Edit screen. Fetches current user via GET /client/getMe.
 // PUT /client/update with changed fields on Save.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -22,6 +22,7 @@ import { Text } from '../src/atoms/Text';
 import { Input } from '../src/atoms/Input';
 import { PhoneInput } from '../src/molecules/PhoneInput';
 import { isPhoneUsername, localFromPhone, phoneFromLocal } from '../src/lib/phone';
+import { usePhoneChangeStore } from '../src/lib/phoneChange';
 import { Button } from '../src/atoms/Button';
 import { Icon } from '../src/atoms/Icon';
 import { Avatar } from '../src/atoms/Avatar';
@@ -76,10 +77,34 @@ export default function ProfileEditScreen() {
     return known ? t(known) : (serverMessage ?? t('common.error'));
   }
 
+  // A new number is saved once the code screen has vouched for it.
+  const verified = usePhoneChangeStore((s) => s.verified);
+  const clearVerified = usePhoneChangeStore((s) => s.clear);
+  const awaitingCode = useRef(false);
+  useEffect(() => {
+    clearVerified();
+    return () => clearVerified();
+  }, [clearVerified]);
+  useEffect(() => {
+    if (verified && awaitingCode.current) {
+      awaitingCode.current = false;
+      void onSave();
+    }
+    // Runs when the code screen reports back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verified]);
+
   async function onSave() {
     const fullPhone = foreignPhone ? phone : phoneFromLocal(phone);
     if (!fullPhone) {
       setSaveError(t('signup.errors.phone'));
+      return;
+    }
+    const savedPhone = profile?.phone ?? '';
+    const changed = fullPhone !== savedPhone;
+    if (changed && verified?.phone !== fullPhone) {
+      awaitingCode.current = true;
+      router.push({ pathname: '/verify-phone', params: { phone: fullPhone } } as any);
       return;
     }
     setSaving(true);
@@ -92,6 +117,7 @@ export default function ProfileEditScreen() {
         firstName,
         lastName,
         phone: fullPhone,
+        ...(changed && verified ? { verificationToken: verified.token } : {}),
       });
       const fresh = await refetch();
       if (fresh.data) {
