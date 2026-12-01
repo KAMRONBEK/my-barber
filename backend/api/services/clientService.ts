@@ -192,11 +192,12 @@ export class ClientServiceClass {
   }
 
   /** Synced from the mobile app's language setting — drives notification copy. */
-  async updateClientLocale(id: string, locale: 'uz' | 'ru'): Promise<void> {
-    await this.firestore.collection(COLLECTIONS.CLIENTS).doc(id).update({
-      locale,
-      updatedAt: new Date(),
-    });
+  /** Returns false when the account no longer exists. */
+  async updateClientLocale(id: string, locale: 'uz' | 'ru'): Promise<boolean> {
+    const ref = this.firestore.collection(COLLECTIONS.CLIENTS).doc(id);
+    if (!(await ref.get()).exists) return false;
+    await ref.update({ locale, updatedAt: new Date() });
+    return true;
   }
 
   /** Removes stored Expo push token when Expo reports DeviceNotRegistered. */
