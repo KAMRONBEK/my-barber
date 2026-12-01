@@ -1,10 +1,15 @@
-// A pressable that gives a little under the finger and springs back.
+// A pressable that gives a little under the finger and returns, with no bounce.
 
 import React from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
-const SPRING = { damping: 18, stiffness: 320, mass: 0.7 } as const;
+const PRESS = { duration: 110, easing: Easing.out(Easing.quad) } as const;
 
 export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
@@ -31,11 +36,11 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
         {...props}
         style={style}
         onPressIn={(event) => {
-          scale.value = withSpring(pressedScale, SPRING);
+          scale.value = withTiming(pressedScale, PRESS);
           onPressIn?.(event);
         }}
         onPressOut={(event) => {
-          scale.value = withSpring(1, SPRING);
+          scale.value = withTiming(1, PRESS);
           onPressOut?.(event);
         }}
       >

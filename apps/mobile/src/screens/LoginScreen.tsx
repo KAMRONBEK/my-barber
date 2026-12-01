@@ -15,7 +15,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../atoms/Text';
 import { BackButton } from '../atoms/BackButton';
 import { Input } from '../atoms/Input';
@@ -148,7 +148,7 @@ export const LoginScreen: React.FC = () => {
         </>
       }
     >
-      <Animated.View entering={FadeInDown.duration(320)} style={styles.head}>
+      <Animated.View entering={FadeIn.duration(240)} style={styles.head}>
         <Text
           style={{
             color: theme.colors.muted,

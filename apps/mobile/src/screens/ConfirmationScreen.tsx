@@ -13,7 +13,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -78,24 +77,18 @@ export const ConfirmationScreen: React.FC = () => {
     : undefined;
 
   // Animation values for the success ring + ticket.
-  const ringScale = useSharedValue(0.6);
   const ringOpacity = useSharedValue(0);
-  const ticketY = useSharedValue(40);
   const ticketOpacity = useSharedValue(0);
 
   useEffect(() => {
     ringOpacity.value = withTiming(1, { duration: 200 });
-    ringScale.value = withSpring(1, { damping: 12, stiffness: 130 });
-    ticketY.value = withDelay(180, withTiming(0, { duration: 360 }));
-    ticketOpacity.value = withDelay(180, withTiming(1, { duration: 360 }));
-  }, [ringOpacity, ringScale, ticketY, ticketOpacity]);
+    ticketOpacity.value = withDelay(160, withTiming(1, { duration: 240 }));
+  }, [ringOpacity, ticketOpacity]);
 
   const ringStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: ringScale.value }],
     opacity: ringOpacity.value,
   }));
   const ticketStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: ticketY.value }],
     opacity: ticketOpacity.value,
   }));
 

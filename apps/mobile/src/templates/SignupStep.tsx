@@ -5,7 +5,7 @@ import React, { type PropsWithChildren, type ReactNode, type RefObject } from 'r
 import { StyleSheet, type ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { BackButton } from '../atoms/BackButton';
 import { Button } from '../atoms/Button';
 import { Text } from '../atoms/Text';
@@ -87,7 +87,7 @@ export const SignupStep: React.FC<PropsWithChildren<Props>> = ({
         </>
       }
     >
-      <Animated.View entering={FadeInDown.duration(320)} style={styles.heading}>
+      <Animated.View entering={FadeIn.duration(240)} style={styles.heading}>
         <Text style={[styles.title, { color: theme.colors.fg }]}>{title}</Text>
         <Text style={[styles.body, { color: theme.colors.muted }]}>{body}</Text>
       </Animated.View>
