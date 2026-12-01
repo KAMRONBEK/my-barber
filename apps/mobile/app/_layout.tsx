@@ -235,6 +235,7 @@ export default function RootLayout() {
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
             (segments[0] as string) === 'delete-account' ||
+            (segments[0] as string) === 'verify-phone' ||
             segments[0] === 'notifications';
           if (!onValidBarberScreen) {
             router.replace('/(barber)/calendar' as any);
@@ -249,6 +250,7 @@ export default function RootLayout() {
             segments[0] === 'barbers-map' ||
             segments[0] === 'profile-edit' ||
             (segments[0] as string) === 'delete-account' ||
+            (segments[0] as string) === 'verify-phone' ||
             segments[0] === 'location-picker' ||
             segments[0] === 'appearance' ||
             segments[0] === 'language' ||
