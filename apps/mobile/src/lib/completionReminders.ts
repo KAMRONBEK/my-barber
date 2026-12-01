@@ -12,6 +12,7 @@ const id = (bookingId: string) => `complete-${bookingId}`;
 export interface ReminderBooking {
   bookingId: string;
   status?: string;
+  kind?: string;
   timestamp: string;
   services?: ReadonlyArray<{ durationMinutes?: number | null }>;
 }
@@ -23,7 +24,7 @@ export function visitEndsAt(b: Pick<ReminderBooking, 'timestamp' | 'services'>):
 
 /** Whether an agreed visit is over and still waits for an outcome. */
 export function needsOutcome(b: ReminderBooking, now: number = Date.now()): boolean {
-  return isAgreed(b.status) && visitEndsAt(b) <= now;
+  return b.kind !== 'time_block' && isAgreed(b.status) && visitEndsAt(b) <= now;
 }
 
 /** Schedules reminders for upcoming agreed visits and drops the rest. */
@@ -37,7 +38,7 @@ export async function syncCompletionReminders(
 
     for (const b of bookings) {
       const at = visitEndsAt(b);
-      if (!isAgreed(b.status) || at <= now) continue;
+      if (b.kind === 'time_block' || !isAgreed(b.status) || at <= now) continue;
       wanted.add(id(b.bookingId));
       await Notifications.scheduleNotificationAsync({
         identifier: id(b.bookingId),

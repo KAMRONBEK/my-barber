@@ -438,8 +438,18 @@ export interface BarberBookingDetail {
   timestamp: string;
   services: { name: string; price: number; durationMinutes?: number }[];
   status?: string;
+  /** Left out for a client's own booking. */
+  kind?: 'walk_in' | 'time_block';
+  note?: string;
+  /** Time blocks only. */
+  durationMinutes?: number;
+  seriesId?: string;
+  repeat?: BlockRepeat;
 }
 
+export type BlockRepeat = 'none' | 'daily' | 'weekdays' | 'weekly';
+
+/** Every booking; time blocks are left out unless a day or range is asked for. */
 export async function getBarberBookings(
   date?: string,
 ): Promise<BarberBookingDetail[]> {
@@ -447,6 +457,73 @@ export async function getBarberBookings(
     params: date ? { date } : undefined,
   });
   return r.data.data ?? [];
+}
+
+/** Bookings and blocked time for the days `[from, to)`, as `YYYY-MM-DD`. */
+export async function getBarberBookingsRange(
+  from: string,
+  to: string,
+): Promise<BarberBookingDetail[]> {
+  const r = await api.get<OkData<BarberBookingDetail[]>>('/barber/bookings', {
+    params: { from, to },
+  });
+  return r.data.data ?? [];
+}
+
+export interface WalkInInput {
+  /** ISO instant of the start. */
+  timestamp: string;
+  serviceIds: string[];
+  guestName: string;
+  guestPhone?: string;
+  note?: string;
+}
+
+/** Writes down a client who has no account. */
+export async function createWalkIn(input: WalkInInput): Promise<string> {
+  const r = await api.post<OkData<{ bookingId: string }>>('/barber/bookings/walk-in', input);
+  return r.data.data.bookingId;
+}
+
+export interface TimeBlockInput {
+  timestamp: string;
+  durationMinutes: number;
+  note?: string;
+  repeat: BlockRepeat;
+}
+
+export interface TimeBlockResult {
+  bookingId: string | null;
+  seriesId: string | null;
+  created: number;
+  /** Days left out because a booking was already there. */
+  skipped: { timestamp: string; bookingId: string }[];
+}
+
+/** Blocks the barber's own time; clients see it as taken. */
+export async function createTimeBlock(input: TimeBlockInput): Promise<TimeBlockResult> {
+  const r = await api.post<OkData<TimeBlockResult>>('/barber/time-blocks', input);
+  return r.data.data;
+}
+
+/** `future` also ends a repeating block, so it is not written again. */
+export async function deleteTimeBlock(
+  blockId: string,
+  scope: 'one' | 'future' = 'one',
+): Promise<void> {
+  await api.delete(`/barber/time-blocks/${encodeURIComponent(blockId)}`, { params: { scope } });
+}
+
+export async function rescheduleBarberBooking(
+  bookingId: string,
+  timestamp: string,
+  reason: string | null = null,
+): Promise<BookingContract> {
+  const r = await api.post<OkData<{ booking: BookingContract }>>(
+    `/barber/bookings/${encodeURIComponent(bookingId)}/reschedule`,
+    { timestamp, reason },
+  );
+  return r.data.data.booking;
 }
 
 /** Answers a new request. Later steps have their own endpoints below. */

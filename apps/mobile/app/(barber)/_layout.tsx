@@ -22,6 +22,9 @@ export default function BarberLayout() {
       <Stack.Screen name="portfolio-edit" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="bookings-history" />
+      <Stack.Screen name="walk-in" />
+      <Stack.Screen name="time-block" />
+      <Stack.Screen name="reschedule" />
     </Stack>
   );
 }

@@ -26,6 +26,13 @@ describe('completion reminders', () => {
     expect(needsOutcome(b, startMs + HOUR)).toBe(true);
   });
 
+  it('never asks for the outcome of the barber\'s own blocked time', () => {
+    const late = new Date(start).getTime() + 5 * HOUR;
+    expect(
+      needsOutcome({ bookingId: 'b', status: 'confirmed', kind: 'time_block', timestamp: start }, late),
+    ).toBe(false);
+  });
+
   it('does not ask for a request, a cancelled or a finished visit', () => {
     const late = new Date(start).getTime() + 5 * HOUR;
     for (const status of ['pending_confirmation', 'cancelled', 'declined', 'completed', 'no_show']) {
