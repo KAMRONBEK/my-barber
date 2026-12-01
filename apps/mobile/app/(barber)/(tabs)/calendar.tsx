@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,6 +68,7 @@ export default function BarberCalendarScreen() {
   const bookingSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const monthSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
   // Where the hour grid starts inside the scrolled content.
   const innerY = useRef(0);
   const wrapY = useRef(0);

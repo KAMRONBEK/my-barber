@@ -11,6 +11,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useTabScrollTop } from '../hooks/useTabScrollTop';
 import { popup } from '../lib/popup';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadErrorKey } from '../lib/loadError';
@@ -131,6 +132,7 @@ function groupByWeek(
 export const BookingHistoryScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -316,6 +318,7 @@ export const BookingHistoryScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        ref={tabScroll}
         style={styles.flex}
         contentContainerStyle={[
           styles.scroll,

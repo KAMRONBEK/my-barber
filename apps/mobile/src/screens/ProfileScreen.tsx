@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useTabScrollTop } from '../hooks/useTabScrollTop';
 import { popup } from '../lib/popup';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -49,6 +50,7 @@ const LANGUAGE_LABEL_KEYS: Record<SupportedLocale, string> = {
 export const ProfileScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
 
   const client = useAuthStore((s) => s.client);
@@ -122,6 +124,7 @@ export const ProfileScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        ref={tabScroll}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
         showsVerticalScrollIndicator={false}
       >

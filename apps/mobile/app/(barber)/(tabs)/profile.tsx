@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useTabScrollTop } from '../../../src/hooks/useTabScrollTop';
 import { popup } from '../../../src/lib/popup';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -67,6 +68,7 @@ const LANGUAGE_LABEL_KEYS: Record<SupportedLocale, string> = {
 export default function BarberProfileScreen() {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
   const barber = useAuthStore((s) => s.barber);
   const signOut = useAuthStore((s) => s.signOut);
@@ -146,6 +148,7 @@ export default function BarberProfileScreen() {
       </View>
 
       <ScrollView
+        ref={tabScroll}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
         showsVerticalScrollIndicator={false}
       >

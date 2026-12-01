@@ -6,6 +6,7 @@ import {
   View,
   Pressable,
 } from 'react-native';
+import { useTabScrollTop } from '../../../src/hooks/useTabScrollTop';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +35,7 @@ type FilterTab = 'incoming' | 'declined';
 
 export default function BarberRequestsScreen() {
   const theme = useTheme<AppTheme>();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<FilterTab>('incoming');
@@ -179,6 +181,7 @@ export default function BarberRequestsScreen() {
       </View>
 
       <ScrollView
+        ref={tabScroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
         refreshControl={

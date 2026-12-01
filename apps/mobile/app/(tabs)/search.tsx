@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { TapToDismiss } from '../../src/atoms/TapToDismiss';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -59,6 +60,7 @@ export default function SearchScreen() {
 
   // A new filter or search shows its results from the top.
   const listRef = useRef<ScrollView>(null);
+  useScrollToTop(listRef);
   const showFromTop = () => listRef.current?.scrollTo({ y: 0, animated: false });
   // The distance order only applies once the position arrives.
   const sortedByDistance = activeFilter === 'distance' && coordinate !== null;
