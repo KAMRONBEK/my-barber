@@ -69,6 +69,7 @@ export const HelpSheet = React.forwardRef<HelpSheetRef>((_, ref) => {
       ref={sheetRef}
       enableDynamicSizing
       enablePanDownToClose
+      enableContentPanningGesture={false}
       onChange={handleSheetChange}
       backdropComponent={renderBackdrop}
       backgroundStyle={{ backgroundColor: theme.colors.surface }}

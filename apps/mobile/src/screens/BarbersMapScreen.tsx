@@ -265,6 +265,7 @@ export const BarbersMapScreen: React.FC = () => {
           {/* Filter chips */}
           <ScrollView
             horizontal
+            keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chipsRow}
           >
@@ -379,6 +380,7 @@ export const BarbersMapScreen: React.FC = () => {
               <ScrollView
                 ref={scrollRef}
                 horizontal
+                keyboardShouldPersistTaps="handled"
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.sheetScroll}
               >

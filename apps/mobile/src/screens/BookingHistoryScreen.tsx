@@ -536,6 +536,7 @@ export const BookingHistoryScreen: React.FC = () => {
         ref={sheetRef}
         enableDynamicSizing
         enablePanDownToClose
+        enableContentPanningGesture={false}
         backdropComponent={renderSheetBackdrop}
         backgroundStyle={{ backgroundColor: theme.colors.surface }}
         handleIndicatorStyle={{

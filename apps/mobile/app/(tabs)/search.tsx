@@ -157,6 +157,7 @@ export default function SearchScreen() {
       <ScrollView
         ref={chipsRef}
         horizontal
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
         style={styles.chipScroll}
