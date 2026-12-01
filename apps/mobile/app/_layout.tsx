@@ -46,6 +46,7 @@ import { useArrivalCheckStore } from '../src/lib/arrivalCheck';
 import { useArrivalReminderPoll } from '../src/lib/useArrivalReminderPoll';
 import { ArrivalConfirmationSheet } from '../src/molecules/ArrivalConfirmationSheet';
 import { PopupHost } from '../src/organisms/PopupHost';
+import { KeyboardDoneBar } from '../src/molecules/KeyboardDoneBar';
 
 /* ── dev-only network logger ─────────────────────────────────────────────── */
 let startNetworkLogging: (() => void) | undefined;
@@ -344,6 +345,7 @@ export default function RootLayout() {
 
               <ArrivalConfirmationSheet />
               <PopupHost />
+              <KeyboardDoneBar />
 
               {__DEV__ && NetworkDebugButton && NetworkDebugSheet && (
                 <>

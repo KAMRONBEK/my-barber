@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { TapToDismiss } from '../src/atoms/TapToDismiss';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { isAxiosError } from 'axios';
@@ -52,40 +53,43 @@ export default function DeleteAccountScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
-          <Text style={[styles.warning, { color: theme.colors.danger }]}>
-            {t('deleteAccount.warning')}
-          </Text>
-          <Text style={[styles.body, { color: theme.colors.fg }]}>
-            {t(role === 'barber' ? 'deleteAccount.barberList' : 'deleteAccount.clientList')}
-          </Text>
-          <Text style={[styles.body, { color: theme.colors.muted }]}>{t('deleteAccount.kept')}</Text>
+          <TapToDismiss>
+            <Text style={[styles.warning, { color: theme.colors.danger }]}>
+              {t('deleteAccount.warning')}
+            </Text>
+            <Text style={[styles.body, { color: theme.colors.fg }]}>
+              {t(role === 'barber' ? 'deleteAccount.barberList' : 'deleteAccount.clientList')}
+            </Text>
+            <Text style={[styles.body, { color: theme.colors.muted }]}>{t('deleteAccount.kept')}</Text>
 
-          <View style={styles.form}>
-            <Input
-              label={t('deleteAccount.password')}
-              value={password}
-              onChangeText={(value) => {
-                setPassword(value);
-                setError(null);
-              }}
-              secureTextEntry
-              revealable
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="password"
-              errorText={error ?? undefined}
-              testID="delete-account-password"
-            />
-            <Button
-              label={t('deleteAccount.confirm')}
-              variant="destructive"
-              onPress={onDelete}
-              loading={deleting}
-              disabled={!password || deleting}
-              testID="delete-account-confirm"
-            />
-          </View>
+            <View style={styles.form}>
+              <Input
+                label={t('deleteAccount.password')}
+                value={password}
+                onChangeText={(value) => {
+                  setPassword(value);
+                  setError(null);
+                }}
+                secureTextEntry
+                revealable
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="password"
+                errorText={error ?? undefined}
+                testID="delete-account-password"
+              />
+              <Button
+                label={t('deleteAccount.confirm')}
+                variant="destructive"
+                onPress={onDelete}
+                loading={deleting}
+                disabled={!password || deleting}
+                testID="delete-account-confirm"
+              />
+            </View>
+          </TapToDismiss>
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenLayout>
