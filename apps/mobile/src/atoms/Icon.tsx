@@ -35,6 +35,9 @@ export type IconName =
   | 'chevron-right'
   | 'chevron-down'
   | 'chevron-up'
+  | 'tag'
+  | 'refresh'
+  | 'edit'
   | 'x'
   | 'more-horizontal'
   | 'filter'
@@ -236,6 +239,17 @@ function render(
       return <Path d="M6 9l6 6 6-6" {...common} />;
     case 'chevron-up':
       return <Path d="M18 15l-6-6-6 6" {...common} />;
+    case 'tag':
+      return (
+        <>
+          <Path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8z" {...common} />
+          <Circle cx={7.5} cy={7.5} r={1} {...common} />
+        </>
+      );
+    case 'refresh':
+      return <Path d="M20 11A8 8 0 0 0 5 8M4 4v4h4M4 13a8 8 0 0 0 15 3M20 20v-4h-4" {...common} />;
+    case 'edit':
+      return <Path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" {...common} />;
     case 'x':
       return (
         <>

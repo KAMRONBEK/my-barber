@@ -329,3 +329,13 @@ export function nextUp(agenda: ReadonlyArray<AgendaItem>, now: number): (AgendaI
   }
   return null;
 }
+
+/** Where a new entry should start: the first free half hour on the open day. */
+export function firstFreeStart(agenda: ReadonlyArray<AgendaItem>, day: Date): Date | null {
+  for (const item of agenda) {
+    if (item.type !== 'free') continue;
+    const [first] = freeSlotStarts(item, day);
+    if (first !== undefined) return new Date(first);
+  }
+  return null;
+}

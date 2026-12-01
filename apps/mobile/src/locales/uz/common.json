@@ -354,11 +354,8 @@
     "repeatsWeekly": "Har hafta",
     "loadError": "Kalendarni yuklab bo'lmadi",
     "gridHint": "Yozuv qo'shish yoki vaqtni band qilish uchun bo'sh joyni bosib turing",
-    "chooseTitle": "Nima qo'shamiz?",
     "walkIn": "Mijozni yozish",
-    "walkInHint": "Ilovasiz keldi",
     "block": "Vaqtni band qilish",
-    "blockHint": "Tushlik, tanaffus, shaxsiy ishlar",
     "reschedule": "Ko'chirish",
     "freeBlock": "Vaqtni bo'shatish",
     "freeBlockSeries": "Buni va keyingilarini bo'shatish",
@@ -649,7 +646,6 @@
     "barberBody": "Mijoz keldimi?"
   },
   "walkIn": {
-    "title": "Mijozni yozish",
     "when": "Qachon",
     "services": "Xizmatlar",
     "noServices": "Avval profilda xizmat qo'shing.",
@@ -657,15 +653,11 @@
     "namePlaceholder": "Ismi nima",
     "phone": "Telefon (ixtiyoriy)",
     "note": "Eslatma (ixtiyoriy)",
-    "submit": "Yozish",
     "nameRequired": "Ismni kiriting",
     "servicesRequired": "Kamida bitta xizmat tanlang",
-    "phoneInvalid": "Raqamni to'liq kiriting yoki bo'sh qoldiring",
-    "total": "{{range}} · {{amount}}"
+    "phoneInvalid": "Raqamni to'liq kiriting yoki bo'sh qoldiring"
   },
   "timeBlock": {
-    "title": "Vaqtni band qilish",
-    "when": "Boshlanishi",
     "duration": "Qancha",
     "allDay": "Butun kun",
     "note": "Nomi",
@@ -676,7 +668,6 @@
     "repeatWeekdays": "Ish kunlari",
     "repeatWeekly": "Har hafta",
     "repeatNote": "Takrorlash 90 kun oldinga yoziladi. Yozuv bor kunlar o'tkazib yuboriladi.",
-    "submit": "Band qilish",
     "skippedTitle": "Ba'zi kunlar o'tkazib yuborildi",
     "skippedBody": "Band qilingan kunlar: {{created}}. Yozuvlar sababli o'tkazib yuborildi: {{days}}.",
     "conflictTitle": "Vaqt band",
@@ -698,5 +689,14 @@
     "time": "Vaqt",
     "busy": "Band",
     "past": "O'tdi"
+  },
+  "entry": {
+    "title": "Yangi yozuv",
+    "tabClient": "Mijoz",
+    "tabBlock": "Vaqtni band qilish",
+    "done": "Tayyor",
+    "pickServices": "Xizmatlarni tanlang",
+    "repeatDays": "{{label}} · 90 kun",
+    "blockHint": "Mijozlar bu vaqtni band deb ko'radi."
   }
 }

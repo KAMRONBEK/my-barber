@@ -4,6 +4,7 @@ import {
   countsByDay,
   dayKey,
   dotsFor,
+  firstFreeStart,
   freeSlotStarts,
   nextUp,
   periodOf,
@@ -227,5 +228,23 @@ describe('evening and the next visit', () => {
     expect(nextUp(agenda, at(10, 10).getTime())?.booking.bookingId).toBe('a');
     expect(nextUp(agenda, at(10, 40).getTime())?.booking.bookingId).toBe('b');
     expect(nextUp(agenda, at(12).getTime())).toBeNull();
+  });
+});
+
+describe('where a new entry starts', () => {
+  it('skips what is taken and lands on the first free half hour', () => {
+    const agenda = buildAgenda({
+      bookings: [visit('a', 16, 0, 45), visit('b', 17, 30, 30)],
+      day,
+      window,
+      now: at(15, 34).getTime(),
+    });
+    // 15:34 rounds to 16:00, but 16:00 holds a visit until 17:00.
+    expect(firstFreeStart(agenda, day)?.getTime()).toBe(at(17).getTime());
+  });
+
+  it('has nowhere to start on a full day', () => {
+    const agenda = buildAgenda({ bookings: [visit('a', 9, 0, 540)], day, window, now: 0 });
+    expect(firstFreeStart(agenda, day)).toBeNull();
   });
 });

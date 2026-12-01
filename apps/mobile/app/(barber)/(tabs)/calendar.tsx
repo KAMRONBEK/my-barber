@@ -22,6 +22,7 @@ import {
   buildAgenda,
   countsByDay,
   dayBookings,
+  firstFreeStart,
   isSameLocalDay,
   nextUp as findNextUp,
   openingWindow,
@@ -47,7 +48,6 @@ import { AgendaList } from '../../../src/organisms/calendar/AgendaList';
 import { NextUpCard } from '../../../src/organisms/calendar/NextUpCard';
 import { DayGrid, gridOffset } from '../../../src/organisms/calendar/DayGrid';
 import { BookingSheet } from '../../../src/organisms/calendar/BookingSheet';
-import { CreateSheet } from '../../../src/organisms/calendar/CreateSheet';
 import { MonthSheet } from '../../../src/organisms/calendar/MonthSheet';
 
 type Sheet = React.RefObject<React.ElementRef<typeof BottomSheetModal> | null>;
@@ -61,12 +61,10 @@ export default function BarberCalendarScreen() {
   const [selected, setSelected] = useState(() => new Date());
   const [now, setNow] = useState(() => Date.now());
   const [openId, setOpenId] = useState<string | null>(null);
-  const [createAt, setCreateAt] = useState<Date | null>(null);
   const view = useCalendarViewStore((s) => s.view);
   const setView = useCalendarViewStore((s) => s.setView);
 
   const bookingSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
-  const createSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const monthSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const scrollRef = useRef<ScrollView>(null);
   // Where the hour grid starts inside the scrolled content.
@@ -90,6 +88,7 @@ export default function BarberCalendarScreen() {
   const agenda = useMemo(() => buildAgenda({ bookings, day: selected, window, now }), [bookings, selected, window, now]);
   const summary = useMemo(() => summarize(agenda), [agenda]);
   const upNext = useMemo(() => findNextUp(agenda, now), [agenda, now]);
+  const newStart = useMemo(() => firstFreeStart(agenda, selected) ?? suggestedStart(selected, window, now), [agenda, selected, window, now]);
   const gridView = useMemo(() => viewWindow(window, dayItems, selected), [window, dayItems, selected]);
   const opened = useMemo(() => bookings.find((b) => b.bookingId === openId) ?? null, [bookings, openId]);
   const isToday = isSameLocalDay(selected, today);
@@ -132,16 +131,13 @@ export default function BarberCalendarScreen() {
     bookingSheet.current?.present();
   }, []);
 
-  /** Offers to fill the place that was chosen. */
-  const offerAt = useCallback((start: Date) => {
-    setCreateAt(start);
-    createSheet.current?.present();
-  }, []);
-
-  function addFrom(path: '/(barber)/walk-in' | '/(barber)/time-block') {
-    createSheet.current?.dismiss();
-    router.push({ pathname: path, params: { ts: startParam(createAt ?? suggestedStart(selected, window)) } } as never);
-  }
+  /** Opens the form for the place that was chosen. */
+  const offerAt = useCallback(
+    (start: Date, mode: 'client' | 'block' = 'client') => {
+      router.push({ pathname: '/(barber)/new-entry', params: { ts: startParam(start), mode } } as never);
+    },
+    [router],
+  );
 
   const goToday = () => {
     hapticSelection();
@@ -198,7 +194,7 @@ export default function BarberCalendarScreen() {
             {(unread.data ?? 0) > 0 ? <View style={[styles.notifDot, { backgroundColor: theme.colors.accent }]} /> : null}
           </Pressable>
           <Pressable
-            onPress={() => offerAt(suggestedStart(selected, window))}
+            onPress={() => offerAt(newStart)}
             hitSlop={8}
             style={[styles.iconButton, { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent }]}
             accessibilityRole="button"
@@ -279,12 +275,8 @@ export default function BarberCalendarScreen() {
               now={now}
               onOpen={openBooking}
               onFree={(start) => offerAt(new Date(start))}
-              onAddWalkIn={() => {
-                router.push({ pathname: '/(barber)/walk-in', params: { ts: startParam(suggestedStart(selected, window)) } } as never);
-              }}
-              onAddBlock={() => {
-                router.push({ pathname: '/(barber)/time-block', params: { ts: startParam(suggestedStart(selected, window)) } } as never);
-              }}
+              onAddWalkIn={() => offerAt(newStart)}
+              onAddBlock={() => offerAt(newStart, 'block')}
             />
             </>
           ) : (
@@ -306,12 +298,6 @@ export default function BarberCalendarScreen() {
       </ScrollView>
 
       <BookingSheet sheetRef={bookingSheet} booking={opened} />
-      <CreateSheet
-        sheetRef={createSheet}
-        start={createAt}
-        onWalkIn={() => addFrom('/(barber)/walk-in')}
-        onBlock={() => addFrom('/(barber)/time-block')}
-      />
       <MonthSheet sheetRef={monthSheet} selected={selected} today={today} onPick={setSelected} />
     </ScreenLayout>
   );
