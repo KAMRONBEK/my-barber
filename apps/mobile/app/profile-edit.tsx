@@ -17,6 +17,7 @@ import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { isAxiosError } from 'axios';
 import * as ImagePicker from 'expo-image-picker';
+import { ensurePhotoAccess } from '../src/lib/photoAccess';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { Text } from '../src/atoms/Text';
 import { Input } from '../src/atoms/Input';
@@ -132,8 +133,7 @@ export default function ProfileEditScreen() {
   }
 
   async function onChangePhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!(await ensurePhotoAccess(t))) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],

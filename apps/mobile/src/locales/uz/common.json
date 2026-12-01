@@ -710,5 +710,10 @@
     "pickServices": "Xizmatlarni tanlang",
     "repeatDays": "{{label}} · 90 kun",
     "blockHint": "Mijozlar bu vaqtni band deb ko'radi."
+  },
+  "photoAccess": {
+    "title": "Rasmlarga ruxsat yo'q",
+    "body": "Rasm tanlash uchun telefon sozlamalarida rasmlarga ruxsat bering.",
+    "openSettings": "Sozlamalarni ochish"
   }
 }

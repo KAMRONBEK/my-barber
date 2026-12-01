@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { ensurePhotoAccess } from '../../src/lib/photoAccess';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { Text } from '../../src/atoms/Text';
 import { Button } from '../../src/atoms/Button';
@@ -149,8 +150,7 @@ export default function BarberPortfolioEditScreen() {
   });
 
   async function onAddPhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!(await ensurePhotoAccess(t))) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -174,8 +174,7 @@ export default function BarberPortfolioEditScreen() {
   }
 
   async function onChangeAvatar() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!(await ensurePhotoAccess(t))) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
