@@ -1,7 +1,14 @@
 /* eslint-env jest */
-import { bookingService, NOTIFICATION_WAIT_MS } from '../../services/bookingService';
+import {
+  bookingService,
+  NOTIFICATION_WAIT_MS,
+} from '../../services/bookingService';
 
-type Settle = (kind: string, bookingId: string, extra?: Record<string, unknown>) => Promise<void>;
+type Settle = (
+  kind: string,
+  bookingId: string,
+  extra?: Record<string, unknown>
+) => Promise<void>;
 type Internals = {
   settleLifecycleNotifications: Settle;
   dispatchBookingLifecycleNotifications: jest.Mock;
@@ -17,10 +24,12 @@ describe('booking notifications are sent before the request answers', () => {
 
   it('waits for the notifications to be sent', async () => {
     let sent = false;
-    jest.spyOn(svc as never, 'dispatchBookingLifecycleNotifications' as never).mockImplementation((async () => {
-      await Promise.resolve();
-      sent = true;
-    }) as never);
+    jest
+      .spyOn(svc as never, 'dispatchBookingLifecycleNotifications' as never)
+      .mockImplementation((async () => {
+        await Promise.resolve();
+        sent = true;
+      }) as never);
     await svc.settleLifecycleNotifications('booking_created', 'b1');
     expect(sent).toBe(true);
   });
@@ -29,8 +38,12 @@ describe('booking notifications are sent before the request answers', () => {
     const dispatch = jest
       .spyOn(svc as never, 'dispatchBookingLifecycleNotifications' as never)
       .mockResolvedValue(undefined as never);
-    await svc.settleLifecycleNotifications('booking_cancelled', 'b2', { cancelled_by: 'client' });
-    expect(dispatch).toHaveBeenCalledWith('booking_cancelled', 'b2', { cancelled_by: 'client' });
+    await svc.settleLifecycleNotifications('booking_cancelled', 'b2', {
+      cancelled_by: 'client',
+    });
+    expect(dispatch).toHaveBeenCalledWith('booking_cancelled', 'b2', {
+      cancelled_by: 'client',
+    });
   });
 
   it('does not hold the booking up when Expo is slow', async () => {
@@ -52,6 +65,8 @@ describe('booking notifications are sent before the request answers', () => {
     jest
       .spyOn(svc as never, 'dispatchBookingLifecycleNotifications' as never)
       .mockRejectedValue(new Error('expo down') as never);
-    await expect(svc.settleLifecycleNotifications('booking_created', 'b4')).resolves.toBeUndefined();
+    await expect(
+      svc.settleLifecycleNotifications('booking_created', 'b4')
+    ).resolves.toBeUndefined();
   });
 });

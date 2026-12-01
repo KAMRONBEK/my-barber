@@ -263,10 +263,7 @@ export class BookingServiceClass {
         tx.set(lockRef, { updatedAt: new Date() });
       });
 
-      await this.settleLifecycleNotifications(
-        'booking_created',
-        bookingId
-      );
+      await this.settleLifecycleNotifications('booking_created', bookingId);
 
       logger.info('Booking created successfully', {
         bookingId,
@@ -526,13 +523,9 @@ export class BookingServiceClass {
         updatedAt: new Date(),
       });
 
-    await this.settleLifecycleNotifications(
-      'booking_cancelled',
-      bookingId,
-      {
-        cancelled_by: party,
-      }
-    );
+    await this.settleLifecycleNotifications('booking_cancelled', bookingId, {
+      cancelled_by: party,
+    });
 
     return this.getBookingById(bookingId);
   }
@@ -600,10 +593,7 @@ export class BookingServiceClass {
       tx.set(lockRef, { updatedAt: new Date() });
     });
 
-    await this.settleLifecycleNotifications(
-      'booking_rescheduled',
-      bookingId
-    );
+    await this.settleLifecycleNotifications('booking_rescheduled', bookingId);
 
     return this.getBookingById(bookingId);
   }
@@ -710,10 +700,7 @@ export class BookingServiceClass {
         updatedAt: new Date(),
       });
 
-    await this.settleLifecycleNotifications(
-      'booking_completed',
-      bookingId
-    );
+    await this.settleLifecycleNotifications('booking_completed', bookingId);
 
     return this.getBookingById(bookingId);
   }
