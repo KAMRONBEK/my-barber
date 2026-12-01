@@ -105,6 +105,9 @@ export const WhenPicker: React.FC<WhenPickerProps> = ({
         ref={scroller}
         horizontal
         showsHorizontalScrollIndicator={false}
+        // With the keyboard open, a tap on a time must pick it, not just close
+        // the keyboard (every nested scroll view needs this, not only the outer).
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.chips}
       >
         {times.map((minute) => {
