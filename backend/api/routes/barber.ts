@@ -2079,7 +2079,13 @@ router.put(
         });
       }
 
-      await barberService.updateBarberLocale(barberId, req.body.locale);
+      const updated = await barberService.updateBarberLocale(
+        barberId,
+        req.body.locale
+      );
+      if (!updated) {
+        return res.status(404).json({ ok: false, error: 'Barber not found' });
+      }
       res.json({ ok: true, message: 'Locale updated successfully' });
     } catch (error) {
       logger.error('Error updating barber locale:', error);

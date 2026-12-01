@@ -4,7 +4,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { TapToDismiss } from '../../src/atoms/TapToDismiss';
+import { popup } from '../../src/lib/popup';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@shopify/restyle';
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { ensurePhotoAccess } from '../../src/lib/photoAccess';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { Text } from '../../src/atoms/Text';
 import { Button } from '../../src/atoms/Button';
@@ -122,7 +124,7 @@ export default function BarberPortfolioEditScreen() {
   }, [barberMeQuery.data]);
 
   const onProfileChanged = () => invalidateBarberProfile(queryClient);
-  const onPhotoError = () => Alert.alert(t('common.error'), t('portfolioEdit.photoFailed'));
+  const onPhotoError = () => popup.error(t('portfolioEdit.photoFailed'));
 
   const uploadPhotoMutation = useMutation({
     mutationFn: (base64DataUrl: string) =>
@@ -149,8 +151,7 @@ export default function BarberPortfolioEditScreen() {
   });
 
   async function onAddPhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!(await ensurePhotoAccess(t))) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -174,8 +175,7 @@ export default function BarberPortfolioEditScreen() {
   }
 
   async function onChangeAvatar() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!(await ensurePhotoAccess(t))) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -232,13 +232,13 @@ export default function BarberPortfolioEditScreen() {
       router.back();
     },
     onError: (error) => {
-      Alert.alert(t('common.error'), t(saveErrorKey(error)));
+      popup.error(t(saveErrorKey(error)));
     },
   });
 
   function onSave() {
     if (hasIncompleteService(services)) {
-      Alert.alert(t('common.error'), t('portfolioEdit.serviceIncomplete'));
+      popup.error(t('portfolioEdit.serviceIncomplete'));
     } else {
       saveMutation.mutate();
     }
@@ -277,7 +277,7 @@ export default function BarberPortfolioEditScreen() {
   }
 
   function confirmRemoveService(index: number) {
-    Alert.alert(t('portfolioEdit.removeServiceTitle'), t('portfolioEdit.removeServiceBody'), [
+    popup.confirm(t('portfolioEdit.removeServiceTitle'), t('portfolioEdit.removeServiceBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('portfolioEdit.removeService'), style: 'destructive', onPress: () => removeService(index) },
     ]);
@@ -312,7 +312,7 @@ export default function BarberPortfolioEditScreen() {
     return navigation.addListener('beforeRemove', (e) => {
       if (!dirty || leaveAllowedRef.current) return;
       e.preventDefault();
-      Alert.alert(t('portfolioEdit.discardTitle'), t('portfolioEdit.discardBody'), [
+      popup.confirm(t('portfolioEdit.discardTitle'), t('portfolioEdit.discardBody'), [
         { text: t('portfolioEdit.keepEditing'), style: 'cancel' },
         {
           text: t('portfolioEdit.discard'),
@@ -352,362 +352,365 @@ export default function BarberPortfolioEditScreen() {
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        {show('profile') && (
-          <>
-        {/* Cover — shows the same photo as the avatar below it (the app has
-            no separate banner image; this is the barber's one public photo,
-            also used as the hero image on their client-facing shop page). */}
-        <View style={styles.coverWrap}>
-          <Pressable
-            onPress={onChangeAvatar}
-            disabled={uploadAvatarMutation.isPending}
-            style={[
-              styles.cover,
-              {
-                backgroundColor: theme.colors.surface2,
-                borderColor: theme.colors.border,
-              },
-            ]}
-          >
-            {barber?.avatar ? (
-              <Image
-                source={photoSource(barber.avatar)}
-                style={StyleSheet.absoluteFillObject}
-                contentFit="cover"
-                transition={150}
-              />
-            ) : (
-              <Icon name="user" size={40} color={theme.colors.muted} />
-            )}
-            <View
+        <TapToDismiss>
+          {show('profile') && (
+            <>
+          {/* Cover — shows the same photo as the avatar below it (the app has
+              no separate banner image; this is the barber's one public photo,
+              also used as the hero image on their client-facing shop page). */}
+          <View style={styles.coverWrap}>
+            <Pressable
+              onPress={onChangeAvatar}
+              disabled={uploadAvatarMutation.isPending}
               style={[
-                styles.coverOverlay,
-                { backgroundColor: `${theme.colors.bg}66` },
+                styles.cover,
+                {
+                  backgroundColor: theme.colors.surface2,
+                  borderColor: theme.colors.border,
+                },
               ]}
             >
+              {barber?.avatar ? (
+                <Image
+                  source={photoSource(barber.avatar)}
+                  style={StyleSheet.absoluteFillObject}
+                  contentFit="cover"
+                  transition={150}
+                />
+              ) : (
+                <Icon name="user" size={40} color={theme.colors.muted} />
+              )}
               <View
                 style={[
-                  styles.coverEditBtn,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                  },
+                  styles.coverOverlay,
+                  { backgroundColor: `${theme.colors.bg}66` },
                 ]}
               >
-                {uploadAvatarMutation.isPending ? (
-                  <ActivityIndicator size="small" color={theme.colors.fg} />
-                ) : (
-                  <Icon name="camera" size={14} color={theme.colors.fg} />
-                )}
-              </View>
-            </View>
-          </Pressable>
-
-          {/* Avatar */}
-          <View style={styles.avatarWrap}>
-            <Pressable onPress={onChangeAvatar} disabled={uploadAvatarMutation.isPending}>
-              <Avatar
-                size={88}
-                uri={barber?.avatar ?? undefined}
-                initials={`${barber?.firstName?.[0] ?? ''}${barber?.lastName?.[0] ?? ''}`}
-                ring
-              />
-              {uploadAvatarMutation.isPending ? (
-                <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
-                  <ActivityIndicator size="small" color="#fff" />
-                </View>
-              ) : null}
-              <View
-                style={[
-                  styles.avatarEdit,
-                  {
-                    backgroundColor: theme.colors.accent,
-                    borderColor: theme.colors.surface,
-                  },
-                ]}
-              >
-                <Icon name="camera" size={12} color={theme.colors.onAccent} />
-              </View>
-            </Pressable>
-          </View>
-        </View>
-
-          </>
-        )}
-
-        {show('profile') && (
-          <>
-        {/* Public profile */}
-        <View style={styles.section}>
-          <Text
-            style={{
-              fontSize: 11,
-              fontWeight: '600',
-              color: theme.colors.muted,
-              letterSpacing: 1.2,
-              textTransform: 'uppercase',
-              marginBottom: 10,
-            }}
-          >
-            {t('portfolioEdit.publicProfile')}
-          </Text>
-
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
-              },
-            ]}
-          >
-            <Input
-              label={t('portfolioEdit.title')}
-              value={title}
-              onChangeText={setTitle}
-              placeholder={t('portfolioEdit.titlePlaceholder')}
-            />
-            <Input
-              label={t('portfolioEdit.experienceYears')}
-              value={experienceYears}
-              onChangeText={(text) => setExperienceYears(text.replace(/[^0-9]/g, ''))}
-              placeholder={t('portfolioEdit.experienceYearsPlaceholder')}
-              keyboardType="number-pad"
-            />
-            <Input
-              label={t('portfolioEdit.bio')}
-              value={bio}
-              onChangeText={setBio}
-              placeholder={t('portfolioEdit.bioPlaceholder')}
-              multiline
-              numberOfLines={3}
-              style={{ height: 80, paddingTop: 10, textAlignVertical: 'top' }}
-            />
-          </View>
-        </View>
-
-          </>
-        )}
-
-        {show('services') && (
-          <>
-        {/* Services */}
-        <View style={styles.section}>
-          <Text
-            style={{
-              fontSize: 11,
-              fontWeight: '600',
-              color: theme.colors.muted,
-              letterSpacing: 1.2,
-              textTransform: 'uppercase',
-              marginBottom: 10,
-            }}
-          >
-            {t('barber.services')}
-          </Text>
-
-          {servicesQuery.isLoading ? (
-            <ActivityIndicator color={theme.colors.accent} />
-          ) : (
-            <View style={{ gap: 10 }}>
-              {services.map((svc, idx) => (
                 <View
-                  key={svc.id}
                   style={[
-                    styles.card,
+                    styles.coverEditBtn,
                     {
                       backgroundColor: theme.colors.surface,
                       borderColor: theme.colors.border,
                     },
                   ]}
                 >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      marginBottom: 10,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        flex: 1,
-                        fontSize: 15,
-                        fontWeight: '600',
-                        color: theme.colors.fg,
-                      }}
-                    >
-                      {svc.name.trim() || t('portfolioEdit.newService')}
-                    </Text>
-                    <Switch
-                      value={svc.isActive ?? true}
-                      onValueChange={() => toggleServiceActive(idx)}
-                      trackColor={{
-                        false: theme.colors.border,
-                        true: theme.colors.accent,
-                      }}
-                      thumbColor={theme.colors.surface}
-                    />
-                  </View>
-
-                  <Input
-                    label={t('portfolioEdit.serviceName')}
-                    value={svc.name}
-                    onChangeText={(v) => updateServiceField(idx, 'name', v)}
-                    placeholder={t('portfolioEdit.serviceNamePlaceholder')}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <View style={{ flex: 1 }}>
-                      <Input
-                        label={t('portfolioEdit.price')}
-                        value={svc.price ? String(svc.price) : ''}
-                        onChangeText={(v) =>
-                          updateServiceField(idx, 'price', Number(v.replace(/\D/g, '')))
-                        }
-                        placeholder="0"
-                        keyboardType="numeric"
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Input
-                        label={t('portfolioEdit.duration')}
-                        value={
-                          svc.durationMinutes ? String(svc.durationMinutes) : ''
-                        }
-                        onChangeText={(v) =>
-                          updateServiceField(
-                            idx,
-                            'durationMinutes',
-                            Number(v.replace(/\D/g, ''))
-                          )
-                        }
-                        placeholder="30"
-                        keyboardType="numeric"
-                      />
-                    </View>
-                  </View>
-
-                  <Pressable
-                    onPress={() => confirmRemoveService(idx)}
-                    style={{ alignSelf: 'flex-start', marginTop: 4 }}
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={{
-                        color: theme.colors.danger,
-                        fontSize: 13,
-                        fontWeight: '500',
-                      }}
-                    >
-                      {t('portfolioEdit.removeService')}
-                    </Text>
-                  </Pressable>
+                  {uploadAvatarMutation.isPending ? (
+                    <ActivityIndicator size="small" color={theme.colors.fg} />
+                  ) : (
+                    <Icon name="camera" size={14} color={theme.colors.fg} />
+                  )}
                 </View>
-              ))}
+              </View>
+            </Pressable>
 
-              <Button
-                label={t('portfolioEdit.addService')}
-                variant="secondary"
-                onPress={addService}
-                fullWidth
-              />
-            </View>
-          )}
-        </View>
-
-          </>
-        )}
-
-        {show('photos') && (
-          <>
-        {/* Photo grid */}
-        <View style={styles.section}>
-          <Text
-            style={{
-              fontSize: 11,
-              fontWeight: '600',
-              color: theme.colors.muted,
-              letterSpacing: 1.2,
-              textTransform: 'uppercase',
-              marginBottom: 10,
-            }}
-          >
-            {t('portfolioEdit.photos')}
-          </Text>
-
-          <View style={styles.photoGrid}>
-            {photos.map((uri, idx) => {
-              const isDeleting =
-                deletePhotoMutation.isPending &&
-                deletePhotoMutation.variables === idx;
-              return (
+            {/* Avatar */}
+            <View style={styles.avatarWrap}>
+              <Pressable onPress={onChangeAvatar} disabled={uploadAvatarMutation.isPending}>
+                <Avatar
+                  size={88}
+                  uri={barber?.avatar ?? undefined}
+                  initials={`${barber?.firstName?.[0] ?? ''}${barber?.lastName?.[0] ?? ''}`}
+                  ring
+                />
+                {uploadAvatarMutation.isPending ? (
+                  <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
+                    <ActivityIndicator size="small" color="#fff" />
+                  </View>
+                ) : null}
                 <View
-                  key={uri}
                   style={[
-                    styles.photoCell,
+                    styles.avatarEdit,
                     {
-                      width: photoCellSize,
-                      height: photoCellSize,
-                      backgroundColor: theme.colors.surface2,
-                      borderColor: theme.colors.border,
+                      backgroundColor: theme.colors.accent,
+                      borderColor: theme.colors.surface,
                     },
                   ]}
                 >
-                  <Image
-                    source={photoSource(uri)}
-                    style={styles.photoImage}
-                    contentFit="cover"
-                    transition={120}
-                    onError={() => handlePhotoImageError(idx)}
-                  />
-                  {isDeleting ? (
-                    <View style={[StyleSheet.absoluteFillObject, styles.photoOverlay]}>
-                      <ActivityIndicator size="small" color="#fff" />
-                    </View>
-                  ) : (
-                    <Pressable
-                      onPress={() => deletePhotoMutation.mutate(idx)}
-                      disabled={deletePhotoMutation.isPending}
-                      style={[
-                        styles.photoDelete,
-                        { backgroundColor: theme.colors.danger },
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('portfolioEdit.removePhoto')}
-                    >
-                      <Icon name="x" size={10} color="#fff" />
-                    </Pressable>
-                  )}
+                  <Icon name="camera" size={12} color={theme.colors.onAccent} />
                 </View>
-              );
-            })}
+              </Pressable>
+            </View>
+          </View>
 
-            <Pressable
-              onPress={onAddPhoto}
-              disabled={uploadPhotoMutation.isPending}
+            </>
+          )}
+
+          {show('profile') && (
+            <>
+          {/* Public profile */}
+          <View style={styles.section}>
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '600',
+                color: theme.colors.muted,
+                letterSpacing: 1.2,
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              {t('portfolioEdit.publicProfile')}
+            </Text>
+
+            <View
               style={[
-                styles.photoCell,
+                styles.card,
                 {
-                  width: photoCellSize,
-                  height: photoCellSize,
-                  backgroundColor: theme.colors.surface2,
+                  backgroundColor: theme.colors.surface,
                   borderColor: theme.colors.border,
-                  borderStyle: 'dashed',
                 },
               ]}
-              accessibilityRole="button"
-              accessibilityLabel={t('portfolioEdit.addPhoto')}
             >
-              {uploadPhotoMutation.isPending ? (
-                <ActivityIndicator size="small" color={theme.colors.accent} />
-              ) : (
-                <Icon name="plus" size={20} color={theme.colors.muted} />
-              )}
-            </Pressable>
+              <Input
+                label={t('portfolioEdit.title')}
+                value={title}
+                onChangeText={setTitle}
+                placeholder={t('portfolioEdit.titlePlaceholder')}
+              />
+              <Input
+                label={t('portfolioEdit.experienceYears')}
+                value={experienceYears}
+                onChangeText={(text) => setExperienceYears(text.replace(/[^0-9]/g, ''))}
+                placeholder={t('portfolioEdit.experienceYearsPlaceholder')}
+                keyboardType="number-pad"
+              />
+              <Input
+                label={t('portfolioEdit.bio')}
+                value={bio}
+                onChangeText={setBio}
+                placeholder={t('portfolioEdit.bioPlaceholder')}
+                multiline
+                numberOfLines={3}
+                style={{ height: 80, paddingTop: 10, textAlignVertical: 'top' }}
+              />
+            </View>
           </View>
-        </View>
-          </>
-        )}
+
+            </>
+          )}
+
+          {show('services') && (
+            <>
+          {/* Services */}
+          <View style={styles.section}>
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '600',
+                color: theme.colors.muted,
+                letterSpacing: 1.2,
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              {t('barber.services')}
+            </Text>
+
+            {servicesQuery.isLoading ? (
+              <ActivityIndicator color={theme.colors.accent} />
+            ) : (
+              <View style={{ gap: 10 }}>
+                {services.map((svc, idx) => (
+                  <View
+                    key={svc.id}
+                    style={[
+                      styles.card,
+                      {
+                        backgroundColor: theme.colors.surface,
+                        borderColor: theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        marginBottom: 10,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: 15,
+                          fontWeight: '600',
+                          color: theme.colors.fg,
+                        }}
+                      >
+                        {svc.name.trim() || t('portfolioEdit.newService')}
+                      </Text>
+                      <Switch
+                        value={svc.isActive ?? true}
+                        onValueChange={() => toggleServiceActive(idx)}
+                        trackColor={{
+                          false: theme.colors.border,
+                          true: theme.colors.accent,
+                        }}
+                        thumbColor={theme.colors.surface}
+                      />
+                    </View>
+
+                    <Input
+                      label={t('portfolioEdit.serviceName')}
+                      value={svc.name}
+                      onChangeText={(v) => updateServiceField(idx, 'name', v)}
+                      placeholder={t('portfolioEdit.serviceNamePlaceholder')}
+                    />
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <View style={{ flex: 1 }}>
+                        <Input
+                          label={t('portfolioEdit.price')}
+                          value={svc.price ? String(svc.price) : ''}
+                          onChangeText={(v) =>
+                            updateServiceField(idx, 'price', Number(v.replace(/\D/g, '')))
+                          }
+                          placeholder="0"
+                          keyboardType="numeric"
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Input
+                          label={t('portfolioEdit.duration')}
+                          value={
+                            svc.durationMinutes ? String(svc.durationMinutes) : ''
+                          }
+                          onChangeText={(v) =>
+                            updateServiceField(
+                              idx,
+                              'durationMinutes',
+                              Number(v.replace(/\D/g, ''))
+                            )
+                          }
+                          placeholder="30"
+                          keyboardType="numeric"
+                        />
+                      </View>
+                    </View>
+
+                    <Pressable
+                      onPress={() => confirmRemoveService(idx)}
+                      style={{ alignSelf: 'flex-start', marginTop: 4 }}
+                      accessibilityRole="button"
+                    >
+                      <Text
+                        style={{
+                          color: theme.colors.danger,
+                          fontSize: 13,
+                          fontWeight: '500',
+                        }}
+                      >
+                        {t('portfolioEdit.removeService')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ))}
+
+                <Button
+                  label={t('portfolioEdit.addService')}
+                  variant="secondary"
+                  onPress={addService}
+                  fullWidth
+                />
+              </View>
+            )}
+          </View>
+
+            </>
+          )}
+
+          {show('photos') && (
+            <>
+          {/* Photo grid */}
+          <View style={styles.section}>
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '600',
+                color: theme.colors.muted,
+                letterSpacing: 1.2,
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              {t('portfolioEdit.photos')}
+            </Text>
+
+            <View style={styles.photoGrid}>
+              {photos.map((uri, idx) => {
+                const isDeleting =
+                  deletePhotoMutation.isPending &&
+                  deletePhotoMutation.variables === idx;
+                return (
+                  <View
+                    key={uri}
+                    style={[
+                      styles.photoCell,
+                      {
+                        width: photoCellSize,
+                        height: photoCellSize,
+                        backgroundColor: theme.colors.surface2,
+                        borderColor: theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <Image
+                      source={photoSource(uri)}
+                      style={styles.photoImage}
+                      contentFit="cover"
+                      transition={120}
+                      onError={() => handlePhotoImageError(idx)}
+                    />
+                    {isDeleting ? (
+                      <View style={[StyleSheet.absoluteFillObject, styles.photoOverlay]}>
+                        <ActivityIndicator size="small" color="#fff" />
+                      </View>
+                    ) : (
+                      <Pressable
+                        onPress={() => deletePhotoMutation.mutate(idx)}
+                        disabled={deletePhotoMutation.isPending}
+                        style={[
+                          styles.photoDelete,
+                          { backgroundColor: theme.colors.danger },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('portfolioEdit.removePhoto')}
+                      >
+                        <Icon name="x" size={10} color="#fff" />
+                      </Pressable>
+                    )}
+                  </View>
+                );
+              })}
+
+              <Pressable
+                onPress={onAddPhoto}
+                disabled={uploadPhotoMutation.isPending}
+                style={[
+                  styles.photoCell,
+                  {
+                    width: photoCellSize,
+                    height: photoCellSize,
+                    backgroundColor: theme.colors.surface2,
+                    borderColor: theme.colors.border,
+                    borderStyle: 'dashed',
+                  },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={t('portfolioEdit.addPhoto')}
+              >
+                {uploadPhotoMutation.isPending ? (
+                  <ActivityIndicator size="small" color={theme.colors.accent} />
+                ) : (
+                  <Icon name="plus" size={20} color={theme.colors.muted} />
+                )}
+              </Pressable>
+            </View>
+          </View>
+            </>
+          )}
+        </TapToDismiss>
       </ScrollView>
     </ScreenLayout>
   );

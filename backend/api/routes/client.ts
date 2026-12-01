@@ -614,7 +614,13 @@ router.put(
         });
       }
 
-      await clientService.updateClientLocale(clientId, req.body.locale);
+      const updated = await clientService.updateClientLocale(
+        clientId,
+        req.body.locale
+      );
+      if (!updated) {
+        return res.status(404).json({ ok: false, error: 'Client not found' });
+      }
       res.json({ ok: true, message: 'Locale updated successfully' });
     } catch (error) {
       logger.error('Error updating client locale:', error);

@@ -11,12 +11,15 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { TapToDismiss } from '../src/atoms/TapToDismiss';
 import { useQuery } from '@tanstack/react-query';
+import { loadErrorKey } from '../src/lib/loadError';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { isAxiosError } from 'axios';
 import * as ImagePicker from 'expo-image-picker';
+import { ensurePhotoAccess } from '../src/lib/photoAccess';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { Text } from '../src/atoms/Text';
 import { Input } from '../src/atoms/Input';
@@ -40,7 +43,7 @@ export default function ProfileEditScreen() {
   const { t } = useTranslation();
   const setClient = useAuthStore((s) => s.setClient);
 
-  const { data: profile, isLoading, isError, refetch } = useQuery({
+  const { data: profile, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.me,
     queryFn: getMe,
     staleTime: STALE.me,
@@ -132,8 +135,7 @@ export default function ProfileEditScreen() {
   }
 
   async function onChangePhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!(await ensurePhotoAccess(t))) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -187,129 +189,132 @@ export default function ProfileEditScreen() {
           </View>
         ) : isError ? (
           <View style={styles.center}>
-            <Text style={{ color: theme.colors.danger }}>{t('common.error')}</Text>
+            <Text style={{ color: theme.colors.danger }}>{t(loadErrorKey(error))}</Text>
           </View>
         ) : (
           <ScrollView
             contentContainerStyle={styles.scroll}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
-            {/* Avatar circle with camera overlay */}
-            <View style={styles.avatarWrap}>
-              <Pressable onPress={onChangePhoto} disabled={uploadingAvatar}>
-                <Avatar
-                  size={88}
-                  uri={avatarUri ?? profile?.avatar ?? undefined}
-                  initials={`${firstName[0] ?? ''}${lastName[0] ?? ''}`}
-                  ring
-                />
-                {uploadingAvatar ? (
-                  <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
-                    <ActivityIndicator color="#fff" />
+            <TapToDismiss>
+              {/* Avatar circle with camera overlay */}
+              <View style={styles.avatarWrap}>
+                <Pressable onPress={onChangePhoto} disabled={uploadingAvatar}>
+                  <Avatar
+                    size={88}
+                    uri={avatarUri ?? profile?.avatar ?? undefined}
+                    initials={`${firstName[0] ?? ''}${lastName[0] ?? ''}`}
+                    ring
+                  />
+                  {uploadingAvatar ? (
+                    <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
+                      <ActivityIndicator color="#fff" />
+                    </View>
+                  ) : null}
+                  <View
+                    style={[
+                      styles.cameraBtn,
+                      { backgroundColor: theme.colors.accent },
+                    ]}
+                  >
+                    <Icon name="camera" size={14} color={theme.colors.onAccent} />
                   </View>
-                ) : null}
-                <View
-                  style={[
-                    styles.cameraBtn,
-                    { backgroundColor: theme.colors.accent },
-                  ]}
+                </Pressable>
+                <Pressable
+                  style={{ marginTop: 14 }}
+                  hitSlop={8}
+                  onPress={onChangePhoto}
+                  disabled={uploadingAvatar}
                 >
-                  <Icon name="camera" size={14} color={theme.colors.onAccent} />
-                </View>
-              </Pressable>
-              <Pressable
-                style={{ marginTop: 14 }}
-                hitSlop={8}
-                onPress={onChangePhoto}
-                disabled={uploadingAvatar}
-              >
+                  <Text
+                    style={{
+                      color: theme.colors.accent,
+                      fontSize: 15,
+                      fontWeight: '600',
+                      letterSpacing: -0.1,
+                      textAlign: 'center',
+                    }}
+                  >
+                    {t('profileEdit.changePhoto')}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Form fields */}
+              <View style={styles.form}>
+                <Input
+                  label={t('profileEdit.firstName')}
+                  value={firstName}
+                  onChangeText={setFirstName}
+                  textContentType="givenName"
+                  testID="edit-firstName"
+                />
+                <Input
+                  label={t('profileEdit.lastName')}
+                  value={lastName}
+                  onChangeText={setLastName}
+                  textContentType="familyName"
+                  testID="edit-lastName"
+                />
+                {/* A phone username is the phone field below. */}
+                {!isPhoneUsername(username) && (
+                  <Input
+                    label={t('profileEdit.username')}
+                    value={username}
+                    editable={false}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    textContentType="username"
+                    testID="edit-username"
+                    style={{ opacity: 0.6 }}
+                  />
+                )}
+                {foreignPhone ? (
+                  <Input
+                    label={t('profileEdit.phone')}
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType="phone-pad"
+                    textContentType="telephoneNumber"
+                    testID="edit-phone"
+                  />
+                ) : (
+                  <PhoneInput
+                    label={t('profileEdit.phone')}
+                    value={phone}
+                    onChangeText={setPhone}
+                    testID="edit-phone"
+                  />
+                )}
+              </View>
+
+              {saveError ? (
                 <Text
                   style={{
-                    color: theme.colors.accent,
-                    fontSize: 15,
-                    fontWeight: '600',
-                    letterSpacing: -0.1,
+                    color: theme.colors.danger,
+                    fontSize: 13,
                     textAlign: 'center',
+                    marginBottom: 8,
+                    paddingHorizontal: 24,
                   }}
                 >
-                  {t('profileEdit.changePhoto')}
+                  {saveError}
                 </Text>
-              </Pressable>
-            </View>
+              ) : null}
 
-            {/* Form fields */}
-            <View style={styles.form}>
-              <Input
-                label={t('profileEdit.firstName')}
-                value={firstName}
-                onChangeText={setFirstName}
-                textContentType="givenName"
-                testID="edit-firstName"
-              />
-              <Input
-                label={t('profileEdit.lastName')}
-                value={lastName}
-                onChangeText={setLastName}
-                textContentType="familyName"
-                testID="edit-lastName"
-              />
-              {/* A phone username is the phone field below. */}
-              {!isPhoneUsername(username) && (
-                <Input
-                  label={t('profileEdit.username')}
-                  value={username}
-                  editable={false}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  textContentType="username"
-                  testID="edit-username"
-                  style={{ opacity: 0.6 }}
+              <View style={styles.foot}>
+                <Button
+                  fullWidth
+                  label={saving ? t('common.loading') : t('common.save')}
+                  onPress={onSave}
+                  disabled={saving}
+                  loading={saving}
+                  testID="edit-save"
                 />
-              )}
-              {foreignPhone ? (
-                <Input
-                  label={t('profileEdit.phone')}
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                  textContentType="telephoneNumber"
-                  testID="edit-phone"
-                />
-              ) : (
-                <PhoneInput
-                  label={t('profileEdit.phone')}
-                  value={phone}
-                  onChangeText={setPhone}
-                  testID="edit-phone"
-                />
-              )}
-            </View>
-
-            {saveError ? (
-              <Text
-                style={{
-                  color: theme.colors.danger,
-                  fontSize: 13,
-                  textAlign: 'center',
-                  marginBottom: 8,
-                  paddingHorizontal: 24,
-                }}
-              >
-                {saveError}
-              </Text>
-            ) : null}
-
-            <View style={styles.foot}>
-              <Button
-                fullWidth
-                label={saving ? t('common.loading') : t('common.save')}
-                onPress={onSave}
-                disabled={saving}
-                loading={saving}
-                testID="edit-save"
-              />
-            </View>
+              </View>
+            </TapToDismiss>
           </ScrollView>
         )}
       </KeyboardAvoidingView>

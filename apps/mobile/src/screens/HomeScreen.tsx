@@ -9,6 +9,7 @@
 
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useTabScrollTop } from '../hooks/useTabScrollTop';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +46,7 @@ import { UPCOMING_QUERY_KEY, fetchClientBookings, nextBooking } from '../lib/boo
 export const HomeScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
   const client = useAuthStore((s) => s.client);
   const insets = useSafeAreaInsets();
@@ -122,6 +124,7 @@ export const HomeScreen: React.FC = () => {
   return (
     <ScreenLayout>
       <ScrollView
+        ref={tabScroll}
         contentContainerStyle={[
           styles.scroll,
           { backgroundColor: theme.colors.bg, paddingBottom: tabBarPadding },

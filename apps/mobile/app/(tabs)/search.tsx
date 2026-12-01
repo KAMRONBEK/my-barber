@@ -9,6 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
+import { TapToDismiss } from '../../src/atoms/TapToDismiss';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
@@ -58,6 +60,7 @@ export default function SearchScreen() {
 
   // A new filter or search shows its results from the top.
   const listRef = useRef<ScrollView>(null);
+  useScrollToTop(listRef);
   const showFromTop = () => listRef.current?.scrollTo({ y: 0, animated: false });
   // The distance order only applies once the position arrives.
   const sortedByDistance = activeFilter === 'distance' && coordinate !== null;
@@ -229,25 +232,28 @@ export default function SearchScreen() {
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        {barbersQuery.isLoading ? (
-          <BarberSkeletons count={4} variant="row" />
-        ) : barbers.length === 0 ? (
-          <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
-        ) : (
-          <Animated.View entering={FadeIn.duration(220)} style={styles.list}>
-            {barbers.map((b) => (
-              <BarberListRow
-                key={b.id}
-                barber={b}
-                distanceKm={kmTo(b, coordinate)}
-                isSaved={favoriteIds.has(b.id)}
-                onPress={() => router.push(`/barber/${b.id}`)}
-                onToggleSave={() => toggleFavorite(b.id)}
-              />
-            ))}
-          </Animated.View>
-        )}
+        <TapToDismiss>
+          {barbersQuery.isLoading ? (
+            <BarberSkeletons count={4} variant="row" />
+          ) : barbers.length === 0 ? (
+            <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+          ) : (
+            <Animated.View entering={FadeIn.duration(220)} style={styles.list}>
+              {barbers.map((b) => (
+                <BarberListRow
+                  key={b.id}
+                  barber={b}
+                  distanceKm={kmTo(b, coordinate)}
+                  isSaved={favoriteIds.has(b.id)}
+                  onPress={() => router.push(`/barber/${b.id}`)}
+                  onToggleSave={() => toggleFavorite(b.id)}
+                />
+              ))}
+            </Animated.View>
+          )}
+        </TapToDismiss>
       </ScrollView>
     </ScreenLayout>
   );

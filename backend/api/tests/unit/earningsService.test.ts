@@ -20,6 +20,51 @@ describe('earningsService.getBarberEarnings', () => {
     seedClient(cId);
   });
 
+  it('counts a finished walk-in under the guest name instead of failing', async () => {
+    seedDoc(COLLECTIONS.BOOKINGS, 'o-w1', {
+      id: 'o-w1',
+      barberId,
+      clientId: '',
+      kind: 'walk_in',
+      guestName: 'Ali',
+      timestamp: '2026-05-15T12:00:00.000Z',
+      status: 'completed',
+      completedAt: '2026-05-15T13:00:00.000Z',
+      serviceTotal: 70000,
+      updatedAt: new Date('2026-05-15T13:00:00.000Z'),
+    });
+
+    const data = await earningsService.getBarberEarnings(
+      barberId,
+      '2026-05-01',
+      '2026-05-31'
+    );
+
+    expect(data.summary.completed_bookings).toBe(1);
+    expect(data.summary.gross_total).toBe(70000);
+    expect(data.bookings[0].client_name).toBe('Ali');
+  });
+
+  it('ignores time blocks, freed ones included', async () => {
+    seedDoc(COLLECTIONS.BOOKINGS, 'o-b1', {
+      id: 'o-b1',
+      barberId,
+      clientId: '',
+      kind: 'time_block',
+      timestamp: '2026-05-15T12:00:00.000Z',
+      status: 'cancelled',
+      updatedAt: new Date('2026-05-15T12:00:00.000Z'),
+    });
+
+    const data = await earningsService.getBarberEarnings(
+      barberId,
+      '2026-05-01',
+      '2026-05-31'
+    );
+
+    expect(data.summary.cancelled_bookings).toBe(0);
+  });
+
   it('aggregates completed/cancelled/no_show in window', async () => {
     seedDoc(COLLECTIONS.BOOKINGS, 'o-c1', {
       id: 'o-c1',

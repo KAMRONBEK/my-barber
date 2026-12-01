@@ -14,6 +14,8 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { loadErrorKey } from '../lib/loadError';
+import { hapticError, hapticSuccess } from '../lib/haptics';
 import { useTheme } from '@shopify/restyle';
 import {
   calculateTotalDuration,
@@ -142,6 +144,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       });
     },
     onSuccess: (booking) => {
+      hapticSuccess();
       // The new booking is in the client's lists before they open them.
       if (booking) {
         void showCreatedBooking(qc, {
@@ -168,6 +171,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       onBooked(booking);
     },
     onError: () => {
+      hapticError();
       // Someone may have just taken the slot: show the current availability.
       void qc.invalidateQueries({
         queryKey: queryKeys.bookings(barber.id, dateKey),
@@ -246,6 +250,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           startDate={new Date()}
           selected={selectedDay}
           isDisabled={isOff}
+          disabledCaption={t('booking.dayOffChip')}
           onSelect={(d) => {
             setSelectedDay(d);
             setSelectedSlot(null);
@@ -284,7 +289,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           // Without the day's bookings every time would look free.
           <View style={{ gap: 12, alignItems: 'flex-start' }}>
             <Text style={{ color: theme.colors.danger, fontSize: 13 }}>
-              {t('common.error')}
+              {t(loadErrorKey(bookingsQuery.error))}
             </Text>
             <Button label={t('common.retry')} onPress={() => bookingsQuery.refetch()} />
           </View>

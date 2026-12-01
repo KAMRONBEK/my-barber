@@ -31,8 +31,13 @@ export default ({ config }: ConfigContext) => {
       {
         photosPermission:
           'Allow My Barber Shop to access your photos so you can set a profile picture.',
+        // Photos come from the gallery only; nothing records or films.
+        cameraPermission: false,
+        microphonePermission: false,
       },
     ],
+    // Sign-in is a password and a token; no Face ID prompt exists.
+    ['expo-secure-store', { faceIDPermission: false }],
     'react-native-map-link',
     yandexMapKitPlugin as string | [string, unknown],
     [
@@ -40,6 +45,9 @@ export default ({ config }: ConfigContext) => {
       {
         locationWhenInUsePermission:
           'Allow My Barber Shop to use your location to show nearby barbers on the map.',
+        // Location is read only while the app is open.
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
       },
     ],
   ];

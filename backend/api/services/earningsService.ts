@@ -1,6 +1,7 @@
 import { db, COLLECTIONS } from '../config/database';
 import { Booking, BookingStatus } from '../models/booking';
 import { normalizeBookingStatus } from '../utils/bookingContract';
+import { isTimeBlock } from '../utils/bookingRules';
 import { firestoreDateToIso } from '../utils/firestoreDates';
 import { tashkentDay } from '../utils/tashkentTime';
 
@@ -70,6 +71,10 @@ export class EarningsServiceClass {
     }> = [];
 
     for (const b of bookingsList) {
+      // A time block is the barber's own blocked time, not a booking: it earns
+      // nothing and must not count as a cancelled visit when it is freed.
+      if (isTimeBlock(b)) continue;
+
       const status = normalizeBookingStatus(b.status);
 
       const completedAt = b.completedAt;
@@ -102,16 +107,21 @@ export class EarningsServiceClass {
         cur.completed_bookings += 1;
         dailyMap.set(dayKey, cur);
 
-        const clientDoc = await this.firestore
-          .collection(COLLECTIONS.CLIENTS)
-          .doc(b.clientId)
-          .get();
-        const c = clientDoc.data();
-        const client_name = c
-          ? `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() ||
-            c.username ||
-            'Client'
-          : 'Client';
+        // Walk-ins have no client account: show the name the barber wrote down.
+        let client_name = b.guestName?.trim() || 'Client';
+        if (b.clientId) {
+          const clientDoc = await this.firestore
+            .collection(COLLECTIONS.CLIENTS)
+            .doc(b.clientId)
+            .get();
+          const c = clientDoc.data();
+          if (c) {
+            client_name =
+              `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() ||
+              c.username ||
+              'Client';
+          }
+        }
 
         bookingRows.push({
           booking_id: b.id,

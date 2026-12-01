@@ -21,6 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { ScreenLayout } from './ScreenLayout';
+import { TapToDismiss } from '../atoms/TapToDismiss';
 import { RevealFocusedContext, revealDistance } from '../lib/revealContext';
 
 /** Space between the button and the keyboard, or the bottom of the screen. */
@@ -103,7 +104,9 @@ export const FormScreen: React.FC<PropsWithChildren<Props>> = ({
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <RevealFocusedContext.Provider value={reveal}>{children}</RevealFocusedContext.Provider>
+        <TapToDismiss>
+          <RevealFocusedContext.Provider value={reveal}>{children}</RevealFocusedContext.Provider>
+        </TapToDismiss>
       </ScrollView>
       {follows ? (
         <FollowingFooter rest={rest}>{footer}</FollowingFooter>
@@ -128,6 +131,6 @@ export const FormScreen: React.FC<PropsWithChildren<Props>> = ({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24 },
+  content: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, flexGrow: 1 },
   footer: { paddingHorizontal: 24, paddingTop: 10, gap: 10 },
 });

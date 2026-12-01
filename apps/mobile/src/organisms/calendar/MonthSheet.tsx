@@ -27,11 +27,13 @@ export interface MonthSheetProps {
   selected: Date;
   today: Date;
   onPick: (day: Date) => void;
+  /** Weekdays the barber does not work (0 is Sunday); shown dimmed. */
+  daysOff?: number[];
 }
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
-export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, today, onPick }) => {
+export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, today, onPick, daysOff }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
   const sheet = useSheetStyle();
@@ -89,6 +91,7 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
               const isSelected = isSameLocalDay(date, selected);
               const dayCounts = counts.get(dayKey(date));
               const dots = dotsFor(dayCounts);
+              const dayOff = !!daysOff?.includes(date.getDay());
               const blockOnly = dots === 0 && (dayCounts?.blocks ?? 0) > 0;
               return (
                 <Pressable
@@ -101,6 +104,7 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
                   style={[
                     styles.day,
                     {
+                      opacity: dayOff && !isSelected ? 0.45 : 1,
                       backgroundColor: isSelected ? theme.colors.accent : 'transparent',
                       borderColor: isSameLocalDay(date, today) && !isSelected ? theme.colors.accent : 'transparent',
                     },

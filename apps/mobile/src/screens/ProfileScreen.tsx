@@ -3,12 +3,13 @@
 
 import React, { useEffect, useRef } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { useTabScrollTop } from '../hooks/useTabScrollTop';
+import { popup } from '../lib/popup';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +50,7 @@ const LANGUAGE_LABEL_KEYS: Record<SupportedLocale, string> = {
 export const ProfileScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
 
   const client = useAuthStore((s) => s.client);
@@ -89,7 +91,7 @@ export const ProfileScreen: React.FC = () => {
     : null;
 
   function onSignOut() {
-    Alert.alert(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmBody'), [
+    popup.confirm(t('profile.signOutConfirmTitle'), t('profile.signOutConfirmBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('profile.signOut'), style: 'destructive', onPress: () => void signOutNow() },
     ]);
@@ -122,6 +124,7 @@ export const ProfileScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        ref={tabScroll}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
         showsVerticalScrollIndicator={false}
       >

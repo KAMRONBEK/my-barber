@@ -3,13 +3,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { popup } from '../../src/lib/popup';
 import { useRouter } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useTheme } from '@shopify/restyle';
@@ -26,6 +26,7 @@ import { ScreenLayout } from '../../src/templates/ScreenLayout';
 import { getBarberMe, updateBarberProfile } from '../../src/lib/api';
 import { refreshBarberProfile } from '../../src/lib/approval';
 import { authErrorKey } from '../../src/lib/authErrors';
+import { loadErrorKey } from '../../src/lib/loadError';
 import {
   buildBarberUpdate,
   conflictDates,
@@ -108,14 +109,14 @@ export default function BarberSettingsScreen() {
         ? (error.response?.data as { code?: string; conflicts?: { timestamp: string }[] } | undefined)
         : undefined;
       if (data?.code === 'DAYS_OFF_HAVE_BOOKINGS' && data.conflicts) {
-        Alert.alert(
+        popup.error(
           t('barberSettings.daysOffBlockedTitle'),
           t('barberSettings.daysOffBlockedBody', { list: conflictDates(data.conflicts) }),
         );
         return;
       }
       // A number that already belongs to someone reads differently from a failure.
-      Alert.alert(t('common.error'), t(authErrorKey(error, saveErrorKey(error))));
+      popup.error(t(authErrorKey(error, saveErrorKey(error))));
     },
   });
 
@@ -201,7 +202,7 @@ export default function BarberSettingsScreen() {
           {meQuery.isError ? (
             <>
               <Text style={{ color: theme.colors.danger, marginBottom: 12 }}>
-                {t('common.error')}
+                {t(loadErrorKey(meQuery.error))}
               </Text>
               <Button label={t('common.retry')} onPress={() => meQuery.refetch()} />
             </>

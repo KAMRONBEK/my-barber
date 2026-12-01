@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ import { ScreenLayout } from '../../../src/templates/ScreenLayout';
 import { getBarberMe, getUnreadNotificationCount } from '../../../src/lib/api';
 import { useCalendarData } from '../../../src/hooks/useCalendarData';
 import {
+  addLocalDays,
   atMinutes,
   buildAgenda,
   countsByDay,
@@ -49,6 +51,8 @@ import { NextUpCard } from '../../../src/organisms/calendar/NextUpCard';
 import { DayGrid, gridOffset } from '../../../src/organisms/calendar/DayGrid';
 import { BookingSheet } from '../../../src/organisms/calendar/BookingSheet';
 import { MonthSheet } from '../../../src/organisms/calendar/MonthSheet';
+import { StepSwipe } from '../../../src/molecules/StepSwipe';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 type Sheet = React.RefObject<React.ElementRef<typeof BottomSheetModal> | null>;
 
@@ -67,6 +71,7 @@ export default function BarberCalendarScreen() {
   const bookingSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const monthSheet: Sheet = useRef<React.ElementRef<typeof BottomSheetModal>>(null);
   const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
   // Where the hour grid starts inside the scrolled content.
   const innerY = useRef(0);
   const wrapY = useRef(0);
@@ -213,101 +218,107 @@ export default function BarberCalendarScreen() {
         <WeekStrip selected={selected} onSelect={setSelected} counts={counts} today={today} daysOff={daysOff} />
       </View>
 
-      <View style={styles.dayHead}>
-        <Text style={{ fontSize: 17, fontWeight: '600', color: theme.colors.fg }}>
-          {`${formatWeekdayLong(selected)}, ${formatDayMonth(selected)}`}
-        </Text>
-        {!isToday ? (
-          <Pressable
-            onPress={goToday}
-            hitSlop={10}
-            accessibilityRole="button"
-            style={[styles.todayLink, { borderColor: theme.colors.border }]}
-            testID="calendar-today"
-          >
-            <View style={[styles.todayDot, { backgroundColor: theme.colors.accent }]} />
-            <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.fg }}>{t('calendar.today')}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {!loading && !error ? (
-        <View style={styles.summaryRow} testID="calendar-summary">
-          <Text style={[styles.summaryText, { color: theme.colors.fg }]}>{t('calendar.visitsCount', { count: summary.visits })}</Text>
-          {dayIsOff ? (
-            <Text style={[styles.summaryText, { color: theme.colors.muted }]} testID="calendar-day-off">
-              {t('calendar.dayOff')}
-            </Text>
-          ) : freeLabel ? (
-            <Text style={[styles.summaryText, { color: theme.colors.muted }]}>{t('calendar.freeLeft', { time: freeLabel })}</Text>
-          ) : null}
-          {summary.income > 0 ? (
-            <Text style={[styles.summaryText, { color: theme.colors.success }]}>
-              {t('calendar.incomeToday', { amount: `${formatAmountGrouped(summary.income)} ${t('common.sum')}` })}
-            </Text>
-          ) : null}
-          {summary.pending > 0 ? (
-            <Text style={[styles.summaryText, { color: theme.colors.warning }]}>{t('calendar.waiting', { count: summary.pending })}</Text>
+      <StepSwipe stepKey={String(day)} onStep={(delta) => setSelected((prev) => addLocalDays(prev, delta))}>
+        <View style={styles.dayHead}>
+          <Text style={{ fontSize: 17, fontWeight: '600', color: theme.colors.fg }}>
+            {`${formatWeekdayLong(selected)}, ${formatDayMonth(selected)}`}
+          </Text>
+          {!isToday ? (
+            <Pressable
+              onPress={goToday}
+              hitSlop={10}
+              accessibilityRole="button"
+              style={[styles.todayLink, { borderColor: theme.colors.border }]}
+              testID="calendar-today"
+            >
+              <View style={[styles.todayDot, { backgroundColor: theme.colors.accent }]} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.colors.fg }}>{t('calendar.today')}</Text>
+            </Pressable>
           ) : null}
         </View>
-      ) : null}
 
-      <ScrollView
-        ref={scrollRef}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: tabBarPadding }}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.accent} colors={[theme.colors.accent]} />
-        }
-      >
-        <View style={{ paddingHorizontal: SIDE, paddingTop: 8 }}>
-          {loading ? (
-            <View style={{ gap: 10 }} testID="calendar-loading">
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={[styles.skeleton, { backgroundColor: theme.colors.surface2 }]} />
-              ))}
-            </View>
-          ) : error ? (
-            <View style={[styles.errorBox, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]} testID="calendar-error">
-              <Text style={{ color: theme.colors.fg, fontWeight: '600', textAlign: 'center', marginBottom: 12 }}>
-                {t('calendar.loadError')}
+        {!loading && !error ? (
+          <View style={styles.summaryRow} testID="calendar-summary">
+            <Text style={[styles.summaryText, { color: theme.colors.fg }]}>{t('calendar.visitsCount', { count: summary.visits })}</Text>
+            {dayIsOff ? (
+              <Text style={[styles.summaryText, { color: theme.colors.muted }]} testID="calendar-day-off">
+                {t('calendar.dayOff')}
               </Text>
-              <Button label={t('common.retry')} variant="secondary" onPress={() => void refetch()} />
-            </View>
-          ) : view === 'list' ? (
-            <>
-              {isToday && upNext ? <NextUpCard item={upNext} now={now} onOpen={() => openBooking(upNext.booking)} /> : null}
-              <AgendaList
-              items={agenda}
-              day={selected}
-              dayOff={dayIsOff}
-              now={now}
-              onOpen={openBooking}
-              onFree={(start) => offerAt(new Date(start))}
-              onAddWalkIn={() => offerAt(newStart)}
-              onAddBlock={() => offerAt(newStart, 'block')}
-            />
-            </>
-          ) : (
-            <View onLayout={(e) => { innerY.current = e.nativeEvent.layout.y; }}>
-              <Text style={{ fontSize: 12, color: theme.colors.muted, marginBottom: 12 }}>{t('calendar.gridHint')}</Text>
-              <View onLayout={(e) => { wrapY.current = e.nativeEvent.layout.y; }}>
-              <DayGrid
-                day={selected}
-                view={gridView}
-                bookings={dayItems}
-                now={now}
-                onOpen={openBooking}
-                onHoldEmpty={(minutes) => offerAt(atMinutes(selected, minutes))}
-              />
+            ) : freeLabel ? (
+              <Text style={[styles.summaryText, { color: theme.colors.muted }]}>{t('calendar.freeLeft', { time: freeLabel })}</Text>
+            ) : null}
+            {summary.income > 0 ? (
+              <Text style={[styles.summaryText, { color: theme.colors.success }]}>
+                {t('calendar.incomeToday', { amount: `${formatAmountGrouped(summary.income)} ${t('common.sum')}` })}
+              </Text>
+            ) : null}
+            {summary.pending > 0 ? (
+              <Text style={[styles.summaryText, { color: theme.colors.warning }]}>{t('calendar.waiting', { count: summary.pending })}</Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: tabBarPadding }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.accent} colors={[theme.colors.accent]} />
+          }
+        >
+          <View style={{ paddingHorizontal: SIDE, paddingTop: 8 }}>
+            {loading ? (
+              <View style={{ gap: 10 }} testID="calendar-loading">
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={[styles.skeleton, { backgroundColor: theme.colors.surface2 }]} />
+                ))}
               </View>
-            </View>
-          )}
-        </View>
-      </ScrollView>
+            ) : error ? (
+              <View style={[styles.errorBox, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]} testID="calendar-error">
+                <Text style={{ color: theme.colors.fg, fontWeight: '600', textAlign: 'center', marginBottom: 12 }}>
+                  {t('calendar.loadError')}
+                </Text>
+                <Button label={t('common.retry')} variant="secondary" onPress={() => void refetch()} />
+              </View>
+            ) : (
+              <Animated.View key={view} entering={FadeIn.duration(180)}>
+                {view === 'list' ? (
+                  <>
+                    {isToday && upNext ? <NextUpCard item={upNext} now={now} onOpen={() => openBooking(upNext.booking)} /> : null}
+                    <AgendaList
+                      items={agenda}
+                      day={selected}
+                      dayOff={dayIsOff}
+                      now={now}
+                      onOpen={openBooking}
+                      onFree={(start) => offerAt(new Date(start))}
+                      onAddWalkIn={() => offerAt(newStart)}
+                      onAddBlock={() => offerAt(newStart, 'block')}
+                    />
+                  </>
+                ) : (
+                  <View onLayout={(e) => { innerY.current = e.nativeEvent.layout.y; }}>
+                    <Text style={{ fontSize: 12, color: theme.colors.muted, marginBottom: 12 }}>{t('calendar.gridHint')}</Text>
+                    <View onLayout={(e) => { wrapY.current = e.nativeEvent.layout.y; }}>
+                      <DayGrid
+                        day={selected}
+                        view={gridView}
+                        bookings={dayItems}
+                        now={now}
+                        onOpen={openBooking}
+                        onHoldEmpty={(minutes) => offerAt(atMinutes(selected, minutes))}
+                      />
+                    </View>
+                  </View>
+                )}
+              </Animated.View>
+            )}
+          </View>
+        </ScrollView>
+      </StepSwipe>
 
       <BookingSheet sheetRef={bookingSheet} booking={opened} />
-      <MonthSheet sheetRef={monthSheet} selected={selected} today={today} onPick={setSelected} />
+      <MonthSheet sheetRef={monthSheet} selected={selected} today={today} onPick={setSelected} daysOff={daysOff} />
     </ScreenLayout>
   );
 }

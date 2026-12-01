@@ -317,6 +317,38 @@
           "clientLastName": {
             "type": "string"
           },
+          "clientPhone": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "walk_in",
+              "time_block"
+            ],
+            "description": "Left out for a client booking. walk_in: written down by the barber. time_block: the barber's own time."
+          },
+          "note": {
+            "type": "string"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "description": "Time blocks only."
+          },
+          "seriesId": {
+            "type": "string",
+            "description": "Time blocks only."
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "none",
+              "daily",
+              "weekdays",
+              "weekly"
+            ],
+            "description": "Time blocks only."
+          },
           "timestamp": {
             "type": "string",
             "format": "date-time"
@@ -977,6 +1009,12 @@
           },
           "workingHours": {
             "type": "string"
+          },
+          "daysOff": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
           },
           "avatar": {
             "type": "string",
@@ -1806,6 +1844,183 @@
         }
       }
     },
+    "/auth/otp/send": {
+      "post": {
+        "summary": "Send a one-time code to a phone number",
+        "description": "Mock provider for now: nothing is sent and every phone gets the same code (OTP_MOCK_CODE, default 000000).\n",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Code sent"
+          },
+          "400": {
+            "description": "Invalid phone number"
+          }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "summary": "Check a one-time code",
+        "description": "Returns a short-lived verificationToken to send with the registration request.\n",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone",
+                  "code"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Code is right"
+          },
+          "401": {
+            "description": "Wrong code"
+          }
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "summary": "Set a new password after confirming the phone with a code",
+        "description": "Needs the verificationToken from POST /auth/otp/verify. Answers 403 RESET_UNAVAILABLE while only the mock code exists in production.\n",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "role",
+                  "phone",
+                  "verificationToken",
+                  "newPassword"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "client",
+                      "barber"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "verificationToken": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed"
+          },
+          "400": {
+            "description": "Validation error or phone not verified"
+          },
+          "403": {
+            "description": "Reset is not available"
+          },
+          "404": {
+            "description": "No account for this phone"
+          }
+        }
+      }
+    },
+    "/auth/delete-account": {
+      "post": {
+        "summary": "Delete the signed-in account (client or barber)",
+        "description": "Removes the profile, photos, saved barbers, notifications and reviews, and cancels upcoming bookings. Needs the password as confirmation.\n",
+        "tags": [
+          "Authentication"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account deleted"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Wrong password or missing token"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      }
+    },
     "/barber": {
       "get": {
         "summary": "Get all barbers with pagination",
@@ -2108,6 +2323,16 @@
                     "minLength": 1,
                     "maxLength": 100,
                     "example": "9:00 AM - 6:00 PM"
+                  },
+                  "daysOff": {
+                    "type": "array",
+                    "maxItems": 6,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "description": "Weekdays the barber does not work (0 is Sunday). Refused with 409 DAYS_OFF_HAVE_BOOKINGS while visits or requests are on a day that is newly a day off.\n"
                   },
                   "experienceYears": {
                     "type": "integer",
@@ -2837,6 +3062,171 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/barber/bookings/walk-in": {
+      "post": {
+        "summary": "Write down a client who has no account",
+        "description": "Confirmed straight away and counted like any booking. The time may be in the past and outside the posted working hours.\n",
+        "tags": [
+          "Barber"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "timestamp",
+                  "serviceIds",
+                  "guestName"
+                ],
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "serviceIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "guestName": {
+                    "type": "string"
+                  },
+                  "guestPhone": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Invalid time or services"
+          },
+          "409": {
+            "description": "The time is already taken (code SLOT_TAKEN)"
+          }
+        }
+      }
+    },
+    "/barber/time-blocks": {
+      "post": {
+        "summary": "Block the barber's own time",
+        "description": "Clients see the time as taken. A repeating block is written for the next 90 days; days that already hold a booking are skipped and returned. A single block over a booking is refused with 409.\n",
+        "tags": [
+          "Barber"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "timestamp",
+                  "durationMinutes"
+                ],
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "durationMinutes": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 720,
+                    "multipleOf": 30
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "repeat": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "daily",
+                      "weekdays",
+                      "weekly"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created (some days may be skipped)"
+          },
+          "409": {
+            "description": "Nothing could be blocked (code SLOT_TAKEN, conflict holds the booking)"
+          }
+        }
+      }
+    },
+    "/barber/time-blocks/{blockId}": {
+      "delete": {
+        "summary": "Free blocked time",
+        "tags": [
+          "Barber"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "blockId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "description": "one frees this block, future also ends the repeat",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "one",
+                "future"
+              ],
+              "default": "one"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Freed"
+          },
+          "404": {
+            "description": "Not found"
           }
         }
       }

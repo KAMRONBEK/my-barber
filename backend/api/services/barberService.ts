@@ -368,11 +368,12 @@ export class BarberServiceClass {
   }
 
   /** Synced from the mobile app's language setting — drives notification copy. */
-  async updateBarberLocale(id: string, locale: 'uz' | 'ru'): Promise<void> {
-    await this.firestore.collection(COLLECTIONS.BARBERS).doc(id).update({
-      locale,
-      updatedAt: new Date(),
-    });
+  /** Returns false when the account no longer exists. */
+  async updateBarberLocale(id: string, locale: 'uz' | 'ru'): Promise<boolean> {
+    const ref = this.firestore.collection(COLLECTIONS.BARBERS).doc(id);
+    if (!(await ref.get()).exists) return false;
+    await ref.update({ locale, updatedAt: new Date() });
+    return true;
   }
 
   /** Removes stored Expo push token for pruning when Expo reports DeviceNotRegistered. */

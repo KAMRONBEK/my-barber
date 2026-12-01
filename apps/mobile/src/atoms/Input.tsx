@@ -2,7 +2,8 @@
 // optional show/hide button for passwords.
 
 import React, { forwardRef, useContext, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { KEYBOARD_DONE_ID } from '../molecules/KeyboardDoneBar';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { Icon } from './Icon';
@@ -17,6 +18,16 @@ export interface InputProps extends TextInputProps {
   prefix?: string;
   /** Adds a button that shows or hides a `secureTextEntry` value. */
   revealable?: boolean;
+}
+
+const NUMERIC_PADS = ['number-pad', 'phone-pad', 'decimal-pad', 'numeric'];
+
+/** iOS number pads and multi-line fields have no key that closes them. */
+function needsDoneBar(props: Pick<TextInputProps, 'keyboardType' | 'multiline'>): boolean {
+  return (
+    Platform.OS === 'ios' &&
+    (!!props.multiline || (!!props.keyboardType && NUMERIC_PADS.includes(props.keyboardType)))
+  );
 }
 
 export const Input = forwardRef<TextInput, InputProps>(function Input(
@@ -38,6 +49,9 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     <TextInput
       ref={ref}
       placeholderTextColor={theme.colors.muted2}
+      // A one-line field closes its keyboard with the key; the rest get the bar.
+      returnKeyType={textProps.multiline ? undefined : 'done'}
+      inputAccessoryViewID={needsDoneBar(textProps) ? KEYBOARD_DONE_ID : undefined}
       {...textProps}
       secureTextEntry={secureTextEntry && !revealed}
       onFocus={(event) => {

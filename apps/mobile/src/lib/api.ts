@@ -33,10 +33,21 @@ api.interceptors.request.use((cfg) => {
   return cfg;
 });
 
+/**
+ * The server no longer accepts this session: the token is refused (401), or
+ * the account it points to is gone (404 on getMe or the language sync, e.g. a deleted account).
+ * Keeping the user inside the app then shows empty screens with no way out.
+ */
+export function endsSession(err: Pick<AxiosError, 'response' | 'config'>): boolean {
+  const status = err.response?.status;
+  if (status === 401) return true;
+  return status === 404 && /\/(client|barber)\/(getMe|locale)$/.test(err.config?.url ?? '');
+}
+
 api.interceptors.response.use(
   (r) => r,
   async (err: AxiosError) => {
-    if (err.response?.status === 401) {
+    if (endsSession(err)) {
       const { clearSession, status } = useAuthStore.getState();
       if (status === 'authenticated') {
         await clearSession();

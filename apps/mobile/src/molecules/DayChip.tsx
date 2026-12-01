@@ -12,6 +12,8 @@ export interface DayChipProps {
   date: Date;
   selected: boolean;
   disabled?: boolean;
+  /** Short note under the number, e.g. why a day cannot be picked. */
+  caption?: string;
   onPress: (date: Date) => void;
 }
 
@@ -19,6 +21,7 @@ export const DayChip: React.FC<DayChipProps> = ({
   date,
   selected,
   disabled,
+  caption,
   onPress,
 }) => {
   const theme = useTheme<AppTheme>();
@@ -42,7 +45,7 @@ export const DayChip: React.FC<DayChipProps> = ({
         {
           backgroundColor: bg,
           borderColor: selected ? theme.colors.accent : theme.colors.border,
-          opacity: disabled ? 0.45 : pressed ? 0.95 : 1,
+          opacity: disabled ? 0.6 : pressed ? 0.95 : 1,
         },
       ]}
     >
@@ -71,6 +74,21 @@ export const DayChip: React.FC<DayChipProps> = ({
         >
           {date.getDate()}
         </Text>
+        {caption ? (
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{
+              marginTop: 2,
+              color: subFg,
+              fontSize: 9,
+              fontWeight: '600',
+              textAlign: 'center',
+            }}
+          >
+            {caption}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -79,6 +97,7 @@ export const DayChip: React.FC<DayChipProps> = ({
 const styles = StyleSheet.create({
   base: {
     width: 56,
+    paddingHorizontal: 2,
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,

@@ -32,4 +32,18 @@ describe('DateStrip', () => {
     fireEvent.press(chips[5]!);
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  it('says why a day cannot be picked', () => {
+    const sunday = (d: Date) => d.getDay() === 0;
+    const { getAllByText } = renderWithProviders(
+      <DateStrip
+        startDate={START}
+        selected={START}
+        onSelect={jest.fn()}
+        isDisabled={sunday}
+        disabledCaption="Day off"
+      />,
+    );
+    expect(getAllByText('Day off')).toHaveLength(1);
+  });
 });

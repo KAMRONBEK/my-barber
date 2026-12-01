@@ -59,6 +59,9 @@ export interface BusyInterval {
   kind: BookingKind;
 }
 
+/** The longest a booking request waits for its notifications. */
+export const NOTIFICATION_WAIT_MS = 4000;
+
 export class BookingServiceClass {
   private firestore = db.getFirestore();
 
@@ -260,10 +263,7 @@ export class BookingServiceClass {
         tx.set(lockRef, { updatedAt: new Date() });
       });
 
-      void this.dispatchBookingLifecycleNotifications(
-        'booking_created',
-        bookingId
-      ).catch(() => {});
+      await this.settleLifecycleNotifications('booking_created', bookingId);
 
       logger.info('Booking created successfully', {
         bookingId,
@@ -302,6 +302,32 @@ export class BookingServiceClass {
         bookingId,
         e,
       });
+    }
+  }
+
+  /**
+   * Sends the notifications before the request answers. On Vercel the function
+   * is frozen once the response is sent, so a push started "in the background"
+   * is often never sent at all. The wait is capped so a slow Expo cannot hold up
+   * the booking, and a failed push never fails it.
+   */
+  private async settleLifecycleNotifications(
+    kind: string,
+    bookingId: string,
+    extra?: Record<string, unknown>
+  ): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        this.dispatchBookingLifecycleNotifications(kind, bookingId, extra),
+        new Promise<void>(resolve => {
+          timer = setTimeout(resolve, NOTIFICATION_WAIT_MS);
+        }),
+      ]);
+    } catch {
+      // Already logged inside; the booking itself went through.
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -461,10 +487,10 @@ export class BookingServiceClass {
       .doc(bookingId)
       .update(patch);
 
-    void this.dispatchBookingLifecycleNotifications(
+    await this.settleLifecycleNotifications(
       status === 'confirmed' ? 'booking_confirmed' : 'booking_declined',
       bookingId
-    ).catch(() => {});
+    );
 
     return this.getBookingById(bookingId);
   }
@@ -497,13 +523,9 @@ export class BookingServiceClass {
         updatedAt: new Date(),
       });
 
-    void this.dispatchBookingLifecycleNotifications(
-      'booking_cancelled',
-      bookingId,
-      {
-        cancelled_by: party,
-      }
-    ).catch(() => {});
+    await this.settleLifecycleNotifications('booking_cancelled', bookingId, {
+      cancelled_by: party,
+    });
 
     return this.getBookingById(bookingId);
   }
@@ -571,10 +593,7 @@ export class BookingServiceClass {
       tx.set(lockRef, { updatedAt: new Date() });
     });
 
-    void this.dispatchBookingLifecycleNotifications(
-      'booking_rescheduled',
-      bookingId
-    ).catch(() => {});
+    await this.settleLifecycleNotifications('booking_rescheduled', bookingId);
 
     return this.getBookingById(bookingId);
   }
@@ -602,9 +621,7 @@ export class BookingServiceClass {
         updatedAt: new Date(),
       });
 
-    void this.dispatchBookingLifecycleNotifications('no_show', bookingId).catch(
-      () => {}
-    );
+    await this.settleLifecycleNotifications('no_show', bookingId);
 
     return this.getBookingById(bookingId);
   }
@@ -646,10 +663,10 @@ export class BookingServiceClass {
       .update(patch);
 
     if (party === 'client' && response === 'no') {
-      void this.dispatchBookingLifecycleNotifications(
+      await this.settleLifecycleNotifications(
         'booking_client_no_show_signal',
         bookingId
-      ).catch(() => {});
+      );
     }
 
     return this.getBookingById(bookingId);
@@ -683,10 +700,7 @@ export class BookingServiceClass {
         updatedAt: new Date(),
       });
 
-    void this.dispatchBookingLifecycleNotifications(
-      'booking_completed',
-      bookingId
-    ).catch(() => {});
+    await this.settleLifecycleNotifications('booking_completed', bookingId);
 
     return this.getBookingById(bookingId);
   }

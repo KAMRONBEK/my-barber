@@ -1,7 +1,8 @@
 // Moves one of the barber's bookings to another time. The client is told.
 
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { popup } from '../../src/lib/popup';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import { invalidateBarberBookings } from '../../src/lib/bookingActions';
 import { bookingErrorKey } from '../../src/lib/bookingErrors';
 import { startFrom } from '../../src/lib/calendarForm';
 import { formatDayMonth, formatTimeOfDay } from '../../src/lib/format';
+import { hapticSuccess } from '../../src/lib/haptics';
 import type { AppTheme } from '../../src/lib/restyle';
 
 export default function RescheduleScreen() {
@@ -34,11 +36,12 @@ export default function RescheduleScreen() {
   const save = useMutation({
     mutationFn: () => rescheduleBarberBooking(String(params.id), start.toISOString()),
     onSuccess: () => {
+      hapticSuccess();
       invalidateBarberBookings(queryClient);
       router.back();
     },
     onError: (error) => {
-      Alert.alert(t('common.error'), t(bookingErrorKey(error)));
+      popup.error(t(bookingErrorKey(error)));
     },
   });
 

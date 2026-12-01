@@ -9,7 +9,9 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useTabScrollTop } from '../../../src/hooks/useTabScrollTop';
 import { useQuery } from '@tanstack/react-query';
+import { loadErrorKey } from '../../../src/lib/loadError';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,6 +49,7 @@ function formatISODate(d: Date) {
 
 export default function BarberEarningsScreen() {
   const theme = useTheme<AppTheme>();
+  const tabScroll = useTabScrollTop();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
@@ -148,6 +151,7 @@ export default function BarberEarningsScreen() {
       </View>
 
       <ScrollView
+        ref={tabScroll}
         contentContainerStyle={{ paddingBottom: tabBarPadding }}
         showsVerticalScrollIndicator={false}
       >
@@ -158,7 +162,7 @@ export default function BarberEarningsScreen() {
         ) : query.isError ? (
           <View style={styles.centered}>
             <Text style={{ color: theme.colors.danger }}>
-              {t('common.error')}
+              {t(loadErrorKey(query.error))}
             </Text>
           </View>
         ) : data ? (

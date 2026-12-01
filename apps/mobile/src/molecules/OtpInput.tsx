@@ -3,7 +3,8 @@
 // a wrong code change the border colour over a short, plain transition.
 
 import React from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KEYBOARD_DONE_ID } from './KeyboardDoneBar';
 import Animated, {
   Easing,
   FadeIn,
@@ -98,6 +99,7 @@ export const OtpInput: React.FC<Props> = ({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           keyboardType="number-pad"
+          inputAccessoryViewID={Platform.OS === 'ios' ? KEYBOARD_DONE_ID : undefined}
           textContentType="oneTimeCode"
           autoComplete="sms-otp"
           maxLength={OTP_LENGTH}

@@ -2,7 +2,8 @@
 // first: call, move it, or answer a request.
 
 import React from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { popup } from '../../lib/popup';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +34,7 @@ export const NextUpCard: React.FC<NextUpCardProps> = ({ item, now, onOpen }) => 
 
   const confirm = useMutation({
     mutationFn: () => patchBookingStatus(b.bookingId, 'confirmed'),
-    onError: (error) => Alert.alert(t('common.error'), t(bookingErrorKey(error))),
+    onError: (error) => popup.error(t(bookingErrorKey(error))),
     onSettled: () => invalidateBarberBookings(queryClient),
   });
 

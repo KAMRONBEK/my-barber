@@ -21,6 +21,7 @@ import {
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
+import { loadErrorKey } from '../lib/loadError';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -370,7 +371,7 @@ export const BarbersMapScreen: React.FC = () => {
             {isError && (
               <View style={styles.centeredRow}>
                 <Text style={{ color: theme.colors.muted }}>
-                  {t('common.error')}
+                  {t(loadErrorKey(barbersQuery.error))}
                 </Text>
               </View>
             )}
