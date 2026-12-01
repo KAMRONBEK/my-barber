@@ -307,7 +307,7 @@ export default function BarberCalendarScreen() {
       </ScrollView>
 
       <BookingSheet sheetRef={bookingSheet} booking={opened} />
-      <MonthSheet sheetRef={monthSheet} selected={selected} today={today} onPick={setSelected} />
+      <MonthSheet sheetRef={monthSheet} selected={selected} today={today} onPick={setSelected} daysOff={daysOff} />
     </ScreenLayout>
   );
 }
