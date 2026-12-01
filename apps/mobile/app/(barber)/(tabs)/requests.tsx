@@ -6,6 +6,8 @@ import {
   View,
   Pressable,
 } from 'react-native';
+import { tabSwipeProps } from '../../../src/lib/tabSwipe';
+import { StepSwipe } from '../../../src/molecules/StepSwipe';
 import { useTabScrollTop } from '../../../src/hooks/useTabScrollTop';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +34,7 @@ import {
 } from '../../../src/lib/format';
 
 type FilterTab = 'incoming' | 'declined';
+const TAB_ORDER: readonly FilterTab[] = ['incoming', 'declined'];
 
 export default function BarberRequestsScreen() {
   const theme = useTheme<AppTheme>();
@@ -180,171 +183,173 @@ export default function BarberRequestsScreen() {
         })}
       </View>
 
-      <ScrollView
-        ref={tabScroll}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: tabBarPadding }}
-        refreshControl={
-          <RefreshControl
-            refreshing={bookingsQuery.isRefetching}
-            onRefresh={() => void bookingsQuery.refetch()}
-            tintColor={theme.colors.muted}
-          />
-        }
-      >
-        {/* Request list */}
-        <View style={styles.list}>
-          {filtered.length === 0 && (
-            <View style={{ alignItems: 'center', marginTop: 40 }}>
-              <Text style={{ color: theme.colors.muted, fontSize: 14 }}>
-                {t('requests.empty')}
-              </Text>
-            </View>
-          )}
-          {filtered.map((b) => {
-            const clientName = `${b.clientFirstName} ${b.clientLastName}`;
-            const serviceNames =
-              b.services?.map((s) => s.name).join(' + ') ?? '';
-            const totalPrice =
-              b.services?.reduce((s, svc) => s + svc.price, 0) ?? 0;
-            const duration =
-              serviceMinutes(b.services);
-            const date = new Date(b.timestamp);
-            const dateStr = `${formatWeekdayShort(date)}, ${formatDayMonth(date)}`;
-            const timeStr = formatTimeOfDay(date);
+      <StepSwipe {...tabSwipeProps(TAB_ORDER, activeTab, setActiveTab)}>
+        <ScrollView
+          ref={tabScroll}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: tabBarPadding }}
+          refreshControl={
+            <RefreshControl
+              refreshing={bookingsQuery.isRefetching}
+              onRefresh={() => void bookingsQuery.refetch()}
+              tintColor={theme.colors.muted}
+            />
+          }
+        >
+          {/* Request list */}
+          <View style={styles.list}>
+            {filtered.length === 0 && (
+              <View style={{ alignItems: 'center', marginTop: 40 }}>
+                <Text style={{ color: theme.colors.muted, fontSize: 14 }}>
+                  {t('requests.empty')}
+                </Text>
+              </View>
+            )}
+            {filtered.map((b) => {
+              const clientName = `${b.clientFirstName} ${b.clientLastName}`;
+              const serviceNames =
+                b.services?.map((s) => s.name).join(' + ') ?? '';
+              const totalPrice =
+                b.services?.reduce((s, svc) => s + svc.price, 0) ?? 0;
+              const duration =
+                serviceMinutes(b.services);
+              const date = new Date(b.timestamp);
+              const dateStr = `${formatWeekdayShort(date)}, ${formatDayMonth(date)}`;
+              const timeStr = formatTimeOfDay(date);
 
-            return (
-              <View
-                key={b.bookingId}
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                  },
-                ]}
-              >
-                {/* Head */}
-                <View style={styles.cardHead}>
-                  <View
-                    style={[
-                      styles.avatar,
-                      {
-                        backgroundColor: theme.colors.surface2,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 14,
-                        fontWeight: '700',
-                        color: theme.colors.fg,
-                      }}
-                    >
-                      {clientName.charAt(0)}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 15,
-                          fontWeight: '600',
-                          color: theme.colors.fg,
-                        }}
-                      >
-                        {clientName}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: '600',
-                      color: theme.colors.fg,
-                    }}
-                  >
-                    {formatUZS(totalPrice)}
-                  </Text>
-                </View>
-
-                {/* Body */}
+              return (
                 <View
+                  key={b.bookingId}
                   style={[
-                    styles.cardBody,
+                    styles.card,
                     {
-                      backgroundColor: theme.colors.surface2,
+                      backgroundColor: theme.colors.surface,
                       borderColor: theme.colors.border,
                     },
                   ]}
                 >
-                  <View style={styles.cardRow}>
-                    <Text style={{ fontSize: 13, color: theme.colors.muted }}>
-                      {t('requests.service')}
-                    </Text>
+                  {/* Head */}
+                  <View style={styles.cardHead}>
+                    <View
+                      style={[
+                        styles.avatar,
+                        {
+                          backgroundColor: theme.colors.surface2,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          fontWeight: '700',
+                          color: theme.colors.fg,
+                        }}
+                      >
+                        {clientName.charAt(0)}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 15,
+                            fontWeight: '600',
+                            color: theme.colors.fg,
+                          }}
+                        >
+                          {clientName}
+                        </Text>
+                      </View>
+                    </View>
                     <Text
                       style={{
-                        fontSize: 13,
-                        fontWeight: '500',
+                        fontSize: 16,
+                        fontWeight: '600',
                         color: theme.colors.fg,
                       }}
                     >
-                      {serviceNames}
+                      {formatUZS(totalPrice)}
                     </Text>
                   </View>
-                  <View style={styles.cardRow}>
-                    <Text style={{ fontSize: 13, color: theme.colors.muted }}>
-                      {t('requests.when')}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: '500',
-                        color: theme.colors.fg,
-                      }}
-                    >
-                      {dateStr} · {timeStr}
-                    </Text>
-                  </View>
-                  <View style={styles.cardRow}>
-                    <Text style={{ fontSize: 13, color: theme.colors.muted }}>
-                      {t('requests.duration')}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        fontWeight: '500',
-                        color: theme.colors.fg,
-                      }}
-                    >
-                      {formatDurationMinutes(duration)}
-                    </Text>
-                  </View>
-                </View>
 
-                {/* Actions */}
-                {activeTab === 'incoming' && (
-                  <View style={styles.actions}>
-                    <CallClientButton phone={b.clientPhone} />
-                    <BarberBookingActions
-                      bookingId={b.bookingId}
-                      status={b.status}
-                      timestamp={b.timestamp}
-                      onDone={() => {}}
-                    />
+                  {/* Body */}
+                  <View
+                    style={[
+                      styles.cardBody,
+                      {
+                        backgroundColor: theme.colors.surface2,
+                        borderColor: theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={styles.cardRow}>
+                      <Text style={{ fontSize: 13, color: theme.colors.muted }}>
+                        {t('requests.service')}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '500',
+                          color: theme.colors.fg,
+                        }}
+                      >
+                        {serviceNames}
+                      </Text>
+                    </View>
+                    <View style={styles.cardRow}>
+                      <Text style={{ fontSize: 13, color: theme.colors.muted }}>
+                        {t('requests.when')}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '500',
+                          color: theme.colors.fg,
+                        }}
+                      >
+                        {dateStr} · {timeStr}
+                      </Text>
+                    </View>
+                    <View style={styles.cardRow}>
+                      <Text style={{ fontSize: 13, color: theme.colors.muted }}>
+                        {t('requests.duration')}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '500',
+                          color: theme.colors.fg,
+                        }}
+                      >
+                        {formatDurationMinutes(duration)}
+                      </Text>
+                    </View>
                   </View>
-                )}
-              </View>
-            );
-          })}
-        </View>
-      </ScrollView>
+
+                  {/* Actions */}
+                  {activeTab === 'incoming' && (
+                    <View style={styles.actions}>
+                      <CallClientButton phone={b.clientPhone} />
+                      <BarberBookingActions
+                        bookingId={b.bookingId}
+                        status={b.status}
+                        timestamp={b.timestamp}
+                        onDone={() => {}}
+                      />
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </StepSwipe>
     </ScreenLayout>
   );
 }

@@ -16,6 +16,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { StepSwipe } from '../molecules/StepSwipe';
+import { tabSwipeProps } from '../lib/tabSwipe';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
@@ -78,6 +80,7 @@ import {
 } from '../lib/shopLayout';
 
 type TabKey = 'bio' | 'services' | 'portfolio' | 'reviews';
+const TAB_ORDER: readonly TabKey[] = ['bio', 'services', 'portfolio', 'reviews'];
 
 export const BarberShopScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
@@ -388,236 +391,238 @@ export const BarberShopScreen: React.FC = () => {
         </View>
 
         {/* Tab content */}
-        <View style={{ minHeight: tabContentMinHeight(windowHeight, insets.top) }}>
-        {activeTab === 'bio' ? (
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
-              {t('barber.schedule')}
-            </Text>
-            <View style={{ marginTop: 8 }}>
+        <StepSwipe {...tabSwipeProps(TAB_ORDER, activeTab, setActiveTab)} fill={false}>
+          <View style={{ minHeight: tabContentMinHeight(windowHeight, insets.top) }}>
+          {activeTab === 'bio' ? (
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
+                {t('barber.schedule')}
+              </Text>
+              <View style={{ marginTop: 8 }}>
+                <View
+                  style={[
+                    styles.scheduleRow,
+                    { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                  ]}
+                >
+                  <Text style={{ fontSize: 14, color: theme.colors.fg }}>
+                    {barber.daysOff?.length
+                      ? t('barber.daysOffLabel', {
+                          days: [1, 2, 3, 4, 5, 6, 0]
+                            .filter((d) => barber.daysOff?.includes(d))
+                            .map((d) => t(`weekday.short.${d}`))
+                            .join(', '),
+                        })
+                      : t('barber.everyDay')}
+                  </Text>
+                  <Text style={{ fontSize: 14, color: theme.colors.muted }}>
+                    {barber.workingHours
+                      ? formatWorkingHours(barber.workingHours)
+                      : String.fromCharCode(8212)}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Mini map */}
               <View
                 style={[
-                  styles.scheduleRow,
-                  { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                  styles.mapWidget,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.border,
+                  },
                 ]}
               >
-                <Text style={{ fontSize: 14, color: theme.colors.fg }}>
-                  {barber.daysOff?.length
-                    ? t('barber.daysOffLabel', {
-                        days: [1, 2, 3, 4, 5, 6, 0]
-                          .filter((d) => barber.daysOff?.includes(d))
-                          .map((d) => t(`weekday.short.${d}`))
-                          .join(', '),
-                      })
-                    : t('barber.everyDay')}
-                </Text>
-                <Text style={{ fontSize: 14, color: theme.colors.muted }}>
-                  {barber.workingHours
-                    ? formatWorkingHours(barber.workingHours)
-                    : String.fromCharCode(8212)}
-                </Text>
+                {realBarberCoordinate ? (
+                  <BarberMapPreview
+                    coordinate={realBarberCoordinate}
+                    avatarUri={barber.avatar}
+                    initials={initials}
+                    rating={rating}
+                    height={160}
+                  />
+                ) : null}
+                <View style={styles.mapMeta}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <Icon name="pin" size={16} color={theme.colors.accent} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '500', color: theme.colors.fg }}>
+                        {addressLabel}
+                      </Text>
+                    </View>
+                  </View>
+                  {realBarberCoordinate ? (
+                  <Pressable
+                    style={[styles.navBtn, { backgroundColor: theme.colors.fg }]}
+                    onPress={() =>
+                      void openBarberDirections(realBarberCoordinate, { title: addressLabel })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={t('barber.directions')}
+                  >
+                    <Icon name="arrow-right" size={14} color={theme.colors.bg} />
+                    <Text style={{ color: theme.colors.bg, fontSize: 13, fontWeight: '600' }}>
+                      {t('barber.directions')}
+                    </Text>
+                  </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
+          ) : null}
 
-            {/* Mini map */}
-            <View
-              style={[
-                styles.mapWidget,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              {realBarberCoordinate ? (
-                <BarberMapPreview
-                  coordinate={realBarberCoordinate}
-                  avatarUri={barber.avatar}
-                  initials={initials}
-                  rating={rating}
-                  height={160}
-                />
-              ) : null}
-              <View style={styles.mapMeta}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                  <Icon name="pin" size={16} color={theme.colors.accent} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '500', color: theme.colors.fg }}>
-                      {addressLabel}
-                    </Text>
-                  </View>
-                </View>
-                {realBarberCoordinate ? (
-                <Pressable
-                  style={[styles.navBtn, { backgroundColor: theme.colors.fg }]}
-                  onPress={() =>
-                    void openBarberDirections(realBarberCoordinate, { title: addressLabel })
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={t('barber.directions')}
-                >
-                  <Icon name="arrow-right" size={14} color={theme.colors.bg} />
-                  <Text style={{ color: theme.colors.bg, fontSize: 13, fontWeight: '600' }}>
-                    {t('barber.directions')}
-                  </Text>
-                </Pressable>
+          {activeTab === 'services' ? (
+            <View style={styles.section}>
+              <View style={{ gap: 8 }}>
+                {(barber.services ?? []).map((s) => {
+                  const duration =
+                    s.durationMinutes && s.durationMinutes > 0
+                      ? s.durationMinutes
+                      : DEFAULT_SERVICE_DURATION_MINUTES;
+                  return (
+                    <View
+                      key={s.id}
+                      style={[
+                        styles.serviceRow,
+                        {
+                          backgroundColor: theme.colors.surface,
+                          borderColor: theme.colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{
+                            fontSize: 14,
+                            fontWeight: '600',
+                            color: theme.colors.fg,
+                          }}
+                        >
+                          {s.name}
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: theme.colors.muted,
+                            marginTop: 2,
+                          }}
+                        >
+                          {formatDurationMinutes(duration)}
+                        </Text>
+                      </View>
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          fontWeight: '600',
+                          color: theme.colors.fg,
+                        }}
+                      >
+                        {formatUZS(s.price)}
+                      </Text>
+                    </View>
+                  );
+                })}
+                {(barber.services ?? []).length === 0 ? (
+                  <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
                 ) : null}
               </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'services' ? (
-          <View style={styles.section}>
-            <View style={{ gap: 8 }}>
-              {(barber.services ?? []).map((s) => {
-                const duration =
-                  s.durationMinutes && s.durationMinutes > 0
-                    ? s.durationMinutes
-                    : DEFAULT_SERVICE_DURATION_MINUTES;
-                return (
-                  <View
-                    key={s.id}
-                    style={[
-                      styles.serviceRow,
-                      {
-                        backgroundColor: theme.colors.surface,
-                        borderColor: theme.colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={{
-                          fontSize: 14,
-                          fontWeight: '600',
-                          color: theme.colors.fg,
-                        }}
-                      >
-                        {s.name}
-                      </Text>
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          color: theme.colors.muted,
-                          marginTop: 2,
-                        }}
-                      >
-                        {formatDurationMinutes(duration)}
-                      </Text>
-                    </View>
-                    <Text
-                      style={{
-                        fontSize: 14,
-                        fontWeight: '600',
-                        color: theme.colors.fg,
-                      }}
-                    >
-                      {formatUZS(s.price)}
-                    </Text>
-                  </View>
-                );
-              })}
-              {(barber.services ?? []).length === 0 ? (
+          {activeTab === 'portfolio' ? (
+            <View style={styles.section}>
+              {(barber.images ?? []).length === 0 ? (
                 <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
-              ) : null}
+              ) : (
+                <View style={styles.portfolioGrid}>
+                  {(barber.images ?? []).map((uri, i) => (
+                    <View
+                      key={`${uri}-${i}`}
+                      style={[
+                        styles.portfolioTile,
+                        { width: portfolioTileWidth, height: portfolioTileHeight },
+                      ]}
+                    >
+                      <Image
+                        source={photoSource(uri)}
+                        style={StyleSheet.absoluteFillObject}
+                        contentFit="cover"
+                        transition={120}
+                        onError={() => handlePortfolioImageError(`${barber.id}:${i}`)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
-          </View>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'portfolio' ? (
-          <View style={styles.section}>
-            {(barber.images ?? []).length === 0 ? (
-              <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
-            ) : (
-              <View style={styles.portfolioGrid}>
-                {(barber.images ?? []).map((uri, i) => (
-                  <View
-                    key={`${uri}-${i}`}
-                    style={[
-                      styles.portfolioTile,
-                      { width: portfolioTileWidth, height: portfolioTileHeight },
-                    ]}
-                  >
-                    <Image
-                      source={photoSource(uri)}
-                      style={StyleSheet.absoluteFillObject}
-                      contentFit="cover"
-                      transition={120}
-                      onError={() => handlePortfolioImageError(`${barber.id}:${i}`)}
-                    />
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        ) : null}
-
-        {activeTab === 'reviews' ? (
-          <View style={styles.section}>
-            {reviewsQuery.isLoading ? (
-              <ActivityIndicator color={theme.colors.accent} />
-            ) : (reviewsQuery.data ?? []).length === 0 ? (
-              <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
-            ) : (
-              <View style={{ gap: 12 }}>
-                {(reviewsQuery.data ?? []).map((review) => (
-                  <View
-                    key={review.id}
-                    style={[
-                      styles.reviewCard,
-                      {
-                        backgroundColor: theme.colors.surface,
-                        borderColor: theme.colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={styles.reviewHead}>
+          {activeTab === 'reviews' ? (
+            <View style={styles.section}>
+              {reviewsQuery.isLoading ? (
+                <ActivityIndicator color={theme.colors.accent} />
+              ) : (reviewsQuery.data ?? []).length === 0 ? (
+                <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+              ) : (
+                <View style={{ gap: 12 }}>
+                  {(reviewsQuery.data ?? []).map((review) => (
+                    <View
+                      key={review.id}
+                      style={[
+                        styles.reviewCard,
+                        {
+                          backgroundColor: theme.colors.surface,
+                          borderColor: theme.colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={styles.reviewHead}>
+                        <Text
+                          style={{
+                            fontSize: 14,
+                            fontWeight: '600',
+                            color: theme.colors.fg,
+                            flex: 1,
+                          }}
+                        >
+                          {t('profile.role.client')}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: theme.colors.muted2 }}>
+                          {formatDayMonth(new Date(review.createdAt))}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 2, marginVertical: 6 }}>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Icon
+                            key={i}
+                            name="star"
+                            size={12}
+                            color={
+                              i < review.rating
+                                ? theme.colors.accent
+                                : theme.colors.border
+                            }
+                          />
+                        ))}
+                      </View>
                       <Text
                         style={{
-                          fontSize: 14,
-                          fontWeight: '600',
-                          color: theme.colors.fg,
-                          flex: 1,
+                          fontSize: 13,
+                          color: theme.colors.fg2,
+                          lineHeight: 20,
                         }}
                       >
-                        {t('profile.role.client')}
-                      </Text>
-                      <Text style={{ fontSize: 12, color: theme.colors.muted2 }}>
-                        {formatDayMonth(new Date(review.createdAt))}
+                        {review.comment}
                       </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', gap: 2, marginVertical: 6 }}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Icon
-                          key={i}
-                          name="star"
-                          size={12}
-                          color={
-                            i < review.rating
-                              ? theme.colors.accent
-                              : theme.colors.border
-                          }
-                        />
-                      ))}
-                    </View>
-                    <Text
-                      style={{
-                        fontSize: 13,
-                        color: theme.colors.fg2,
-                        lineHeight: 20,
-                      }}
-                    >
-                      {review.comment}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        ) : null}
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : null}
 
-        </View>
+          </View>
+        </StepSwipe>
 
         <View style={{ height: 40 }} />
       </Animated.ScrollView>

@@ -51,7 +51,7 @@ import { NextUpCard } from '../../../src/organisms/calendar/NextUpCard';
 import { DayGrid, gridOffset } from '../../../src/organisms/calendar/DayGrid';
 import { BookingSheet } from '../../../src/organisms/calendar/BookingSheet';
 import { MonthSheet } from '../../../src/organisms/calendar/MonthSheet';
-import { DaySwipe } from '../../../src/molecules/DaySwipe';
+import { StepSwipe } from '../../../src/molecules/StepSwipe';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 type Sheet = React.RefObject<React.ElementRef<typeof BottomSheetModal> | null>;
@@ -218,7 +218,7 @@ export default function BarberCalendarScreen() {
         <WeekStrip selected={selected} onSelect={setSelected} counts={counts} today={today} daysOff={daysOff} />
       </View>
 
-      <DaySwipe dayKey={String(day)} onStep={(delta) => setSelected((prev) => addLocalDays(prev, delta))}>
+      <StepSwipe stepKey={String(day)} onStep={(delta) => setSelected((prev) => addLocalDays(prev, delta))}>
         <View style={styles.dayHead}>
           <Text style={{ fontSize: 17, fontWeight: '600', color: theme.colors.fg }}>
             {`${formatWeekdayLong(selected)}, ${formatDayMonth(selected)}`}
@@ -315,7 +315,7 @@ export default function BarberCalendarScreen() {
             )}
           </View>
         </ScrollView>
-      </DaySwipe>
+      </StepSwipe>
 
       <BookingSheet sheetRef={bookingSheet} booking={opened} />
       <MonthSheet sheetRef={monthSheet} selected={selected} today={today} onPick={setSelected} daysOff={daysOff} />
