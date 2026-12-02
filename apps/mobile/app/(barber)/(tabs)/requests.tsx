@@ -6,8 +6,7 @@ import {
   View,
   Pressable,
 } from 'react-native';
-import { tabSwipeProps } from '../../../src/lib/tabSwipe';
-import { StepSwipe } from '../../../src/molecules/StepSwipe';
+import { Pager } from '../../../src/molecules/Pager';
 import { useTabScrollTop } from '../../../src/hooks/useTabScrollTop';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -64,17 +63,6 @@ export default function BarberRequestsScreen() {
 
   const bookings = bookingsQuery.data ?? [];
 
-  // The nearest visit first; declined ones the other way round, newest on top.
-  const filtered = bookings
-    .filter((b) => {
-      if (activeTab === 'incoming') return b.status === 'pending_confirmation';
-      return b.status === 'declined';
-    })
-    .sort((a, b) => {
-      const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-      return activeTab === 'incoming' ? diff : -diff;
-    });
-
   const incomingCount = bookings.filter(
     (b) => b.status === 'pending_confirmation',
   ).length;
@@ -84,108 +72,17 @@ export default function BarberRequestsScreen() {
     { key: 'declined', label: t('requests.declined') },
   ];
 
-  return (
-    <ScreenLayout>
-      {/* Fixed header — stays put while the content below scrolls */}
-      <View style={styles.header}>
-        <Text
-          style={{
-            fontSize: 28,
-            fontWeight: '700',
-            color: theme.colors.fg,
-            letterSpacing: -0.6,
-          }}
-        >
-          {t('requests.title')}
-        </Text>
-        {incomingCount > 0 && (
-          <View style={styles.countBadge}>
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: theme.colors.accent },
-              ]}
-            />
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '500',
-                color: theme.colors.accent,
-              }}
-            >
-              {t('requests.newCount', { count: incomingCount })}
-            </Text>
-          </View>
-        )}
-      </View>
-      <Text
-        style={{
-          paddingHorizontal: 20,
-          fontSize: 14,
-          color: theme.colors.muted,
-          marginTop: 2,
-        }}
-      >
-        {t('requests.subtitle')}
-      </Text>
-
-      {/* Fixed tabs */}
-      <View style={styles.tabsRow}>
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={[
-                styles.tabBtn,
-                {
-                  backgroundColor: isActive
-                    ? theme.colors.fg
-                    : theme.colors.surface,
-                  borderColor: isActive
-                    ? 'transparent'
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '500',
-                  color: isActive ? theme.colors.bg : theme.colors.muted,
-                }}
-              >
-                {tab.label}
-              </Text>
-              {tab.key === 'incoming' && incomingCount > 0 && (
-                <View
-                  style={[
-                    styles.badge,
-                    {
-                      backgroundColor: theme.colors.accent,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      fontSize: 10,
-                      fontWeight: '700',
-                      color: theme.colors.onAccent,
-                    }}
-                  >
-                    {incomingCount}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <StepSwipe {...tabSwipeProps(TAB_ORDER, activeTab, setActiveTab)}>
+  // The nearest visit first; declined ones the other way round, newest on top.
+  const renderTab = (tab: FilterTab) => {
+    const filtered = bookings
+      .filter((b) => (tab === 'incoming' ? b.status === 'pending_confirmation' : b.status === 'declined'))
+      .sort((x, y) => {
+        const diff = new Date(x.timestamp).getTime() - new Date(y.timestamp).getTime();
+        return tab === 'incoming' ? diff : -diff;
+      });
+    return (
         <ScrollView
-          ref={tabScroll}
+          ref={tab === activeTab ? tabScroll : undefined}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: tabBarPadding }}
           refreshControl={
@@ -333,7 +230,7 @@ export default function BarberRequestsScreen() {
                   </View>
 
                   {/* Actions */}
-                  {activeTab === 'incoming' && (
+                  {tab === 'incoming' && (
                     <View style={styles.actions}>
                       <CallClientButton phone={b.clientPhone} />
                       <BarberBookingActions
@@ -349,7 +246,116 @@ export default function BarberRequestsScreen() {
             })}
           </View>
         </ScrollView>
-      </StepSwipe>
+    );
+  };
+
+  return (
+    <ScreenLayout>
+      {/* Fixed header — stays put while the content below scrolls */}
+      <View style={styles.header}>
+        <Text
+          style={{
+            fontSize: 28,
+            fontWeight: '700',
+            color: theme.colors.fg,
+            letterSpacing: -0.6,
+          }}
+        >
+          {t('requests.title')}
+        </Text>
+        {incomingCount > 0 && (
+          <View style={styles.countBadge}>
+            <View
+              style={[
+                styles.dot,
+                { backgroundColor: theme.colors.accent },
+              ]}
+            />
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: '500',
+                color: theme.colors.accent,
+              }}
+            >
+              {t('requests.newCount', { count: incomingCount })}
+            </Text>
+          </View>
+        )}
+      </View>
+      <Text
+        style={{
+          paddingHorizontal: 20,
+          fontSize: 14,
+          color: theme.colors.muted,
+          marginTop: 2,
+        }}
+      >
+        {t('requests.subtitle')}
+      </Text>
+
+      {/* Fixed tabs */}
+      <View style={styles.tabsRow}>
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setActiveTab(tab.key)}
+              style={[
+                styles.tabBtn,
+                {
+                  backgroundColor: isActive
+                    ? theme.colors.fg
+                    : theme.colors.surface,
+                  borderColor: isActive
+                    ? 'transparent'
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '500',
+                  color: isActive ? theme.colors.bg : theme.colors.muted,
+                }}
+              >
+                {tab.label}
+              </Text>
+              {tab.key === 'incoming' && incomingCount > 0 && (
+                <View
+                  style={[
+                    styles.badge,
+                    {
+                      backgroundColor: theme.colors.accent,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 10,
+                      fontWeight: '700',
+                      color: theme.colors.onAccent,
+                    }}
+                  >
+                    {incomingCount}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Pager
+        index={TAB_ORDER.indexOf(activeTab)}
+        onIndexChange={(i) => setActiveTab(TAB_ORDER[i]!)}
+        min={0}
+        max={TAB_ORDER.length - 1}
+        preload
+        renderPage={(i) => renderTab(TAB_ORDER[i]!)}
+      />
     </ScreenLayout>
   );
 }
