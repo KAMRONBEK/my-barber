@@ -347,3 +347,16 @@ export function firstFreeStart(agenda: ReadonlyArray<AgendaItem>, day: Date): Da
   }
   return null;
 }
+
+/** Days since 1 Jan 1970 by the local calendar: one whole number for each day, in order. */
+export function dayNumber(d: Date): number {
+  const from = new Date(1970, 0, 1).getTime();
+  const to = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  // Rounding absorbs the hour a clock change adds or takes away.
+  return Math.round((to - from) / 86_400_000);
+}
+
+/** The local day at midnight for a number from `dayNumber`. */
+export function fromDayNumber(n: number): Date {
+  return new Date(1970, 0, 1 + n);
+}
