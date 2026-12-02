@@ -2,16 +2,7 @@
 // PUT /client/update with changed fields on Save.
 
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { TapToDismiss } from '../src/atoms/TapToDismiss';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { loadErrorKey } from '../src/lib/loadError';
 import { useRouter } from 'expo-router';
@@ -31,6 +22,7 @@ import { Icon } from '../src/atoms/Icon';
 import { Avatar } from '../src/atoms/Avatar';
 import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
+import { FormScreen } from '../src/templates/FormScreen';
 import { getMe, api, uploadClientAvatar } from '../src/lib/api';
 import { useAuthStore } from '../src/lib/auth';
 import { queryKeys, STALE } from '../src/lib/query';
@@ -43,7 +35,13 @@ export default function ProfileEditScreen() {
   const { t } = useTranslation();
   const setClient = useAuthStore((s) => s.setClient);
 
-  const { data: profile, isLoading, isError, error, refetch } = useQuery({
+  const {
+    data: profile,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.me,
     queryFn: getMe,
     staleTime: STALE.me,
@@ -159,9 +157,7 @@ export default function ProfileEditScreen() {
       if (!manipulated.base64) {
         throw new Error('Image processing failed');
       }
-      const uploadedUrl = await uploadClientAvatar(
-        `data:image/jpeg;base64,${manipulated.base64}`,
-      );
+      const uploadedUrl = await uploadClientAvatar(`data:image/jpeg;base64,${manipulated.base64}`);
       const fresh = await refetch();
       if (fresh.data) {
         await setClient(fresh.data);
@@ -175,150 +171,136 @@ export default function ProfileEditScreen() {
     }
   }
 
-  return (
-    <ScreenLayout>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-      >
+  if (isLoading || isError) {
+    return (
+      <ScreenLayout>
         <ScreenHeader title={t('profileEdit.title')} />
-
-        {isLoading ? (
-          <View style={styles.center}>
+        <View style={styles.center}>
+          {isLoading ? (
             <ActivityIndicator color={theme.colors.accent} />
-          </View>
-        ) : isError ? (
-          <View style={styles.center}>
+          ) : (
             <Text style={{ color: theme.colors.danger }}>{t(loadErrorKey(error))}</Text>
-          </View>
-        ) : (
-          <ScrollView
-            contentContainerStyle={styles.scroll}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+          )}
+        </View>
+      </ScreenLayout>
+    );
+  }
+
+  return (
+    <FormScreen
+      header={<ScreenHeader title={t('profileEdit.title')} />}
+      footer={
+        <>
+          {saveError ? (
+            <Text
+              style={{
+                color: theme.colors.danger,
+                fontSize: 13,
+                textAlign: 'center',
+              }}
+            >
+              {saveError}
+            </Text>
+          ) : null}
+          <Button
+            fullWidth
+            label={saving ? t('common.loading') : t('common.save')}
+            onPress={onSave}
+            disabled={saving}
+            loading={saving}
+            testID="edit-save"
+          />
+        </>
+      }
+    >
+      <>
+        {/* Avatar circle with camera overlay */}
+        <View style={styles.avatarWrap}>
+          <Pressable onPress={onChangePhoto} disabled={uploadingAvatar}>
+            <Avatar
+              size={88}
+              uri={avatarUri ?? profile?.avatar ?? undefined}
+              initials={`${firstName[0] ?? ''}${lastName[0] ?? ''}`}
+              ring
+            />
+            {uploadingAvatar ? (
+              <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            ) : null}
+            <View style={[styles.cameraBtn, { backgroundColor: theme.colors.accent }]}>
+              <Icon name="camera" size={14} color={theme.colors.onAccent} />
+            </View>
+          </Pressable>
+          <Pressable
+            style={{ marginTop: 14 }}
+            hitSlop={8}
+            onPress={onChangePhoto}
+            disabled={uploadingAvatar}
           >
-            <TapToDismiss>
-              {/* Avatar circle with camera overlay */}
-              <View style={styles.avatarWrap}>
-                <Pressable onPress={onChangePhoto} disabled={uploadingAvatar}>
-                  <Avatar
-                    size={88}
-                    uri={avatarUri ?? profile?.avatar ?? undefined}
-                    initials={`${firstName[0] ?? ''}${lastName[0] ?? ''}`}
-                    ring
-                  />
-                  {uploadingAvatar ? (
-                    <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
-                      <ActivityIndicator color="#fff" />
-                    </View>
-                  ) : null}
-                  <View
-                    style={[
-                      styles.cameraBtn,
-                      { backgroundColor: theme.colors.accent },
-                    ]}
-                  >
-                    <Icon name="camera" size={14} color={theme.colors.onAccent} />
-                  </View>
-                </Pressable>
-                <Pressable
-                  style={{ marginTop: 14 }}
-                  hitSlop={8}
-                  onPress={onChangePhoto}
-                  disabled={uploadingAvatar}
-                >
-                  <Text
-                    style={{
-                      color: theme.colors.accent,
-                      fontSize: 15,
-                      fontWeight: '600',
-                      letterSpacing: -0.1,
-                      textAlign: 'center',
-                    }}
-                  >
-                    {t('profileEdit.changePhoto')}
-                  </Text>
-                </Pressable>
-              </View>
+            <Text
+              style={{
+                color: theme.colors.accent,
+                fontSize: 15,
+                fontWeight: '600',
+                letterSpacing: -0.1,
+                textAlign: 'center',
+              }}
+            >
+              {t('profileEdit.changePhoto')}
+            </Text>
+          </Pressable>
+        </View>
 
-              {/* Form fields */}
-              <View style={styles.form}>
-                <Input
-                  label={t('profileEdit.firstName')}
-                  value={firstName}
-                  onChangeText={setFirstName}
-                  textContentType="givenName"
-                  testID="edit-firstName"
-                />
-                <Input
-                  label={t('profileEdit.lastName')}
-                  value={lastName}
-                  onChangeText={setLastName}
-                  textContentType="familyName"
-                  testID="edit-lastName"
-                />
-                {/* A phone username is the phone field below. */}
-                {!isPhoneUsername(username) && (
-                  <Input
-                    label={t('profileEdit.username')}
-                    value={username}
-                    editable={false}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    textContentType="username"
-                    testID="edit-username"
-                    style={{ opacity: 0.6 }}
-                  />
-                )}
-                {foreignPhone ? (
-                  <Input
-                    label={t('profileEdit.phone')}
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                    textContentType="telephoneNumber"
-                    testID="edit-phone"
-                  />
-                ) : (
-                  <PhoneInput
-                    label={t('profileEdit.phone')}
-                    value={phone}
-                    onChangeText={setPhone}
-                    testID="edit-phone"
-                  />
-                )}
-              </View>
-
-              {saveError ? (
-                <Text
-                  style={{
-                    color: theme.colors.danger,
-                    fontSize: 13,
-                    textAlign: 'center',
-                    marginBottom: 8,
-                    paddingHorizontal: 24,
-                  }}
-                >
-                  {saveError}
-                </Text>
-              ) : null}
-
-              <View style={styles.foot}>
-                <Button
-                  fullWidth
-                  label={saving ? t('common.loading') : t('common.save')}
-                  onPress={onSave}
-                  disabled={saving}
-                  loading={saving}
-                  testID="edit-save"
-                />
-              </View>
-            </TapToDismiss>
-          </ScrollView>
-        )}
-      </KeyboardAvoidingView>
-    </ScreenLayout>
+        {/* Form fields */}
+        <View style={styles.form}>
+          <Input
+            label={t('profileEdit.firstName')}
+            value={firstName}
+            onChangeText={setFirstName}
+            textContentType="givenName"
+            testID="edit-firstName"
+          />
+          <Input
+            label={t('profileEdit.lastName')}
+            value={lastName}
+            onChangeText={setLastName}
+            textContentType="familyName"
+            testID="edit-lastName"
+          />
+          {/* A phone username is the phone field below. */}
+          {!isPhoneUsername(username) && (
+            <Input
+              label={t('profileEdit.username')}
+              value={username}
+              editable={false}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="username"
+              testID="edit-username"
+              style={{ opacity: 0.6 }}
+            />
+          )}
+          {foreignPhone ? (
+            <Input
+              label={t('profileEdit.phone')}
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              textContentType="telephoneNumber"
+              testID="edit-phone"
+            />
+          ) : (
+            <PhoneInput
+              label={t('profileEdit.phone')}
+              value={phone}
+              onChangeText={setPhone}
+              testID="edit-phone"
+            />
+          )}
+        </View>
+      </>
+    </FormScreen>
   );
 }
 
@@ -328,9 +310,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  scroll: {
-    paddingBottom: 40,
   },
   avatarWrap: {
     alignItems: 'center',
@@ -357,11 +336,6 @@ const styles = StyleSheet.create({
     borderColor: '#fff',
   },
   form: {
-    paddingHorizontal: 24,
     gap: 4,
-  },
-  foot: {
-    padding: 24,
-    paddingTop: 20,
   },
 });
