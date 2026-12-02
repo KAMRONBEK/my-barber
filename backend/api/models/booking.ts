@@ -33,6 +33,8 @@ export interface Booking {
   declineReason?: string | null;
   cancellationReason?: string | null;
   previousTimestamp?: string | null;
+  /** How many times the client has moved this booking. */
+  clientRescheduleCount?: number;
   cancelledBy?: CancellationParty | null;
   completedAt?: string | null;
   /** Sum of service prices at completion time (minor units, e.g. UZS) */
@@ -104,6 +106,7 @@ export interface BookingResponse {
   declineReason?: string | null;
   cancellationReason?: string | null;
   previousTimestamp?: string | null;
+  clientRescheduleCount?: number;
   cancelledBy?: CancellationParty | null;
   completedAt?: string | null;
   clientArrivalResponse?: 'yes' | 'no' | null;
@@ -122,6 +125,8 @@ export interface BookingContract {
   status: BookingStatus;
   timestamp: string;
   previous_timestamp: string | null;
+  /** How many times the client has moved this booking. */
+  client_reschedule_count: number;
   cancellation_reason: string | null;
   barber_id: string;
   client_id: string;

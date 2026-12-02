@@ -14,6 +14,12 @@ export const SITE_URLS = {
 
 export const BOOKING_GRID_STEP_MINUTES = 15;
 
+/** A client may move a booking only while at least this many hours are left before it starts. */
+export const CLIENT_RESCHEDULE_CUTOFF_HOURS = 3;
+
+/** How many times a client may move one booking. The barber's own moves do not count. */
+export const CLIENT_RESCHEDULE_LIMIT = 1;
+
 /**
  * Default API base URL for mobile clients (resolved at build time).
  * Override at runtime with `EXPO_PUBLIC_API_BASE_URL` in `apps/mobile`.

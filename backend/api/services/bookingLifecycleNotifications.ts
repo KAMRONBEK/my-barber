@@ -128,6 +128,22 @@ const TEMPLATES: Record<
       },
     },
   },
+  // A client asks to move a booking; the barber answers it in the requests list.
+  booking_reschedule_requested: {
+    barber: {
+      notificationType: 'booking_request',
+      copy: {
+        uz: time => ({
+          title: "Ko'chirish so'rovi",
+          body: `Mijoz uchrashuvni ${time} ga ko'chirishni so'radi`,
+        }),
+        ru: time => ({
+          title: 'Просьба о переносе',
+          body: `Клиент просит перенести запись на ${time}`,
+        }),
+      },
+    },
+  },
   booking_confirmed: {
     client: {
       notificationType: 'booking_confirmed',

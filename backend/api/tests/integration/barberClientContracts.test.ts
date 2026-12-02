@@ -253,7 +253,7 @@ describe('barber / client contract routes (coverage)', () => {
         id: bookingId,
         barberId,
         clientId,
-        timestamp: new Date().toISOString(),
+        timestamp: '2099-07-19T10:00:00.000Z',
         status: 'confirmed',
         declineReason: null,
         cancellationReason: null,
@@ -266,14 +266,31 @@ describe('barber / client contract routes (coverage)', () => {
       });
     });
 
-    it('reschedules as client', async () => {
+    it('asks to move a booking as client: the new time waits for the barber', async () => {
       const token = signClientToken(clientId, 'client_cc');
       const res = await request(app)
         .post(`/client/bookings/${bookingId}/reschedule`)
         .set('Authorization', `Bearer ${token}`)
         .send({ timestamp: '2099-07-20T14:00:00.000Z' })
         .expect(200);
-      expect(res.body.data.booking.status).toBe('rescheduled');
+      expect(res.body.data.booking.status).toBe('pending_confirmation');
+      expect(res.body.data.booking.client_reschedule_count).toBe(1);
+      expect(res.body.data.booking.previous_timestamp).toBeTruthy();
+    });
+
+    it('refuses a second move by the client', async () => {
+      const token = signClientToken(clientId, 'client_cc');
+      await request(app)
+        .post(`/client/bookings/${bookingId}/reschedule`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ timestamp: '2099-07-20T14:00:00.000Z' })
+        .expect(200);
+      const again = await request(app)
+        .post(`/client/bookings/${bookingId}/reschedule`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ timestamp: '2099-07-21T14:00:00.000Z' })
+        .expect(409);
+      expect(again.body.code).toBe('RESCHEDULE_LIMIT');
     });
   });
 

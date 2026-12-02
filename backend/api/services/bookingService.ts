@@ -19,6 +19,10 @@ import {
 import { resolveMediaRefForApi } from './fileStorage';
 import { BookingError } from '../utils/bookingErrors';
 import {
+  CLIENT_RESCHEDULE_CUTOFF_HOURS,
+  CLIENT_RESCHEDULE_LIMIT,
+} from '../utils/rescheduleRules';
+import {
   EXPIRED_REASON,
   bookingDurationMinutes,
   effectiveBookingStatus,
@@ -413,6 +417,7 @@ export class BookingServiceClass {
         cancellationReason:
           bookingData.cancellationReason ?? (expired ? EXPIRED_REASON : null),
         previousTimestamp: bookingData.previousTimestamp ?? null,
+        clientRescheduleCount: bookingData.clientRescheduleCount ?? 0,
         cancelledBy: bookingData.cancelledBy ?? null,
         completedAt: bookingData.completedAt ?? null,
         clientArrivalResponse: bookingData.clientArrivalResponse ?? null,
@@ -552,6 +557,21 @@ export class BookingServiceClass {
     const timestamp = parseStartTime(newTimestamp);
     const { barberId } = bookingRow;
 
+    // A client moves a booking once, and not close to its start: the barber
+    // has planned the day around it.
+    const byClient = party === 'client';
+    const movedBefore = bookingRow.clientRescheduleCount ?? 0;
+    if (byClient) {
+      if (movedBefore >= CLIENT_RESCHEDULE_LIMIT) {
+        throw new BookingError('RESCHEDULE_LIMIT');
+      }
+      const hoursLeft =
+        (new Date(bookingRow.timestamp).getTime() - Date.now()) / 3_600_000;
+      if (hoursLeft < CLIENT_RESCHEDULE_CUTOFF_HOURS) {
+        throw new BookingError('RESCHEDULE_TOO_LATE');
+      }
+    }
+
     await this.firestore.runTransaction(async tx => {
       const lockRef = this.firestore
         .collection(COLLECTIONS.BOOKING_LOCKS)
@@ -583,17 +603,23 @@ export class BookingServiceClass {
       tx.update(
         this.firestore.collection(COLLECTIONS.BOOKINGS).doc(bookingId),
         {
-          status: 'rescheduled',
+          // The barber moving a visit is final. A client's new time is a
+          // request: the barber answers it like any other.
+          status: byClient ? 'pending_confirmation' : 'rescheduled',
           previousTimestamp: bookingRow.timestamp,
           timestamp,
           cancellationReason: reason ?? null,
+          ...(byClient ? { clientRescheduleCount: movedBefore + 1 } : {}),
           updatedAt: new Date(),
         }
       );
       tx.set(lockRef, { updatedAt: new Date() });
     });
 
-    await this.settleLifecycleNotifications('booking_rescheduled', bookingId);
+    await this.settleLifecycleNotifications(
+      byClient ? 'booking_reschedule_requested' : 'booking_rescheduled',
+      bookingId
+    );
 
     return this.getBookingById(bookingId);
   }
