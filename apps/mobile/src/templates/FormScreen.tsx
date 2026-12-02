@@ -19,13 +19,22 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  KeyboardState,
+  useAnimatedKeyboard,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { ScreenLayout } from './ScreenLayout';
 import { TapToDismiss } from '../atoms/TapToDismiss';
 import { RevealFocusedContext, revealDistance } from '../lib/revealContext';
 
 /** Space between the button and the keyboard, or the bottom of the screen. */
 const GAP = 12;
+/** How long the footer takes to follow a change of the keyboard's height after it has opened. */
+const GLIDE_MS = 180;
 /** Long enough for the keyboard to arrive and the footer to settle. */
 const KEYBOARD_MS = 340;
 
@@ -36,13 +45,23 @@ interface Props {
   scrollRef?: RefObject<ScrollView | null>;
 }
 
-// iOS reports the keyboard's position while it moves, so the footer follows it.
+// iOS reports the keyboard's position while it moves, so the footer follows it
+// frame by frame. Once the keyboard has stopped, its height can still change:
+// the system adds its suggestion bar ("Passwords") a moment after it opens.
+// That change glides instead of jumping.
 const FollowingFooter: React.FC<PropsWithChildren<{ rest: number }>> = ({ rest, children }) => {
   const keyboard = useAnimatedKeyboard();
-  const lift = useAnimatedStyle(() => ({
-    paddingBottom: Math.max(keyboard.height.value + GAP, rest),
-  }));
-  return <Animated.View style={[styles.footer, lift]}>{children}</Animated.View>;
+  const lift = useSharedValue(rest);
+  useAnimatedReaction(
+    () => ({ height: keyboard.height.value, state: keyboard.state.value }),
+    (now) => {
+      const target = Math.max(now.height + GAP, rest);
+      const moving = now.state === KeyboardState.OPENING || now.state === KeyboardState.CLOSING;
+      lift.value = moving ? target : withTiming(target, { duration: GLIDE_MS });
+    },
+  );
+  const style = useAnimatedStyle(() => ({ paddingBottom: lift.value }));
+  return <Animated.View style={[styles.footer, style]}>{children}</Animated.View>;
 };
 
 export const FormScreen: React.FC<PropsWithChildren<Props>> = ({
