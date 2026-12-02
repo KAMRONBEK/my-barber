@@ -38,9 +38,11 @@ import { cancelBooking, getBarbers } from '../lib/api';
 import {
   PAST_QUERY_KEY,
   UPCOMING_QUERY_KEY,
+  canClientReschedule,
   fetchClientBookings,
   listState,
   showCancelledBooking,
+  waitsForNewTime,
   type ClientBooking,
 } from '../lib/bookings';
 import { bookingErrorKey } from '../lib/bookingErrors';
@@ -51,6 +53,7 @@ import {
   formatWeekdayShort,
   formatDayMonth,
   formatTimeRange,
+  formatTimeOfDay,
   effectiveBookingStatus,
 } from '../lib/format';
 import type { AppTheme } from '../lib/restyle';
@@ -728,6 +731,43 @@ export const BookingHistoryScreen: React.FC = () => {
                         void Linking.openURL(`tel:${phoneByBarber.get(activeItem.barber_id)}`)
                       }
                       testID="booking-call"
+                    />
+                  ) : null}
+
+                  {waitsForNewTime(activeItem) ? (
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        color: theme.colors.warning,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {[
+                        t('clientReschedule.waiting'),
+                        activeItem.previous_timestamp
+                          ? t('clientReschedule.was', {
+                              when: `${formatDayMonth(new Date(activeItem.previous_timestamp))} · ${formatTimeOfDay(new Date(activeItem.previous_timestamp))}`,
+                            })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join('. ')}
+                    </Text>
+                  ) : null}
+
+                  {canClientReschedule(activeItem) ? (
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      label={t('clientReschedule.action')}
+                      onPress={() => {
+                        sheetRef.current?.dismiss();
+                        router.push({
+                          pathname: '/move-booking/[bookingId]',
+                          params: { bookingId: activeItem.id },
+                        } as any);
+                      }}
+                      testID="booking-move"
                     />
                   ) : null}
 

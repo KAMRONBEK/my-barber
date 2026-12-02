@@ -26,6 +26,8 @@ export interface UpcomingBannerProps {
   /** While true nothing is claimed about bookings yet. */
   isLoading?: boolean;
   onPress?: () => void;
+  /** Shown only while the client may still move the booking. */
+  onReschedule?: () => void;
 }
 
 export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
@@ -35,6 +37,7 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
   isError,
   isLoading,
   onPress,
+  onReschedule,
 }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
@@ -102,21 +105,37 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
       accessibilityRole="button"
       accessibilityLabel={t('home.viewBooking')}
     >
-      <View style={[styles.pill, { borderColor: 'rgba(255,255,255,0.2)' }]}>
-        <View
-          style={[styles.pillDot, { backgroundColor: theme.colors.success }]}
-        />
-        <Text
-          style={{
-            color: '#fff',
-            fontSize: 10,
-            fontWeight: '600',
-            letterSpacing: 1,
-            textTransform: 'uppercase',
-          }}
-        >
-          {t('home.upcomingEyebrow')}
-        </Text>
+      <View style={styles.topRow}>
+        <View style={[styles.pill, { borderColor: 'rgba(255,255,255,0.2)' }]}>
+          <View
+            style={[styles.pillDot, { backgroundColor: theme.colors.success }]}
+          />
+          <Text
+            style={{
+              color: '#fff',
+              fontSize: 10,
+              fontWeight: '600',
+              letterSpacing: 1,
+              textTransform: 'uppercase',
+            }}
+          >
+            {t('home.upcomingEyebrow')}
+          </Text>
+        </View>
+        {onReschedule ? (
+          <Pressable
+            onPress={onReschedule}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('clientReschedule.action')}
+            style={[styles.moveButton, { borderColor: 'rgba(255,255,255,0.35)' }]}
+            testID="upcoming-move"
+          >
+            <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>
+              {t('clientReschedule.action')}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.bottom}>
@@ -190,6 +209,15 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  moveButton: {
+    height: 26,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pill: {
     alignSelf: 'flex-start',

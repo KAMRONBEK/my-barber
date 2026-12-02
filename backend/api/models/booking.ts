@@ -93,6 +93,8 @@ export interface BookingDetails {
   durationMinutes?: number;
   seriesId?: string;
   repeat?: BlockRepeat;
+  /** A booking that was moved: the time it had before. */
+  previousTimestamp?: string;
 }
 
 export interface BookingResponse {

@@ -11,6 +11,8 @@ const BY_CODE: Record<string, string> = {
   INVALID_SERVICES: 'bookingErrors.invalidServices',
   BARBER_NOT_AVAILABLE: 'bookingErrors.barberUnavailable',
   NOT_STARTED: 'bookingErrors.notStarted',
+  RESCHEDULE_TOO_LATE: 'bookingErrors.rescheduleTooLate',
+  RESCHEDULE_LIMIT: 'bookingErrors.rescheduleLimit',
 };
 
 export function bookingErrorKey(error: unknown, fallback = 'common.error'): string {

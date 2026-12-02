@@ -397,7 +397,8 @@
     "duration": "Davomiyligi",
     "declineBtn": "Rad etish",
     "acceptBtn": "Qabul qilish",
-    "empty": "Hozircha so'rovlar yo'q"
+    "empty": "Hozircha so'rovlar yo'q",
+    "moved": "Ko'chirishni so'rayapti · avval {{when}}"
   },
   "earnings": {
     "totalEarnings": "Jami daromad",
@@ -591,7 +592,9 @@
     "barberUnavailable": "Bu sartarosh hozir yozuv qabul qilmaydi.",
     "notStarted": "Tashrif hali boshlanmagan.",
     "changed": "Yozuv holati o'zgargan. Ro'yxat yangilandi.",
-    "dayOff": "Bu kuni sartarosh ishlamaydi. Boshqa kunni tanlang."
+    "dayOff": "Bu kuni sartarosh ishlamaydi. Boshqa kunni tanlang.",
+    "rescheduleTooLate": "Yozuvni boshlanishidan kamida 3 soat oldin ko'chirish mumkin. Sartarosh bilan bog'laning.",
+    "rescheduleLimit": "Bu yozuv allaqachon ko'chirilgan. Ikkinchi marta ko'chirib bo'lmaydi: yozuvni bekor qiling yoki sartarosh bilan bog'laning."
   },
   "review": {
     "title": "Sharh",
@@ -716,5 +719,16 @@
     "title": "Rasmlarga ruxsat yo'q",
     "body": "Rasm tanlash uchun telefon sozlamalarida rasmlarga ruxsat bering.",
     "openSettings": "Sozlamalarni ochish"
+  },
+  "clientReschedule": {
+    "title": "Yozuvni ko'chirish",
+    "current": "Hozir: {{when}}",
+    "note": "Yangi vaqtni sartarosh tasdiqlashi kerak. Yozuvni bir marta, boshlanishidan kamida {{hours}} soat oldin ko'chirish mumkin.",
+    "submit": "Tasdiqlashga yuborish",
+    "action": "Ko'chirish",
+    "sent": "Yangi vaqt sartaroshga yuborildi",
+    "waiting": "Yangi vaqt tasdiqlanishini kutmoqda",
+    "was": "Avval: {{when}}",
+    "notFound": "Yozuv topilmadi yoki uni endi ko'chirib bo'lmaydi."
   }
 }

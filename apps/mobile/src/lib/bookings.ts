@@ -5,6 +5,7 @@
 // first poisoned the other's cache entry with the wrong shape.
 
 import type { QueryClient } from '@tanstack/react-query';
+import { CLIENT_RESCHEDULE_CUTOFF_HOURS, CLIENT_RESCHEDULE_LIMIT } from '@my-barber/config';
 import { api } from './api';
 
 // The wire contract has no embedded barber display info, only barber_id —
@@ -35,6 +36,10 @@ export interface ClientBooking {
   status: string;
   barber_id: string;
   cancellation_reason?: string | null;
+  /** Set when the booking was moved: the time it had before. */
+  previous_timestamp?: string | null;
+  /** How many times the client has moved it. */
+  client_reschedule_count?: number;
   reviewed?: boolean;
   services?: Array<{ name: string; price: number; durationMinutes?: number }>;
 }
@@ -51,6 +56,25 @@ export async function fetchClientBookings(
     { params: { status } },
   );
   return r.data.data?.items ?? [];
+}
+
+const MOVABLE_STATUSES = new Set(['pending_confirmation', 'confirmed', 'rescheduled']);
+
+/**
+ * Whether the client may still move this booking: it is alive, has not been
+ * moved by them already, and there is time before it starts. The server checks
+ * the same rules; this only decides whether to offer the button.
+ */
+export function canClientReschedule(item: ClientBooking, now: number = Date.now()): boolean {
+  if (!MOVABLE_STATUSES.has(item.status)) return false;
+  if ((item.client_reschedule_count ?? 0) >= CLIENT_RESCHEDULE_LIMIT) return false;
+  const hoursLeft = (new Date(item.timestamp).getTime() - now) / 3_600_000;
+  return hoursLeft >= CLIENT_RESCHEDULE_CUTOFF_HOURS;
+}
+
+/** Moved by the client and waiting for the barber to answer. */
+export function waitsForNewTime(item: ClientBooking): boolean {
+  return item.status === 'pending_confirmation' && !!item.previous_timestamp;
 }
 
 /** The soonest visit that is still ahead. */

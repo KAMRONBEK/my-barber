@@ -332,6 +332,14 @@ export default function BarberRequestsScreen() {
                     </View>
                   </View>
 
+                  {activeTab === 'incoming' && b.previousTimestamp ? (
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: theme.colors.warning, marginTop: 10 }}>
+                      {t('requests.moved', {
+                        when: `${formatDayMonth(new Date(b.previousTimestamp))} · ${formatTimeOfDay(new Date(b.previousTimestamp))}`,
+                      })}
+                    </Text>
+                  ) : null}
+
                   {/* Actions */}
                   {activeTab === 'incoming' && (
                     <View style={styles.actions}>

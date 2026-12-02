@@ -802,6 +802,9 @@ export class BarberServiceClass {
             services: bookedServices,
             ...(isWalkIn ? { kind } : {}),
             ...(isWalkIn && bookingData.note ? { note: bookingData.note } : {}),
+            ...(bookingData.previousTimestamp
+              ? { previousTimestamp: bookingData.previousTimestamp }
+              : {}),
           };
         })
       );

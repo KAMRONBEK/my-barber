@@ -41,7 +41,12 @@ import {
 import { fontFamilies } from '@my-barber/ui';
 import type { AppTheme } from '../lib/restyle';
 import { ratingScore } from '../lib/rating';
-import { UPCOMING_QUERY_KEY, fetchClientBookings, nextBooking } from '../lib/bookings';
+import {
+  UPCOMING_QUERY_KEY,
+  canClientReschedule,
+  fetchClientBookings,
+  nextBooking,
+} from '../lib/bookings';
 
 export const HomeScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
@@ -222,6 +227,15 @@ export const HomeScreen: React.FC = () => {
             isLoading={upcomingQuery.isPending}
             // With nothing booked the card invites the client to find a barber.
             onPress={() => router.push((upcoming ? '/bookings' : '/(tabs)/search') as any)}
+            onReschedule={
+              upcoming && canClientReschedule(upcoming)
+                ? () =>
+                    router.push({
+                      pathname: '/move-booking/[bookingId]',
+                      params: { bookingId: upcoming.id },
+                    } as any)
+                : undefined
+            }
           />
         </View>
 

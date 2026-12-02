@@ -227,6 +227,30 @@ describe('barber misc routes', () => {
       expect(res.body.data.length).toBe(1);
     });
 
+    it('shows the barber the time a moved booking had before', async () => {
+      seedApprovedBarber('ord3');
+      seedClient('cord3');
+      seedDoc(COLLECTIONS.BOOKINGS, 'ord-moved', {
+        id: 'ord-moved',
+        barberId: 'ord3',
+        clientId: 'cord3',
+        timestamp: '2099-03-05T10:00:00.000Z',
+        previousTimestamp: '2099-03-04T10:00:00.000Z',
+        status: 'pending_confirmation',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      const token = signBarberToken('ord3', 'b_ord3');
+
+      const res = await request(app)
+        .get('/barber/bookings')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.data[0].previousTimestamp).toBe(
+        '2099-03-04T10:00:00.000Z'
+      );
+    });
+
     it('returns 400 for invalid date', async () => {
       seedApprovedBarber('ord2');
       const token = signBarberToken('ord2', 'b_ord2');
