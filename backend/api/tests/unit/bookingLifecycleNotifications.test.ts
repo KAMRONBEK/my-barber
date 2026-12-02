@@ -63,9 +63,7 @@ describe('bookingLifecycleNotifications', () => {
     ).toEqual([]);
     expect(
       getBookingLifecycleDeliveries('booking_cancelled', bookingSnapshot())
-    ).toEqual(
-      []
-    );
+    ).toEqual([]);
   });
 
   it('includes cancelled_by string in push data when present', () => {
@@ -88,5 +86,33 @@ describe('bookingLifecycleNotifications', () => {
     );
     expect(deliveries).toHaveLength(1);
     expect(deliveries[0].recipientType).toBe('barber');
+  });
+
+  it('tells the barber about a request to move a booking, with the new time', () => {
+    const [ru] = getBookingLifecycleDeliveries(
+      'booking_reschedule_requested',
+      bookingSnapshot(),
+      undefined,
+      { barber: 'ru' }
+    );
+    expect(ru.recipientType).toBe('barber');
+    // The barber answers it in the requests list, like a new request.
+    expect(ru.notificationType).toBe('booking_request');
+    expect(ru.title).toBe('Просьба о переносе');
+    expect(ru.body).toMatch(/^Клиент просит перенести запись на .+\d/);
+
+    const [uz] = getBookingLifecycleDeliveries(
+      'booking_reschedule_requested',
+      bookingSnapshot()
+    );
+    expect(uz.title).toBe("Ko'chirish so'rovi");
+  });
+
+  it('sends the client of a requested move nothing: they just asked', () => {
+    const out = getBookingLifecycleDeliveries(
+      'booking_reschedule_requested',
+      bookingSnapshot()
+    );
+    expect(out.map(d => d.recipientType)).toEqual(['barber']);
   });
 });

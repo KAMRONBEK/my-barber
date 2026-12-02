@@ -458,6 +458,8 @@ export interface BarberBookingDetail {
   durationMinutes?: number;
   seriesId?: string;
   repeat?: BlockRepeat;
+  /** A booking that was moved: the time it had before. */
+  previousTimestamp?: string;
 }
 
 export type BlockRepeat = 'none' | 'daily' | 'weekdays' | 'weekly';
@@ -525,6 +527,18 @@ export async function deleteTimeBlock(
   scope: 'one' | 'future' = 'one',
 ): Promise<void> {
   await api.delete(`/barber/time-blocks/${encodeURIComponent(blockId)}`, { params: { scope } });
+}
+
+/** The client asks to move a booking; the barber still has to confirm the new time. */
+export async function rescheduleClientBooking(
+  bookingId: string,
+  timestamp: string,
+): Promise<BookingContract> {
+  const r = await api.post<OkData<{ booking: BookingContract }>>(
+    `/client/bookings/${encodeURIComponent(bookingId)}/reschedule`,
+    { timestamp },
+  );
+  return r.data.data.booking;
 }
 
 export async function rescheduleBarberBooking(

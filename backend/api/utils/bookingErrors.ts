@@ -9,6 +9,8 @@ const BOOKING_ERRORS = {
   BARBER_NOT_AVAILABLE: [404, 'Barber is not available for booking'],
   SLOT_TAKEN: [409, 'This time is already booked'],
   NOT_STARTED: [409, 'Booking has not started yet'],
+  RESCHEDULE_TOO_LATE: [409, 'Too late to move this booking'],
+  RESCHEDULE_LIMIT: [409, 'This booking was already moved'],
 } as const;
 
 export type BookingErrorCode = keyof typeof BOOKING_ERRORS;

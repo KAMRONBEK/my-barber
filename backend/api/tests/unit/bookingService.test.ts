@@ -223,6 +223,109 @@ describe('bookingService', () => {
       expect(out?.status).toBe('rescheduled');
     });
 
+    describe('a client moving a booking', () => {
+      const hoursFromNow = (h: number) =>
+        new Date(Date.now() + h * 3_600_000).toISOString();
+
+      it('turns a confirmed booking into a request the barber must answer', async () => {
+        seedBarber(barberId);
+        seedConfirmedBooking('cr-confirmed');
+        const out = await bookingService.rescheduleBooking(
+          'client',
+          clientId,
+          'cr-confirmed',
+          '2099-12-12T00:00:00.000Z',
+          null
+        );
+        expect(out?.status).toBe('pending_confirmation');
+        expect(out?.previousTimestamp).toBe('2099-01-01T00:00:00.000Z');
+        expect(out?.clientRescheduleCount).toBe(1);
+      });
+
+      it('keeps a request that was never confirmed a request', async () => {
+        seedBarber(barberId);
+        seedPendingBooking('cr-pending');
+        const out = await bookingService.rescheduleBooking(
+          'client',
+          clientId,
+          'cr-pending',
+          '2099-12-12T00:00:00.000Z',
+          null
+        );
+        expect(out?.status).toBe('pending_confirmation');
+      });
+
+      it('allows one move only', async () => {
+        seedBarber(barberId);
+        seedConfirmedBooking('cr-twice');
+        await bookingService.rescheduleBooking(
+          'client',
+          clientId,
+          'cr-twice',
+          '2099-12-12T00:00:00.000Z',
+          null
+        );
+        await expect(
+          bookingService.rescheduleBooking(
+            'client',
+            clientId,
+            'cr-twice',
+            '2099-12-13T00:00:00.000Z',
+            null
+          )
+        ).rejects.toMatchObject({ code: 'RESCHEDULE_LIMIT' });
+      });
+
+      it('refuses a move less than 3 hours before the start', async () => {
+        seedBarber(barberId);
+        seedConfirmedBooking('cr-late', hoursFromNow(2));
+        await expect(
+          bookingService.rescheduleBooking(
+            'client',
+            clientId,
+            'cr-late',
+            '2099-12-12T00:00:00.000Z',
+            null
+          )
+        ).rejects.toMatchObject({ code: 'RESCHEDULE_TOO_LATE' });
+      });
+
+      it('allows a move 4 hours before the start', async () => {
+        seedBarber(barberId);
+        seedConfirmedBooking('cr-ok', hoursFromNow(4));
+        const out = await bookingService.rescheduleBooking(
+          'client',
+          clientId,
+          'cr-ok',
+          '2099-12-12T00:00:00.000Z',
+          null
+        );
+        expect(out?.status).toBe('pending_confirmation');
+      });
+
+      it('does not hold the barber to either rule', async () => {
+        seedBarber(barberId);
+        seedConfirmedBooking('cr-barber', hoursFromNow(1));
+        const first = await bookingService.rescheduleBooking(
+          'barber',
+          barberId,
+          'cr-barber',
+          '2099-12-12T00:00:00.000Z',
+          null
+        );
+        const second = await bookingService.rescheduleBooking(
+          'barber',
+          barberId,
+          'cr-barber',
+          '2099-12-13T00:00:00.000Z',
+          null
+        );
+        expect(first?.status).toBe('rescheduled');
+        expect(second?.status).toBe('rescheduled');
+        expect(second?.clientRescheduleCount).toBe(0);
+      });
+    });
+
     it('markNoShow only works on confirmed/rescheduled', async () => {
       seedConfirmedBooking('lc-ns', PAST);
       const out = await bookingService.markNoShow(barberId, 'lc-ns');

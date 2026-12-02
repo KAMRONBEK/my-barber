@@ -259,6 +259,7 @@ export default function RootLayout() {
             segments[0] === 'notifications' ||
             segments[0] === 'bookings' ||
             (segments[0] as string) === 'review' ||
+            (segments[0] as string) === 'move-booking' ||
             segments[0] === 'saved-barbers';
           if (!onValidClientScreen) {
             router.replace('/(tabs)' as any);

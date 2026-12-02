@@ -41,6 +41,7 @@ export function bookingResponseToContract(o: BookingResponse): BookingContract {
     status,
     timestamp: o.timestamp,
     previous_timestamp: o.previousTimestamp ?? null,
+    client_reschedule_count: o.clientRescheduleCount ?? 0,
     cancellation_reason: cancellation,
     barber_id: o.barberId,
     client_id: o.clientId,
