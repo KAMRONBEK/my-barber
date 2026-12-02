@@ -185,6 +185,15 @@ export const AgendaList: React.FC<AgendaListProps> = ({ items, day, dayOff, now,
                   {t('calendar.markOutcome')}
                 </Text>
               ) : null}
+              {item.nowAt !== undefined ? (
+                <View style={[styles.nowRow, styles.nowInside]} testID="agenda-now">
+                  <View style={[styles.nowDot, { backgroundColor: theme.colors.danger }]} />
+                  <View style={[styles.nowLine, { backgroundColor: theme.colors.danger }]} />
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: theme.colors.danger }}>
+                    {`${t('calendar.now')} · ${formatTimeOfDay(new Date(item.nowAt))}`}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </Pressable>
         );
@@ -281,6 +290,8 @@ const styles = StyleSheet.create({
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   slot: { width: '23%', minHeight: 44, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 38 },
+  // Inside a card the row spans its own width, with a little room above it.
+  nowInside: { paddingLeft: 0, marginTop: 8 },
   nowDot: { width: 7, height: 7, borderRadius: 3.5 },
   nowLine: { flex: 1, height: 1 },
   empty: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 20 },

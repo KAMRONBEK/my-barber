@@ -145,8 +145,8 @@ export function openingWindow(workingHours: unknown): DayWindow {
 }
 
 export type AgendaItem =
-  | { type: 'visit'; key: string; booking: CalendarBooking; start: number; end: number }
-  | { type: 'block'; key: string; booking: CalendarBooking; start: number; end: number }
+  | { type: 'visit'; key: string; booking: CalendarBooking; start: number; end: number; nowAt?: number }
+  | { type: 'block'; key: string; booking: CalendarBooking; start: number; end: number; nowAt?: number }
   | { type: 'free'; key: string; start: number; end: number; minutes: number }
   | { type: 'now'; key: string; start: number };
 
@@ -234,7 +234,13 @@ export function buildAgenda(input: {
   free(cursor, limit);
 
   if (isToday && now >= dayStart + view.open * MIN && now < limit) {
-    items.push({ type: 'now', key: 'now', start: now });
+    // While a visit is going on, "now" is inside it, not after it.
+    const during = items.find(
+      (i): i is Extract<AgendaItem, { type: 'visit' | 'block' }> =>
+        (i.type === 'visit' || i.type === 'block') && now > i.start && now < i.end,
+    );
+    if (during) during.nowAt = now;
+    else items.push({ type: 'now', key: 'now', start: now });
   }
 
   const rank = { now: 0, free: 1, visit: 2, block: 2 } as const;

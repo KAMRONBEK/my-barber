@@ -77,6 +77,43 @@ describe('day agenda', () => {
     expect(free[1]).toMatchObject({ start: at(11).getTime() });
   });
 
+  it('puts "now" inside a visit that is going on, not after it', () => {
+    const agenda = buildAgenda({
+      bookings: [visit('a', 14, 0, 40), block('lunch', 18, 60)],
+      day,
+      window: { open: 9 * 60, close: 20 * 60 },
+      now: at(14, 13).getTime(),
+    });
+    expect(agenda.some((i) => i.type === 'now')).toBe(false);
+    const going = agenda.find((i) => i.type === 'visit');
+    expect(going).toMatchObject({ nowAt: at(14, 13).getTime() });
+    // The block later in the day is untouched.
+    expect(agenda.find((i) => i.type === 'block')).not.toHaveProperty('nowAt');
+  });
+
+  it('also puts "now" inside a time block that is going on', () => {
+    const agenda = buildAgenda({
+      bookings: [block('lunch', 13, 60)],
+      day,
+      window,
+      now: at(13, 20).getTime(),
+    });
+    expect(agenda.some((i) => i.type === 'now')).toBe(false);
+    expect(agenda.find((i) => i.type === 'block')).toMatchObject({ nowAt: at(13, 20).getTime() });
+  });
+
+  it('keeps "now" as its own line between visits', () => {
+    const agenda = buildAgenda({ bookings: [visit('a', 10, 0, 30), visit('b', 15, 0, 30)], day, window, now: at(12, 10).getTime() });
+    expect(agenda.some((i) => i.type === 'now')).toBe(true);
+    expect(agenda.filter((i) => i.type === 'visit').every((i) => !('nowAt' in i))).toBe(true);
+  });
+
+  it('keeps "now" before a visit that starts at this very minute', () => {
+    const agenda = buildAgenda({ bookings: [visit('a', 14, 0, 30)], day, window: { open: 9 * 60, close: 20 * 60 }, now: at(14, 0).getTime() });
+    expect(agenda.find((i) => i.type === 'visit')).not.toHaveProperty('nowAt');
+    expect(agenda.some((i) => i.type === 'now')).toBe(true);
+  });
+
   it('does not offer the past as free time today and marks now', () => {
     const agenda = buildAgenda({
       bookings: [visit('a', 15, 0, 30)],
