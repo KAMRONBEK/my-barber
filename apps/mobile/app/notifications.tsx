@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
+  FlatList,
   StyleSheet,
   View,
 } from 'react-native';
@@ -256,11 +256,17 @@ export default function NotificationsScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={notifications}
+          keyExtractor={(notif) => notif.id}
+          // The rows read `answering` and the awaiting set, which are not part of `data`.
+          extraData={`${answering ?? ''}|${[...awaitingAnswer].join(',')}`}
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
-        >
-          {notifications.map((notif) => {
+          initialNumToRender={10}
+          windowSize={7}
+          removeClippedSubviews
+          renderItem={({ item: notif }) => {
             const cfg = TYPE_CONFIG[notif.type] ?? TYPE_CONFIG.system;
             return (
               <Pressable
@@ -381,8 +387,8 @@ export default function NotificationsScreen() {
                 </View>
               </Pressable>
             );
-          })}
-        </ScrollView>
+          }}
+        />
       )}
     </ScreenLayout>
   );

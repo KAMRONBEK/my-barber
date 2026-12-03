@@ -7,7 +7,7 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  ScrollView,
+  FlatList,
   StyleSheet,
   View,
 } from 'react-native';
@@ -80,6 +80,10 @@ type Segment = 'upcoming' | 'past';
 
 type BookingHistoryItem = ClientBooking;
 
+type HistoryRow =
+  | { kind: 'label'; key: string; label: string; first: boolean }
+  | { kind: 'item'; key: string; item: BookingHistoryItem; afterLabel: boolean };
+
 interface BookingsByWeek {
   label: string;
   items: BookingHistoryItem[];
@@ -137,7 +141,7 @@ function groupByWeek(
 export const BookingHistoryScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
-  const tabScroll = useTabScrollTop();
+  const tabScroll = useTabScrollTop<FlatList<HistoryRow>>();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -273,6 +277,143 @@ export const BookingHistoryScreen: React.FC = () => {
     );
   };
 
+  // One booking card. `afterLabel` is true for the first card under a week label.
+  const renderBooking = (item: BookingHistoryItem, afterLabel: boolean) => {
+    const start = new Date(item.timestamp);
+    const total = (item.services ?? []).reduce(
+      (sum, s) => sum + s.price,
+      0,
+    );
+    const serviceLabel = (item.services ?? [])
+      .map((s) => s.name)
+      .join(' + ');
+    const barberName = barberById.get(item.barber_id);
+    const { label: statusLabel, tone } = effectiveBookingStatus(
+      item.status,
+      item.timestamp,
+      item.cancellation_reason,
+    );
+    const toneColors = {
+      success: theme.colors.success,
+      warning: theme.colors.warning,
+      danger: theme.colors.danger,
+      accent: theme.colors.accent,
+    };
+
+    return (
+      <Pressable
+        onPress={() => openDetails(item)}
+        style={[
+          styles.card,
+          { marginTop: afterLabel ? 0 : 12 },
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.border,
+          },
+        ]}
+      >
+        {/* Date block */}
+        <View
+          style={[
+            styles.dateBlock,
+            { backgroundColor: theme.colors.accentSoft },
+          ]}
+        >
+          <Text
+            style={{
+              fontSize: 20,
+              fontWeight: '700',
+              color: theme.colors.accent,
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            {start.getDate().toString().padStart(2, '0')}
+          </Text>
+          <Text
+            style={{
+              fontSize: 10,
+              fontWeight: '600',
+              color: theme.colors.accent,
+              letterSpacing: 0.8,
+              textTransform: 'uppercase',
+            }}
+          >
+            {formatWeekdayShort(start)}
+          </Text>
+        </View>
+
+        {/* Card body */}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            style={{
+              fontSize: 14,
+              fontWeight: '700',
+              color: theme.colors.fg,
+            }}
+            numberOfLines={1}
+          >
+            {barberName ?? '—'}
+          </Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: theme.colors.muted,
+              marginTop: 2,
+            }}
+            numberOfLines={1}
+          >
+            {serviceLabel || '—'}
+          </Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: theme.colors.muted2,
+              marginTop: 2,
+            }}
+          >
+            {`${formatDayMonth(start)} · ${start
+              .getHours()
+              .toString()
+              .padStart(2, '0')}:${start
+              .getMinutes()
+              .toString()
+              .padStart(2, '0')}`}
+          </Text>
+          {total > 0 ? (
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: '600',
+                color: theme.colors.fg,
+                marginTop: 4,
+              }}
+            >
+              {formatUZS(total)}
+            </Text>
+          ) : null}
+        </View>
+
+        {/* Status pill */}
+        <View
+          style={[
+            styles.statusPill,
+            { backgroundColor: `${toneColors[tone]}20` },
+          ]}
+        >
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: '600',
+              color: toneColors[tone],
+            }}
+          >
+            {statusLabel}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  };
+
   const renderSegment = (seg: Segment) => {
     const items = itemsFor(seg);
     const grouped = groupByWeek(items, t);
@@ -283,26 +424,45 @@ export const BookingHistoryScreen: React.FC = () => {
       isPending: queries.some((q) => q.isPending),
       isError: queries.some((q) => q.isError),
     });
+    // Week labels and cards in one flat list, so only the rows on screen are drawn.
+    const rows: HistoryRow[] = grouped.flatMap((group, gi) => [
+      { kind: 'label' as const, key: `label:${group.label}`, label: group.label, first: gi === 0 },
+      ...group.items.map((item, ii) => ({
+        kind: 'item' as const,
+        key: item.id,
+        item,
+        afterLabel: ii === 0,
+      })),
+    ]);
     return (
-          <ScrollView
+          <FlatList
             // A swipe between the tabs is not also read as a scroll (iOS locks the first axis).
             directionalLockEnabled
             ref={seg === segment ? tabScroll : undefined}
             style={styles.flex}
-            contentContainerStyle={[
-              styles.scroll,
-              { backgroundColor: theme.colors.bg, paddingBottom: TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 24 },
-            ]}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={theme.colors.muted}
-              />
+            data={state === 'list' ? rows : []}
+            keyExtractor={(row) => row.key}
+            renderItem={({ item: row }) =>
+              row.kind === 'label' ? (
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '600',
+                    color: theme.colors.muted,
+                    letterSpacing: 1.2,
+                    textTransform: 'uppercase',
+                    marginTop: row.first ? 0 : 20,
+                    marginBottom: 10,
+                  }}
+                >
+                  {row.label}
+                </Text>
+              ) : (
+                renderBooking(row.item, row.afterLabel)
+              )
             }
-          >
-            {state === 'loading' ? (
+            ListEmptyComponent={
+              state === 'loading' ? (
               <BookingListSkeleton />
             ) : state === 'error' ? (
               <View style={styles.center}>
@@ -342,165 +502,24 @@ export const BookingHistoryScreen: React.FC = () => {
                   </>
                 ) : null}
               </View>
-            ) : (
-              <View style={{ gap: 20 }}>
-                {grouped.map((group) => (
-                  <View key={group.label}>
-                    {/* Week group label */}
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: '600',
-                        color: theme.colors.muted,
-                        letterSpacing: 1.2,
-                        textTransform: 'uppercase',
-                        marginBottom: 10,
-                      }}
-                    >
-                      {group.label}
-                    </Text>
-                    <View style={{ gap: 12 }}>
-                      {group.items.map((item) => {
-                        const start = new Date(item.timestamp);
-                        const total = (item.services ?? []).reduce(
-                          (sum, s) => sum + s.price,
-                          0,
-                        );
-                        const serviceLabel = (item.services ?? [])
-                          .map((s) => s.name)
-                          .join(' + ');
-                        const barberName = barberById.get(item.barber_id);
-                        const { label: statusLabel, tone } = effectiveBookingStatus(
-                          item.status,
-                          item.timestamp,
-                          item.cancellation_reason,
-                        );
-                        const toneColors = {
-                          success: theme.colors.success,
-                          warning: theme.colors.warning,
-                          danger: theme.colors.danger,
-                          accent: theme.colors.accent,
-                        };
-
-                        return (
-                          <Pressable
-                            key={item.id}
-                            onPress={() => openDetails(item)}
-                            style={[
-                              styles.card,
-                              {
-                                backgroundColor: theme.colors.surface,
-                                borderColor: theme.colors.border,
-                              },
-                            ]}
-                          >
-                            {/* Date block */}
-                            <View
-                              style={[
-                                styles.dateBlock,
-                                { backgroundColor: theme.colors.accentSoft },
-                              ]}
-                            >
-                              <Text
-                                style={{
-                                  fontSize: 20,
-                                  fontWeight: '700',
-                                  color: theme.colors.accent,
-                                  fontVariant: ['tabular-nums'],
-                                }}
-                              >
-                                {start.getDate().toString().padStart(2, '0')}
-                              </Text>
-                              <Text
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: '600',
-                                  color: theme.colors.accent,
-                                  letterSpacing: 0.8,
-                                  textTransform: 'uppercase',
-                                }}
-                              >
-                                {formatWeekdayShort(start)}
-                              </Text>
-                            </View>
-
-                            {/* Card body */}
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text
-                                style={{
-                                  fontSize: 14,
-                                  fontWeight: '700',
-                                  color: theme.colors.fg,
-                                }}
-                                numberOfLines={1}
-                              >
-                                {barberName ?? '—'}
-                              </Text>
-                              <Text
-                                style={{
-                                  fontSize: 12,
-                                  color: theme.colors.muted,
-                                  marginTop: 2,
-                                }}
-                                numberOfLines={1}
-                              >
-                                {serviceLabel || '—'}
-                              </Text>
-                              <Text
-                                style={{
-                                  fontSize: 12,
-                                  color: theme.colors.muted2,
-                                  marginTop: 2,
-                                }}
-                              >
-                                {`${formatDayMonth(start)} · ${start
-                                  .getHours()
-                                  .toString()
-                                  .padStart(2, '0')}:${start
-                                  .getMinutes()
-                                  .toString()
-                                  .padStart(2, '0')}`}
-                              </Text>
-                              {total > 0 ? (
-                                <Text
-                                  style={{
-                                    fontSize: 13,
-                                    fontWeight: '600',
-                                    color: theme.colors.fg,
-                                    marginTop: 4,
-                                  }}
-                                >
-                                  {formatUZS(total)}
-                                </Text>
-                              ) : null}
-                            </View>
-
-                            {/* Status pill */}
-                            <View
-                              style={[
-                                styles.statusPill,
-                                { backgroundColor: `${toneColors[tone]}20` },
-                              ]}
-                            >
-                              <Text
-                                style={{
-                                  fontSize: 11,
-                                  fontWeight: '600',
-                                  color: toneColors[tone],
-                                }}
-                              >
-                                {statusLabel}
-                              </Text>
-                            </View>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
-          </ScrollView>
+            ) : null
+            }
+            contentContainerStyle={[
+              styles.scroll,
+              { backgroundColor: theme.colors.bg, paddingBottom: TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 24 },
+            ]}
+            showsVerticalScrollIndicator={false}
+            initialNumToRender={8}
+            windowSize={7}
+            removeClippedSubviews
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={theme.colors.muted}
+              />
+            }
+          />
     );
   };
 

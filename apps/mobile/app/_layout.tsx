@@ -22,10 +22,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { enableFreeze } from 'react-native-screens';
 import { useColorScheme, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { theme, darkTheme } from '@my-barber/ui';
 import { queryClient } from '../src/lib/query';
+import { restoreQueryCache, startQueryCachePersist } from '../src/lib/queryPersist';
+import { fileCacheStore } from '../src/lib/queryCacheFile';
 import { useAuthStore } from '../src/lib/auth';
 import { useAppearanceStore } from '../src/lib/appearance';
 import { useLocaleStore } from '../src/lib/locale';
@@ -61,6 +64,16 @@ if (__DEV__) {
   ({ NetworkDebugButton } = require('../src/molecules/NetworkDebugButton'));
   ({ NetworkDebugSheet } = require('../src/molecules/NetworkDebugSheet'));
 }
+
+// A screen under the top one of a stack or a tab bar is frozen: it keeps its
+// state but is not redrawn until it is shown again, so opening a page costs less.
+enableFreeze(true);
+
+// Public lists come back from disk at once on a cold start; the refresh replaces
+// them quietly. Saving starts after the restore so an old file never overwrites newer data.
+void restoreQueryCache(queryClient, fileCacheStore).finally(() => {
+  startQueryCachePersist(queryClient, fileCacheStore);
+});
 
 export default function RootLayout() {
   const systemScheme = useColorScheme();
