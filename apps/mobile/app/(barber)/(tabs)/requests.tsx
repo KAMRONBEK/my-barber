@@ -82,6 +82,8 @@ export default function BarberRequestsScreen() {
       });
     return (
         <ScrollView
+          // A swipe between the tabs is not also read as a scroll (iOS locks the first axis).
+          directionalLockEnabled
           ref={tab === activeTab ? tabScroll : undefined}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: tabBarPadding }}

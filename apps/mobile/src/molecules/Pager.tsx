@@ -25,7 +25,8 @@ import { EDGE_GIVE, settledIndex } from '../lib/swipe';
  * A negative hit slop makes the touch area smaller.
  */
 const ANDROID_EDGE = 24;
-const EDGE_INSET = Platform.OS === 'android' ? { left: -ANDROID_EDGE, right: -ANDROID_EDGE } : undefined;
+const EDGE_INSET =
+  Platform.OS === 'android' ? { left: -ANDROID_EDGE, right: -ANDROID_EDGE } : undefined;
 
 const SPRING = { stiffness: 320, damping: 32, mass: 1, overshootClamping: true } as const;
 
@@ -161,12 +162,15 @@ export const Pager: React.FC<PagerProps> = ({
   const height = moving ? tallest : open;
 
   return (
-    <View
-      style={[styles.clip, autoHeight ? (height > 0 ? { height } : null) : styles.fill]}
-      onLayout={(e) => onWidth(e.nativeEvent.layout.width)}
-      testID={testID}
-    >
-      <GestureDetector gesture={pan}>
+    // The gesture sits on the fixed frame, not on the row that slides: the handler only
+    // takes touches inside the bounds of the view it is on, and the row has left its own
+    // bounds after the first page change.
+    <GestureDetector gesture={pan}>
+      <View
+        style={[styles.clip, autoHeight ? (height > 0 ? { height } : null) : styles.fill]}
+        onLayout={(e) => onWidth(e.nativeEvent.layout.width)}
+        testID={testID}
+      >
         <Animated.View style={[styles.row, slide, { width }]}>
           {width > 0
             ? shown.map((i) => (
@@ -190,8 +194,8 @@ export const Pager: React.FC<PagerProps> = ({
               ))
             : null}
         </Animated.View>
-      </GestureDetector>
-    </View>
+      </View>
+    </GestureDetector>
   );
 };
 

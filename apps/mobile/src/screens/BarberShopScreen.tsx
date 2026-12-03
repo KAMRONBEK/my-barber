@@ -469,6 +469,8 @@ export const BarberShopScreen: React.FC = () => {
   return (
     <ScreenLayout edgeToEdgeTop>
       <Animated.ScrollView
+        // A swipe between the tabs is not also read as a scroll (iOS locks the first axis).
+        directionalLockEnabled
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={[

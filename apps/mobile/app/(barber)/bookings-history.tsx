@@ -113,6 +113,8 @@ export default function BarberBookingsHistoryScreen() {
     const grouped = groupByWeek(items, t);
     return (
           <ScrollView
+            // A swipe between the tabs is not also read as a scroll (iOS locks the first axis).
+            directionalLockEnabled
             style={styles.flex}
             contentContainerStyle={[
               styles.scroll,
