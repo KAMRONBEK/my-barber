@@ -341,6 +341,9 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
                 <Stack.Screen name="(barber)" options={{ animation: 'fade' }} />
                 <Stack.Screen name="awaiting-approval" options={{ animation: 'fade' }} />
+                {/* iOS 26 lets a swipe from anywhere go back. This page has tabs that
+                    swipe sideways, so only the edge of the screen goes back. */}
+                <Stack.Screen name="barber/[id]" options={{ fullScreenGestureEnabled: false }} />
               </Stack>
 
               <ArrivalConfirmationSheet />

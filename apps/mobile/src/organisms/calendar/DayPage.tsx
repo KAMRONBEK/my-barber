@@ -181,6 +181,8 @@ export const DayPage: React.FC<DayPageProps> = ({
       ) : null}
 
       <ScrollView
+        // A swipe between days is not also read as a scroll (iOS locks the first axis).
+        directionalLockEnabled
         ref={listRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottomPadding }}

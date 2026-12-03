@@ -2,8 +2,12 @@
 // Cover image, avatar, public profile fields, services editor, photo grid.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { RevealFocusedContext } from '../../src/lib/revealContext';
+import { useRevealFocused } from '../../src/hooks/useRevealFocused';
+import { useDiscardGuard } from '../../src/hooks/useDiscardGuard';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,7 +17,7 @@ import {
 } from 'react-native';
 import { TapToDismiss } from '../../src/atoms/TapToDismiss';
 import { popup } from '../../src/lib/popup';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +61,8 @@ export default function BarberPortfolioEditScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const { reveal, onScroll } = useRevealFocused(scrollRef);
 
   const barber = useAuthStore((s) => s.barber);
   const setBarber = useAuthStore((s) => s.setBarber);
@@ -228,7 +234,7 @@ export default function BarberPortfolioEditScreen() {
       onProfileChanged();
       // The profile tab reads the name from the session; offline can wait.
       await refreshBarberProfile().catch(() => {});
-      leaveAllowedRef.current = true;
+      allowLeave();
       router.back();
     },
     onError: (error) => {
@@ -298,7 +304,6 @@ export default function BarberPortfolioEditScreen() {
       : t('barber.portfolio');
 
   // Leaving with edits that were not saved asks first.
-  const navigation = useNavigation();
   const savedMe = barberMeQuery.data?.barber;
   const dirty =
     profileLoaded &&
@@ -307,21 +312,7 @@ export default function BarberPortfolioEditScreen() {
       String(savedMe?.experienceYears ?? '') !== experienceYears ||
       (servicesQuery.data !== undefined &&
         JSON.stringify(servicesQuery.data) !== JSON.stringify(services)));
-  const leaveAllowedRef = useRef(false);
-  useEffect(() => {
-    return navigation.addListener('beforeRemove', (e) => {
-      if (!dirty || leaveAllowedRef.current) return;
-      e.preventDefault();
-      popup.confirm(t('portfolioEdit.discardTitle'), t('portfolioEdit.discardBody'), [
-        { text: t('portfolioEdit.keepEditing'), style: 'cancel' },
-        {
-          text: t('portfolioEdit.discard'),
-          style: 'destructive',
-          onPress: () => navigation.dispatch(e.data.action),
-        },
-      ]);
-    });
-  }, [navigation, dirty, t]);
+  const allowLeave = useDiscardGuard(dirty);
 
   return (
     <ScreenLayout>
@@ -346,7 +337,11 @@ export default function BarberPortfolioEditScreen() {
         }
       />
 
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom, 20) + 20,
         }}
@@ -354,6 +349,7 @@ export default function BarberPortfolioEditScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
+        <RevealFocusedContext.Provider value={reveal}>
         <TapToDismiss>
           {show('profile') && (
             <>
@@ -711,7 +707,10 @@ export default function BarberPortfolioEditScreen() {
             </>
           )}
         </TapToDismiss>
+        </RevealFocusedContext.Provider>
       </ScrollView>
+
+      </KeyboardAvoidingView>
     </ScreenLayout>
   );
 }

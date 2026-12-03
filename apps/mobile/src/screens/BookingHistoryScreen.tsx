@@ -285,6 +285,8 @@ export const BookingHistoryScreen: React.FC = () => {
     });
     return (
           <ScrollView
+            // A swipe between the tabs is not also read as a scroll (iOS locks the first axis).
+            directionalLockEnabled
             ref={seg === segment ? tabScroll : undefined}
             style={styles.flex}
             contentContainerStyle={[

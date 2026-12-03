@@ -73,6 +73,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         framed ? styles.framedInput : [styles.input, frame],
         { color: theme.colors.fg },
         style,
+        // Keep the text clear of the button floating in the corner.
+        showDone && textProps.multiline && !framed ? styles.multilineDone : null,
       ]}
     />
   );
@@ -151,6 +153,7 @@ const DoneButton: React.FC<{ testID: string }> = ({ testID }) => {
 
 const styles = StyleSheet.create({
   done: { height: 26, paddingHorizontal: 12, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  multilineDone: { paddingBottom: 44 },
   doneFloat: { position: 'absolute', right: 10, bottom: 10 },
   wrap: {
     width: '100%',

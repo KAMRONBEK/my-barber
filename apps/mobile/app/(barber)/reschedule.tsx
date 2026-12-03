@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { popup } from '../../src/lib/popup';
+import { useDiscardGuard } from '../../src/hooks/useDiscardGuard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -33,19 +34,21 @@ export default function RescheduleScreen() {
   const [start, setStart] = useState(current);
   const minutes = Number(params.minutes) > 0 ? Number(params.minutes) : 30;
 
+  const unchanged = start.getTime() === current.getTime();
+  const allowLeave = useDiscardGuard(!unchanged);
+
   const save = useMutation({
     mutationFn: () => rescheduleBarberBooking(String(params.id), start.toISOString()),
     onSuccess: () => {
       hapticSuccess();
       invalidateBarberBookings(queryClient);
+      allowLeave();
       router.back();
     },
     onError: (error) => {
       popup.error(t(bookingErrorKey(error)));
     },
   });
-
-  const unchanged = start.getTime() === current.getTime();
 
   return (
     <ScreenLayout>

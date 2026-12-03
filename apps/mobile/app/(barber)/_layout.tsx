@@ -21,7 +21,8 @@ export default function BarberLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="portfolio-edit" />
       <Stack.Screen name="settings" />
-      <Stack.Screen name="bookings-history" />
+      {/* Tabs that swipe sideways: on iOS 26 only the screen edge goes back. */}
+      <Stack.Screen name="bookings-history" options={{ fullScreenGestureEnabled: false }} />
       <Stack.Screen name="new-entry" />
       <Stack.Screen name="reschedule" />
     </Stack>

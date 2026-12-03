@@ -29,14 +29,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ScreenLayout } from './ScreenLayout';
 import { TapToDismiss } from '../atoms/TapToDismiss';
-import { RevealFocusedContext, revealDistance } from '../lib/revealContext';
+import { RevealFocusedContext } from '../lib/revealContext';
+import { useRevealFocused } from '../hooks/useRevealFocused';
 
 /** Space between the button and the keyboard, or the bottom of the screen. */
 const GAP = 12;
 /** How long the footer takes to follow a change of the keyboard's height after it has opened. */
 const GLIDE_MS = 180;
-/** Long enough for the keyboard to arrive and the footer to settle. */
-const KEYBOARD_MS = 340;
 
 interface Props {
   /** Rows above the scrolling content: navigation, progress */
@@ -75,47 +74,13 @@ export const FormScreen: React.FC<PropsWithChildren<Props>> = ({
   const follows = Platform.OS === 'ios';
   const ownRef = useRef<ScrollView>(null);
   const scroll = scrollRef ?? ownRef;
-  const offset = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  // Scrolls the focused field out from behind the keyboard and the button.
-  const reveal = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(
-      () => {
-        const field = TextInput.State.currentlyFocusedInput();
-        const view = scroll.current;
-        if (!field || !view) return;
-        view.getNativeScrollRef()?.measureInWindow((_x, top, _w, height) => {
-          field.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
-            const by = revealDistance(
-              { top: fieldTop, height: fieldHeight },
-              { top, height },
-              GAP * 2,
-            );
-            if (by > 0) view.scrollTo({ y: offset.current + by, animated: true });
-          });
-        });
-      },
-      Keyboard.isVisible() ? 60 : KEYBOARD_MS,
-    );
-  }, [scroll]);
-
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', reveal);
-    return () => {
-      shown.remove();
-      clearTimeout(timer.current);
-    };
-  }, [reveal]);
+  const { reveal, onScroll } = useRevealFocused(scroll);
   const content = (
     <>
       {header}
       <ScrollView
         ref={scroll}
-        onScroll={(event) => {
-          offset.current = event.nativeEvent.contentOffset.y;
-        }}
+        onScroll={onScroll}
         scrollEventThrottle={32}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"

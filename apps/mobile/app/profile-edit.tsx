@@ -23,6 +23,7 @@ import { Avatar } from '../src/atoms/Avatar';
 import { ScreenHeader } from '../src/molecules/ScreenHeader';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
 import { FormScreen } from '../src/templates/FormScreen';
+import { useDiscardGuard } from '../src/hooks/useDiscardGuard';
 import { getMe, api, uploadClientAvatar } from '../src/lib/api';
 import { useAuthStore } from '../src/lib/auth';
 import { queryKeys, STALE } from '../src/lib/query';
@@ -68,6 +69,14 @@ export default function ProfileEditScreen() {
       setPhone(localFromPhone(profile.phone ?? '') ?? profile.phone ?? '');
     }
   }, [profile]);
+
+  // Leaving with edits that were not saved asks first.
+  const dirty =
+    !!profile &&
+    (firstName !== (profile.firstName ?? '') ||
+      lastName !== (profile.lastName ?? '') ||
+      phone !== (localFromPhone(profile.phone ?? '') ?? profile.phone ?? ''));
+  const allowLeave = useDiscardGuard(dirty);
 
   function errorMessage(err: unknown): string {
     const serverMessage =
@@ -124,6 +133,7 @@ export default function ProfileEditScreen() {
       if (fresh.data) {
         await setClient(fresh.data);
       }
+      allowLeave();
       router.back();
     } catch (err) {
       setSaveError(errorMessage(err));
