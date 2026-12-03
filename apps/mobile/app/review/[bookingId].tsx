@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { RevealFocusedContext } from '../../src/lib/revealContext';
 import { useRevealFocused } from '../../src/hooks/useRevealFocused';
+import { useDiscardGuard } from '../../src/hooks/useDiscardGuard';
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -37,6 +38,7 @@ export default function ReviewScreen() {
   const [comment, setComment] = useState('');
   const scrollRef = useRef<ScrollView>(null);
   const { reveal, onScroll } = useRevealFocused(scrollRef);
+  const allowLeave = useDiscardGuard(rating > 0 || comment.trim() !== '');
 
   const mutation = useMutation({
     mutationFn: () => createReview(bookingId, rating, comment.trim()),
@@ -46,6 +48,7 @@ export default function ReviewScreen() {
       for (const queryKey of [['bookings'], queryKeys.barbers, queryKeys.banner]) {
         void queryClient.invalidateQueries({ queryKey });
       }
+      allowLeave();
       router.back();
     },
     onError: () => {

@@ -24,6 +24,7 @@ import { Text } from '../../src/atoms/Text';
 import { Input } from '../../src/atoms/Input';
 import { RevealFocusedContext } from '../../src/lib/revealContext';
 import { useRevealFocused } from '../../src/hooks/useRevealFocused';
+import { useDiscardGuard } from '../../src/hooks/useDiscardGuard';
 import { Icon, type IconName } from '../../src/atoms/Icon';
 import { PhoneInput } from '../../src/molecules/PhoneInput';
 import { WhenPicker } from '../../src/molecules/WhenPicker';
@@ -94,6 +95,13 @@ export default function NewEntryScreen() {
   const [title, setTitle] = useState('');
   const [repeat, setRepeat] = useState<BlockRepeat>('none');
 
+  // Leaving with something typed or chosen asks first.
+  const dirty =
+    mode === 'client'
+      ? name.trim() !== '' || phone !== '' || note.trim() !== '' || picked.length > 0
+      : title.trim() !== '' || repeat !== 'none' || allDay || minutes !== 60;
+  const allowLeave = useDiscardGuard(dirty);
+
   const servicesQuery = useQuery({
     queryKey: ['barber', 'services'],
     queryFn: getBarberServices,
@@ -132,6 +140,7 @@ export default function NewEntryScreen() {
     onSuccess: () => {
       hapticSuccess();
       onDone();
+      allowLeave();
       router.back();
     },
     onError: (error) => {
@@ -164,6 +173,7 @@ export default function NewEntryScreen() {
           t('timeBlock.skippedBody', { created: result.created, days: `${days}${more}` }),
         );
       }
+      allowLeave();
       router.back();
     },
     onError: (error) => {

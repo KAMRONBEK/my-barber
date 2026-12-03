@@ -5,7 +5,7 @@
 // A mostly vertical drag is left to the list inside a page.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -18,6 +18,15 @@ import { hapticSelection } from '../lib/haptics';
 import { EDGE_GIVE, settledIndex } from '../lib/swipe';
 
 /** Quick and firm, no bounce: it lands where the finger was heading. */
+/**
+ * Android's back gesture starts at either side of the screen. The pager leaves that
+ * strip to the system, so a swipe from the edge goes back instead of being lost
+ * to a page change (and, on a tab, instead of closing the app by accident).
+ * A negative hit slop makes the touch area smaller.
+ */
+const ANDROID_EDGE = 24;
+const EDGE_INSET = Platform.OS === 'android' ? { left: -ANDROID_EDGE, right: -ANDROID_EDGE } : undefined;
+
 const SPRING = { stiffness: 320, damping: 32, mass: 1, overshootClamping: true } as const;
 
 export interface PagerProps {
@@ -94,6 +103,7 @@ export const Pager: React.FC<PagerProps> = ({
   const pan = useMemo(
     () =>
       Gesture.Pan()
+        .hitSlop(EDGE_INSET ?? 0)
         .activeOffsetX([-10, 10])
         .failOffsetY([-14, 14])
         .onStart(() => {

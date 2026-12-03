@@ -408,6 +408,12 @@
     "recentWork": "So'nggi ishlar",
     "empty": "Bu davrda ishlar yo'q"
   },
+  "unsaved": {
+    "title": "Saqlamasdan chiqasizmi?",
+    "body": "O'zgarishlar yo'qoladi.",
+    "keepEditing": "Davom etish",
+    "discard": "Chiqish"
+  },
   "portfolioEdit": {
     "nameRequired": "Ismni kiriting.",
     "serviceIncomplete": "Har bir xizmatning nomi va davomiyligini kiriting.",
@@ -435,10 +441,6 @@
     "newService": "Yangi xizmat",
     "removeServiceTitle": "Xizmat o'chirilsinmi?",
     "removeServiceBody": "Saqlangandan so'ng xizmat profilingizdan yo'qoladi.",
-    "discardTitle": "Saqlamasdan chiqasizmi?",
-    "discardBody": "O'zgarishlar yo'qoladi.",
-    "keepEditing": "Davom etish",
-    "discard": "Chiqish",
     "sections": {
       "profile": "Ommaviy profil",
       "services": "Xizmatlar va narxlar",

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RevealFocusedContext } from '../../src/lib/revealContext';
 import { useRevealFocused } from '../../src/hooks/useRevealFocused';
+import { useDiscardGuard } from '../../src/hooks/useDiscardGuard';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -71,6 +72,13 @@ export default function BarberSettingsScreen() {
   const [errors, setErrors] = useState<BarberSettingsErrors>({});
   const [point, setPoint] = useState<PickedLocation | null>(null);
 
+  // Leaving with edits that were not saved asks first.
+  const dirty =
+    !!barber &&
+    values !== null &&
+    (point !== null || JSON.stringify(values) !== JSON.stringify(settingsValuesFrom(barber)));
+  const allowLeave = useDiscardGuard(dirty);
+
   // Filled once: a later refetch must not overwrite what is being typed.
   const loadedRef = useRef(false);
   useEffect(() => {
@@ -105,6 +113,7 @@ export default function BarberSettingsScreen() {
       invalidateBarberProfile(queryClient);
       // The profile tab reads the name and phone from the session.
       await refreshBarberProfile().catch(() => {});
+      allowLeave();
       router.back();
     },
     onError: (error) => {

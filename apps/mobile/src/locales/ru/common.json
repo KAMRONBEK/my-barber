@@ -408,6 +408,12 @@
     "recentWork": "Последние работы",
     "empty": "В этом периоде работ нет"
   },
+  "unsaved": {
+    "title": "Выйти без сохранения?",
+    "body": "Изменения будут потеряны.",
+    "keepEditing": "Продолжить",
+    "discard": "Выйти"
+  },
   "portfolioEdit": {
     "nameRequired": "Введите имя.",
     "serviceIncomplete": "Укажите название и длительность каждой услуги.",
@@ -435,10 +441,6 @@
     "newService": "Новая услуга",
     "removeServiceTitle": "Удалить услугу?",
     "removeServiceBody": "Услуга пропадёт из вашего профиля после сохранения.",
-    "discardTitle": "Выйти без сохранения?",
-    "discardBody": "Изменения будут потеряны.",
-    "keepEditing": "Продолжить",
-    "discard": "Выйти",
     "sections": {
       "profile": "Публичный профиль",
       "services": "Услуги и цены",
