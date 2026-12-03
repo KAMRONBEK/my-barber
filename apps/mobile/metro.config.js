@@ -18,4 +18,16 @@ config.resolver.nodeModulesPaths = [
 ];
 config.resolver.disableHierarchicalLookup = false;
 
+// Expo turns inlineRequires off. With it on, a module is loaded the first time it
+// is used instead of all at once at launch (Shopify measured 17% faster launch).
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async () => ({
+    transform: {
+      experimentalImportSupport: true,
+      inlineRequires: true,
+    },
+  }),
+};
+
 module.exports = config;

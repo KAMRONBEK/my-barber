@@ -3,6 +3,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  FlatList,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,7 +23,7 @@ import { BarberListRow } from '../../src/molecules/BarberListRow';
 import { BarberSkeletons } from '../../src/molecules/BarberSkeletons';
 import { Skeleton } from '../../src/atoms/Skeleton';
 import { ScreenLayout } from '../../src/templates/ScreenLayout';
-import { getBarbers } from '../../src/lib/api';
+import { getBarbers, type ApiBarberFull } from '../../src/lib/api';
 import { kmTo, listBarbers, type BarberFilter } from '../../src/lib/barberList';
 import { useUserCoordinate } from '../../src/lib/useUserCoordinate';
 import { useFavoriteBarbers } from '../../src/hooks/useFavoriteBarbers';
@@ -59,9 +60,9 @@ export default function SearchScreen() {
   });
 
   // A new filter or search shows its results from the top.
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList<ApiBarberFull>>(null);
   useScrollToTop(listRef);
-  const showFromTop = () => listRef.current?.scrollTo({ y: 0, animated: false });
+  const showFromTop = () => listRef.current?.scrollToOffset({ offset: 0, animated: false });
   // The distance order only applies once the position arrives.
   const sortedByDistance = activeFilter === 'distance' && coordinate !== null;
   useEffect(() => {
@@ -224,42 +225,54 @@ export default function SearchScreen() {
         </Text>
       ) : null}
 
-      <ScrollView
-        ref={listRef}
-        contentContainerStyle={[
-          styles.scroll,
-          { backgroundColor: theme.colors.bg },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+      {/* Only the rows on screen are drawn; a keyed wrapper fades the list in once it has loaded. */}
+      <Animated.View
+        key={barbersQuery.isLoading ? 'loading' : 'loaded'}
+        entering={FadeIn.duration(220)}
+        style={styles.listWrap}
       >
-        <TapToDismiss>
-          {barbersQuery.isLoading ? (
-            <BarberSkeletons count={4} variant="row" />
-          ) : barbers.length === 0 ? (
-            <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
-          ) : (
-            <Animated.View entering={FadeIn.duration(220)} style={styles.list}>
-              {barbers.map((b) => (
-                <BarberListRow
-                  key={b.id}
-                  barber={b}
-                  distanceKm={kmTo(b, coordinate)}
-                  isSaved={favoriteIds.has(b.id)}
-                  onPress={() => router.push(`/barber/${b.id}`)}
-                  onToggleSave={() => toggleFavorite(b.id)}
-                />
-              ))}
-            </Animated.View>
+        <FlatList
+          ref={listRef}
+          data={barbersQuery.isLoading ? [] : barbers}
+          keyExtractor={(b) => b.id}
+          renderItem={({ item: b }) => (
+            <BarberListRow
+              barber={b}
+              distanceKm={kmTo(b, coordinate)}
+              isSaved={favoriteIds.has(b.id)}
+              onPress={() => router.push(`/barber/${b.id}`)}
+              onToggleSave={() => toggleFavorite(b.id)}
+            />
           )}
-        </TapToDismiss>
-      </ScrollView>
+          ItemSeparatorComponent={RowGap}
+          ListEmptyComponent={
+            <TapToDismiss>
+              {barbersQuery.isLoading ? (
+                <BarberSkeletons count={4} variant="row" />
+              ) : (
+                <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+              )}
+            </TapToDismiss>
+          }
+          contentContainerStyle={[styles.scroll, { backgroundColor: theme.colors.bg }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          initialNumToRender={8}
+          windowSize={7}
+          removeClippedSubviews
+        />
+      </Animated.View>
     </ScreenLayout>
   );
 }
 
+const RowGap: React.FC = () => <View style={{ height: 12 }} />;
+
 const styles = StyleSheet.create({
+  listWrap: {
+    flex: 1,
+  },
   titleWrap: {
     paddingHorizontal: 20,
     paddingTop: 16,
