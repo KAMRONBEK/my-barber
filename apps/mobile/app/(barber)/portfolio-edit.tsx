@@ -2,8 +2,11 @@
 // Cover image, avatar, public profile fields, services editor, photo grid.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { RevealFocusedContext } from '../../src/lib/revealContext';
+import { useRevealFocused } from '../../src/hooks/useRevealFocused';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -57,6 +60,8 @@ export default function BarberPortfolioEditScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const { reveal, onScroll } = useRevealFocused(scrollRef);
 
   const barber = useAuthStore((s) => s.barber);
   const setBarber = useAuthStore((s) => s.setBarber);
@@ -346,7 +351,11 @@ export default function BarberPortfolioEditScreen() {
         }
       />
 
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom, 20) + 20,
         }}
@@ -354,6 +363,7 @@ export default function BarberPortfolioEditScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
+        <RevealFocusedContext.Provider value={reveal}>
         <TapToDismiss>
           {show('profile') && (
             <>
@@ -711,7 +721,10 @@ export default function BarberPortfolioEditScreen() {
             </>
           )}
         </TapToDismiss>
+        </RevealFocusedContext.Provider>
       </ScrollView>
+
+      </KeyboardAvoidingView>
     </ScreenLayout>
   );
 }

@@ -1,6 +1,8 @@
 // The barber's contact details, address and working hours.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { RevealFocusedContext } from '../../src/lib/revealContext';
+import { useRevealFocused } from '../../src/hooks/useRevealFocused';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -54,6 +56,8 @@ export default function BarberSettingsScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const { reveal, onScroll } = useRevealFocused(scrollRef);
 
   // Shares its key with the profile tab and the portfolio editor.
   const meQuery = useQuery({
@@ -213,6 +217,9 @@ export default function BarberSettingsScreen() {
       ) : (
         <KeyboardAvoidingView behavior="padding" style={styles.flex}>
           <ScrollView
+            ref={scrollRef}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
             contentContainerStyle={[
               styles.content,
               { paddingBottom: Math.max(insets.bottom, 16) + 16 },
@@ -222,6 +229,7 @@ export default function BarberSettingsScreen() {
             // The phone and time pads have no "done" key; dragging closes them.
             keyboardDismissMode="on-drag"
           >
+          <RevealFocusedContext.Provider value={reveal}>
             {field('firstName', t('profileEdit.firstName'))}
             {field('lastName', t('profileEdit.lastName'))}
             <PhoneInput
@@ -302,6 +310,7 @@ export default function BarberSettingsScreen() {
               loading={saveMutation.isPending}
               testID="barber-settings-save"
             />
+          </RevealFocusedContext.Provider>
           </ScrollView>
         </KeyboardAvoidingView>
       )}

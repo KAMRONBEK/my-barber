@@ -2,8 +2,16 @@
 // the app, or time kept for themselves. Rows open in place, like a form in a
 // settings list, so the whole thing fits without a long scroll.
 
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { popup } from '../../src/lib/popup';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { isAxiosError } from 'axios';
@@ -14,6 +22,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { calculateTotalDuration } from '@my-barber/types';
 import { Text } from '../../src/atoms/Text';
 import { Input } from '../../src/atoms/Input';
+import { RevealFocusedContext } from '../../src/lib/revealContext';
+import { useRevealFocused } from '../../src/hooks/useRevealFocused';
 import { Icon, type IconName } from '../../src/atoms/Icon';
 import { PhoneInput } from '../../src/molecules/PhoneInput';
 import { WhenPicker } from '../../src/molecules/WhenPicker';
@@ -62,6 +72,8 @@ export default function NewEntryScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const { reveal, onScroll } = useRevealFocused(scrollRef);
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{ ts?: string; mode?: string }>();
 
@@ -82,15 +94,23 @@ export default function NewEntryScreen() {
   const [title, setTitle] = useState('');
   const [repeat, setRepeat] = useState<BlockRepeat>('none');
 
-  const servicesQuery = useQuery({ queryKey: ['barber', 'services'], queryFn: getBarberServices, staleTime: 60_000 });
+  const servicesQuery = useQuery({
+    queryKey: ['barber', 'services'],
+    queryFn: getBarberServices,
+    staleTime: 60_000,
+  });
   const meQuery = useQuery({ queryKey: ['barber', 'me'], queryFn: getBarberMe, staleTime: 30_000 });
   const { bookings } = useCalendarData(start);
   const hours = openingWindow(meQuery.data?.barber?.workingHours);
-  const services = useMemo(() => (servicesQuery.data ?? []).filter((s) => s.isActive !== false), [servicesQuery.data]);
+  const services = useMemo(
+    () => (servicesQuery.data ?? []).filter((s) => s.isActive !== false),
+    [servicesQuery.data],
+  );
   const chosen = services.filter((s) => picked.includes(s.id));
 
   // How long the chosen time has to be free, in the same half hours the API counts.
-  const held = mode === 'client' ? calculateTotalDuration(chosen) || DEFAULT_SERVICE_MINUTES : minutes;
+  const held =
+    mode === 'client' ? calculateTotalDuration(chosen) || DEFAULT_SERVICE_MINUTES : minutes;
   const shown = mode === 'client' ? serviceMinutes(chosen) : minutes;
   const dayMinutes = Math.min(MAX_MINUTES, Math.ceil((hours.close - hours.open) / 30) * 30);
 
@@ -121,7 +141,12 @@ export default function NewEntryScreen() {
 
   const saveBlock = useMutation({
     mutationFn: () =>
-      createTimeBlock({ timestamp: start.toISOString(), durationMinutes: minutes, note: title.trim() || undefined, repeat }),
+      createTimeBlock({
+        timestamp: start.toISOString(),
+        durationMinutes: minutes,
+        note: title.trim() || undefined,
+        repeat,
+      }),
     onSuccess: (result: TimeBlockResult) => {
       hapticSuccess();
       onDone();
@@ -134,13 +159,20 @@ export default function NewEntryScreen() {
           })
           .join(', ');
         const more = result.skipped.length > 6 ? ` +${result.skipped.length - 6}` : '';
-        popup.notice(t('timeBlock.skippedTitle'), t('timeBlock.skippedBody', { created: result.created, days: `${days}${more}` }));
+        popup.notice(
+          t('timeBlock.skippedTitle'),
+          t('timeBlock.skippedBody', { created: result.created, days: `${days}${more}` }),
+        );
       }
       router.back();
     },
     onError: (error) => {
       const conflict = isAxiosError(error)
-        ? (error.response?.data as { conflict?: { bookingId: string; timestamp: string } } | undefined)?.conflict
+        ? (
+            error.response?.data as
+              | { conflict?: { bookingId: string; timestamp: string } }
+              | undefined
+          )?.conflict
         : undefined;
       if (conflict) {
         const other = bookings.find((b) => b.bookingId === conflict.bookingId);
@@ -149,7 +181,10 @@ export default function NewEntryScreen() {
           : t('calendar.blockTitle');
         popup.error(
           t('timeBlock.conflictTitle'),
-          t('timeBlock.conflictBody', { name: who, time: formatTimeOfDay(new Date(conflict.timestamp)) }),
+          t('timeBlock.conflictBody', {
+            name: who,
+            time: formatTimeOfDay(new Date(conflict.timestamp)),
+          }),
         );
         return;
       }
@@ -228,13 +263,29 @@ export default function NewEntryScreen() {
       >
         <Icon name={icon} size={18} color={theme.colors.muted} />
         <View style={styles.flex}>
-          <Text style={[styles.rowLabel, { color: error ? theme.colors.danger : theme.colors.muted }]}>{label}</Text>
-          <Text style={{ fontSize: 15, color: chosenOrFilled(value) ? theme.colors.fg : theme.colors.muted2 }} numberOfLines={2}>
+          <Text
+            style={[styles.rowLabel, { color: error ? theme.colors.danger : theme.colors.muted }]}
+          >
+            {label}
+          </Text>
+          <Text
+            style={{
+              fontSize: 15,
+              color: chosenOrFilled(value) ? theme.colors.fg : theme.colors.muted2,
+            }}
+            numberOfLines={2}
+          >
             {value}
           </Text>
-          {error ? <Text style={{ fontSize: 12, color: theme.colors.danger, marginTop: 2 }}>{error}</Text> : null}
+          {error ? (
+            <Text style={{ fontSize: 12, color: theme.colors.danger, marginTop: 2 }}>{error}</Text>
+          ) : null}
         </View>
-        <Icon name={open === id ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.muted} />
+        <Icon
+          name={open === id ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={theme.colors.muted}
+        />
       </Pressable>
       {open === id ? <View style={styles.rowBody}>{body}</View> : null}
     </View>
@@ -250,11 +301,22 @@ export default function NewEntryScreen() {
       accessibilityState={{ selected }}
       style={[
         styles.pill,
-        { backgroundColor: selected ? theme.colors.fg : theme.colors.surface, borderColor: selected ? theme.colors.fg : theme.colors.border },
+        {
+          backgroundColor: selected ? theme.colors.fg : theme.colors.surface,
+          borderColor: selected ? theme.colors.fg : theme.colors.border,
+        },
       ]}
       testID={testID}
     >
-      <Text style={{ fontSize: 13, fontWeight: '600', color: selected ? theme.colors.bg : theme.colors.fg }}>{text}</Text>
+      <Text
+        style={{
+          fontSize: 13,
+          fontWeight: '600',
+          color: selected ? theme.colors.bg : theme.colors.fg,
+        }}
+      >
+        {text}
+      </Text>
     </Pressable>
   );
 
@@ -263,9 +325,18 @@ export default function NewEntryScreen() {
       <WhenPicker value={start} onChange={setStart} minutes={held} allowPast={mode === 'client'} />
       {mode === 'block' ? (
         <>
-          <Text style={[styles.subLabel, { color: theme.colors.muted }]}>{t('timeBlock.duration')}</Text>
+          <Text style={[styles.subLabel, { color: theme.colors.muted }]}>
+            {t('timeBlock.duration')}
+          </Text>
           <View style={styles.wrap}>
-            {DURATIONS.map((m) => pill(formatDurationMinutes(m), !allDay && minutes === m, () => pickMinutes(m), `entry-duration-${m}`))}
+            {DURATIONS.map((m) =>
+              pill(
+                formatDurationMinutes(m),
+                !allDay && minutes === m,
+                () => pickMinutes(m),
+                `entry-duration-${m}`,
+              ),
+            )}
             {pill(t('timeBlock.allDay'), allDay, pickAllDay, 'entry-duration-all-day')}
           </View>
         </>
@@ -298,7 +369,9 @@ export default function NewEntryScreen() {
             testID={`entry-service-${s.id}`}
           >
             <View style={styles.flex}>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: theme.colors.fg }}>{s.name}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: theme.colors.fg }}>
+                {s.name}
+              </Text>
               <Text style={{ fontSize: 12, color: theme.colors.muted, marginTop: 2 }}>
                 {`${formatDurationMinutes(serviceMinutes([s]))} · ${formatAmountGrouped(s.price ?? 0)} ${t('common.sum')}`}
               </Text>
@@ -313,9 +386,15 @@ export default function NewEntryScreen() {
   const repeatBody = (
     <View>
       <View style={styles.wrap}>
-        {REPEATS.map((r) => pill(t(r.key), repeat === r.value, () => setRepeat(r.value), `entry-repeat-${r.value}`))}
+        {REPEATS.map((r) =>
+          pill(t(r.key), repeat === r.value, () => setRepeat(r.value), `entry-repeat-${r.value}`),
+        )}
       </View>
-      {repeat !== 'none' ? <Text style={[styles.hint, { color: theme.colors.muted }]}>{t('timeBlock.repeatNote')}</Text> : null}
+      {repeat !== 'none' ? (
+        <Text style={[styles.hint, { color: theme.colors.muted }]}>
+          {t('timeBlock.repeatNote')}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -332,7 +411,9 @@ export default function NewEntryScreen() {
         >
           <Icon name="x" size={22} color={theme.colors.fg} />
         </Pressable>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: theme.colors.fg }}>{t('entry.title')}</Text>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: theme.colors.fg }}>
+          {t('entry.title')}
+        </Text>
         <Pressable
           onPress={submit}
           disabled={saving}
@@ -343,95 +424,138 @@ export default function NewEntryScreen() {
           {saving ? (
             <ActivityIndicator size="small" color={theme.colors.bg} />
           ) : (
-            <Text style={{ fontSize: 13, fontWeight: '700', color: theme.colors.bg }}>{t('entry.done')}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: theme.colors.bg }}>
+              {t('entry.done')}
+            </Text>
           )}
         </Pressable>
       </View>
 
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: Math.max(insets.bottom, 16) + 24,
+          }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          <View style={[styles.segment, { backgroundColor: theme.colors.surface2 }]} testID="entry-mode">
-            {(['client', 'block'] as const).map((m) => (
-              <Pressable
-                key={m}
-                onPress={() => {
-                  hapticSelection();
-                  setMode(m);
-                  setOpen(null);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: mode === m }}
-                style={[
-                  styles.segmentItem,
-                  { backgroundColor: mode === m ? theme.colors.surface : 'transparent', borderColor: mode === m ? theme.colors.border : 'transparent' },
-                ]}
-                testID={`entry-mode-${m}`}
-              >
-                <Text style={{ fontSize: 13, fontWeight: mode === m ? '700' : '500', color: mode === m ? theme.colors.fg : theme.colors.muted }}>
-                  {t(m === 'client' ? 'entry.tabClient' : 'entry.tabBlock')}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <RevealFocusedContext.Provider value={reveal}>
+            <View
+              style={[styles.segment, { backgroundColor: theme.colors.surface2 }]}
+              testID="entry-mode"
+            >
+              {(['client', 'block'] as const).map((m) => (
+                <Pressable
+                  key={m}
+                  onPress={() => {
+                    hapticSelection();
+                    setMode(m);
+                    setOpen(null);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: mode === m }}
+                  style={[
+                    styles.segmentItem,
+                    {
+                      backgroundColor: mode === m ? theme.colors.surface : 'transparent',
+                      borderColor: mode === m ? theme.colors.border : 'transparent',
+                    },
+                  ]}
+                  testID={`entry-mode-${m}`}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: mode === m ? '700' : '500',
+                      color: mode === m ? theme.colors.fg : theme.colors.muted,
+                    }}
+                  >
+                    {t(m === 'client' ? 'entry.tabClient' : 'entry.tabBlock')}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
 
-          {mode === 'client' ? (
-            <>
-              {row('when', 'clock', t('walkIn.when'), whenText, whenBody)}
-              {row('services', 'list', t('walkIn.services'), servicesText, servicesBody, errors.services)}
-              <View style={styles.field}>
-                <Input
-                  label={t('walkIn.name')}
-                  placeholder={t('walkIn.namePlaceholder')}
-                  value={name}
-                  onChangeText={(v) => {
-                    setName(v);
-                    setErrors((e) => ({ ...e, name: undefined }));
-                  }}
-                  errorText={errors.name}
-                  maxLength={80}
-                  autoCapitalize="words"
-                  testID="entry-name"
-                />
-                <PhoneInput
-                  label={t('walkIn.phone')}
-                  value={phone}
-                  onChangeText={(v) => {
-                    setPhone(v);
-                    setErrors((e) => ({ ...e, phone: undefined }));
-                  }}
-                  errorText={errors.phone}
-                  testID="entry-phone"
-                />
-                <Input label={t('walkIn.note')} value={note} onChangeText={setNote} maxLength={300} multiline testID="entry-note" />
-              </View>
-            </>
-          ) : (
-            <>
-              <View style={styles.field}>
-                <Input
-                  label={t('timeBlock.note')}
-                  placeholder={t('timeBlock.notePlaceholder')}
-                  value={title}
-                  onChangeText={setTitle}
-                  maxLength={80}
-                  testID="entry-title"
-                />
-                <View style={[styles.wrap, { marginTop: -4 }]}>
-                  {PRESETS.map((p) =>
-                    pill(t(`timeBlock.presets.${p}`), title === t(`timeBlock.presets.${p}`), () => setTitle(t(`timeBlock.presets.${p}`)), `entry-preset-${p}`),
-                  )}
+            {mode === 'client' ? (
+              <>
+                {row('when', 'clock', t('walkIn.when'), whenText, whenBody)}
+                {row(
+                  'services',
+                  'list',
+                  t('walkIn.services'),
+                  servicesText,
+                  servicesBody,
+                  errors.services,
+                )}
+                <View style={styles.field}>
+                  <Input
+                    label={t('walkIn.name')}
+                    placeholder={t('walkIn.namePlaceholder')}
+                    value={name}
+                    onChangeText={(v) => {
+                      setName(v);
+                      setErrors((e) => ({ ...e, name: undefined }));
+                    }}
+                    errorText={errors.name}
+                    maxLength={80}
+                    autoCapitalize="words"
+                    testID="entry-name"
+                  />
+                  <PhoneInput
+                    label={t('walkIn.phone')}
+                    value={phone}
+                    onChangeText={(v) => {
+                      setPhone(v);
+                      setErrors((e) => ({ ...e, phone: undefined }));
+                    }}
+                    errorText={errors.phone}
+                    testID="entry-phone"
+                  />
+                  <Input
+                    label={t('walkIn.note')}
+                    value={note}
+                    onChangeText={setNote}
+                    maxLength={300}
+                    multiline
+                    testID="entry-note"
+                  />
                 </View>
-              </View>
-              {row('when', 'clock', t('walkIn.when'), whenText, whenBody)}
-              {row('repeat', 'refresh', t('timeBlock.repeat'), repeatText, repeatBody)}
-              <Text style={[styles.hint, { color: theme.colors.muted, marginTop: 12 }]}>{t('entry.blockHint')}</Text>
-            </>
-          )}
+              </>
+            ) : (
+              <>
+                <View style={styles.field}>
+                  <Input
+                    label={t('timeBlock.note')}
+                    placeholder={t('timeBlock.notePlaceholder')}
+                    value={title}
+                    onChangeText={setTitle}
+                    maxLength={80}
+                    testID="entry-title"
+                  />
+                  <View style={[styles.wrap, { marginTop: -4 }]}>
+                    {PRESETS.map((p) =>
+                      pill(
+                        t(`timeBlock.presets.${p}`),
+                        title === t(`timeBlock.presets.${p}`),
+                        () => setTitle(t(`timeBlock.presets.${p}`)),
+                        `entry-preset-${p}`,
+                      ),
+                    )}
+                  </View>
+                </View>
+                {row('when', 'clock', t('walkIn.when'), whenText, whenBody)}
+                {row('repeat', 'refresh', t('timeBlock.repeat'), repeatText, repeatBody)}
+                <Text style={[styles.hint, { color: theme.colors.muted, marginTop: 12 }]}>
+                  {t('entry.blockHint')}
+                </Text>
+              </>
+            )}
+          </RevealFocusedContext.Provider>
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenLayout>
@@ -448,17 +572,64 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   topSide: { width: 64, height: 44, justifyContent: 'center' },
-  done: { minWidth: 64, height: 36, borderRadius: 18, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  done: {
+    minWidth: 64,
+    height: 36,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   segment: { flexDirection: 'row', borderRadius: 12, padding: 3, marginTop: 4, marginBottom: 8 },
-  segmentItem: { flex: 1, minHeight: 40, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  segmentItem: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   row: { borderBottomWidth: StyleSheet.hairlineWidth },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 56 },
-  rowLabel: { fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 2 },
+  rowHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    minHeight: 56,
+  },
+  rowLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+    marginBottom: 2,
+  },
   rowBody: { paddingBottom: 14 },
   field: { paddingTop: 14 },
-  subLabel: { marginTop: 16, marginBottom: 8, fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.3 },
+  subLabel: {
+    marginTop: 16,
+    marginBottom: 8,
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  service: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  pill: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  service: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
   hint: { fontSize: 12 },
 });

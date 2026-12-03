@@ -1,6 +1,8 @@
 // A client rates a completed visit: one to five stars and an optional comment.
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { RevealFocusedContext } from '../../src/lib/revealContext';
+import { useRevealFocused } from '../../src/hooks/useRevealFocused';
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +35,8 @@ export default function ReviewScreen() {
   }>();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
+  const scrollRef = useRef<ScrollView>(null);
+  const { reveal, onScroll } = useRevealFocused(scrollRef);
 
   const mutation = useMutation({
     mutationFn: () => createReview(bookingId, rating, comment.trim()),
@@ -59,10 +63,14 @@ export default function ReviewScreen() {
       <ScreenHeader title={t('review.title')} />
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          <RevealFocusedContext.Provider value={reveal}>
           <Text style={[styles.question, { color: theme.colors.fg }]}>
             {t('review.question', { name: barberName || t('review.barber') })}
           </Text>
@@ -110,6 +118,7 @@ export default function ReviewScreen() {
             loading={mutation.isPending}
             testID="review-submit"
           />
+          </RevealFocusedContext.Provider>
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenLayout>
