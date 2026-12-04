@@ -27,9 +27,14 @@ import {
   getClientArrivalPending,
   getBarberArrivalPending,
   getClientUpcomingBookings,
+  UPCOMING_BOOKINGS_LIMIT,
 } from './api';
 import { useArrivalCheckStore } from './arrivalCheck';
-import { scheduleArrivalCheckin, cancelArrivalCheckin } from './arrivalNotifications';
+import {
+  scheduleArrivalCheckin,
+  cancelArrivalCheckin,
+  cancelArrivalCheckinsExcept,
+} from './arrivalNotifications';
 
 const POLL_INTERVAL_MS = 25_000;
 const SCHEDULE_INTERVAL_MS = 2 * 60_000;
@@ -69,19 +74,27 @@ export function useArrivalReminderPoll(): void {
       try {
         const bookings = await getClientUpcomingBookings();
         if (cancelled) return;
-        for (const booking of bookings) {
-          if (
-            (booking.status === 'confirmed' || booking.status === 'rescheduled') &&
-            !booking.client_arrival_response
-          ) {
-            await scheduleArrivalCheckin({
-              id: booking.id,
-              role: 'client',
-              timestamp: booking.timestamp,
-            });
-          } else {
+        const needsReminder = (booking: (typeof bookings)[number]) =>
+          (booking.status === 'confirmed' || booking.status === 'rescheduled') &&
+          !booking.client_arrival_response;
+        const active = bookings.filter(needsReminder);
+        // Reminders for bookings that are gone from the list go too. A full page
+        // may not be the whole list, so then only the listed ones are touched.
+        if (bookings.length < UPCOMING_BOOKINGS_LIMIT) {
+          await cancelArrivalCheckinsExcept(new Set(active.map((booking) => booking.id)));
+        } else {
+          for (const booking of bookings.filter((item) => !needsReminder(item))) {
             await cancelArrivalCheckin(booking.id);
           }
+        }
+        for (const booking of active) {
+          // Signing out meanwhile must not put a reminder back.
+          if (cancelled) return;
+          await scheduleArrivalCheckin({
+            id: booking.id,
+            role: 'client',
+            timestamp: booking.timestamp,
+          });
         }
       } catch {
         // Transient network errors are fine — next tick retries.
