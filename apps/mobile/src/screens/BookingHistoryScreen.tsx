@@ -34,6 +34,7 @@ import { ScreenLayout } from '../templates/ScreenLayout';
 import { TAB_BAR_PILL_HEIGHT, TAB_BAR_BOTTOM_OFFSET } from '../navigation/GlassTabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cancelBooking, getBarbers } from '../lib/api';
+import { cancelArrivalCheckin } from '../lib/arrivalNotifications';
 import {
   PAST_QUERY_KEY,
   UPCOMING_QUERY_KEY,
@@ -168,6 +169,7 @@ export const BookingHistoryScreen: React.FC = () => {
     onSuccess: (_booking, bookingId) => {
       hapticWarning();
       sheetRef.current?.dismiss();
+      void cancelArrivalCheckin(bookingId);
       void showCancelledBooking(qc, bookingId);
     },
     onError: (error) => {

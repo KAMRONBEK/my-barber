@@ -53,6 +53,26 @@ describe('question card', () => {
     expect(queryByTestId('popup-card')).toBeNull();
   });
 
+  it('puts long answers under each other so neither is cut off, short ones side by side', () => {
+    const { getByTestId } = renderWithProviders(<PopupHost />);
+    const direction = () =>
+      [getByTestId('popup-buttons').props.style].flat().find((x) => x?.flexDirection)?.flexDirection;
+    act(() => {
+      popup.confirm('Отменить?', undefined, [
+        { text: 'Отмена', style: 'cancel' },
+        { text: 'Отменить запись', style: 'destructive' },
+      ]);
+    });
+    expect(direction()).toBe('column');
+    act(() => {
+      popup.confirm('Выйти?', undefined, [
+        { text: 'Продолжить', style: 'cancel' },
+        { text: 'Выйти', style: 'destructive' },
+      ]);
+    });
+    expect(direction()).toBe('row');
+  });
+
   it('closes without running anything when the quiet answer is pressed', () => {
     const remove = jest.fn();
     const { getByText, queryByTestId } = renderWithProviders(<PopupHost />);

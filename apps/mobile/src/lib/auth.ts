@@ -9,6 +9,7 @@
 
 import { create } from 'zustand';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storage';
+import { cancelArrivalCheckinsExcept } from './arrivalNotifications';
 import { queryClient } from './query';
 import type { BarberLocationWire } from './maps';
 import { useEntryStore } from './entry';
@@ -172,6 +173,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     // previous session (e.g. a barber's stale barber-list entry from before
     // they uploaded a portfolio photo).
     queryClient.clear();
+    // The next person on this phone must not be reminded of this one's visits.
+    await cancelArrivalCheckinsExcept();
   },
 
   clearSession: async () => {
@@ -189,5 +192,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       welcoming: false,
     });
     queryClient.clear();
+    await cancelArrivalCheckinsExcept();
   },
 }));
