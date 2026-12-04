@@ -14,6 +14,8 @@ import type { AppTheme } from '../lib/restyle';
 
 /** Long enough to read two lines, short enough not to get in the way. */
 export const BANNER_MS = 4000;
+/** The longest label that fits half the card on a narrow phone. */
+const SHORT_LABEL = 11;
 
 export const PopupHost: React.FC = () => (
   <>
@@ -35,7 +37,7 @@ const CardLayer: React.FC = () => {
     button.onPress?.();
   };
   // Two answers sit side by side; more than that, or a long one, stack.
-  const stacked = card.buttons.length > 2;
+  const stacked = card.buttons.length > 2 || card.buttons.some((b) => b.text.length > SHORT_LABEL);
 
   return (
     <Modal
@@ -61,7 +63,10 @@ const CardLayer: React.FC = () => {
               {card.message}
             </Text>
           ) : null}
-          <View style={[styles.buttons, { flexDirection: stacked ? 'column' : 'row' }]}>
+          <View
+            style={[styles.buttons, { flexDirection: stacked ? 'column' : 'row' }]}
+            testID="popup-buttons"
+          >
             {card.buttons.map((button, i) => (
               <CardButton key={`${button.text}-${i}`} button={button} stacked={stacked} onPress={answer} />
             ))}
