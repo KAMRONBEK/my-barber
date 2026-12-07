@@ -1,39 +1,103 @@
-import type { Barber, Barbershop, Booking, Service, User } from '@my-barber/types';
+// Client for the `/admin/*` routes of the API. Every answer is `{ ok, data }`;
+// a failed call throws an `ApiError` with the message the server gave.
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 
-type FetchOptions = RequestInit & { token?: string };
+export interface AdminBarber {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  title?: string;
+  bio?: string;
+  workingHours: string;
+  experienceYears?: number;
+  avatar?: string;
+  images: string[];
+  services?: { id?: string; name?: string }[];
+  approvalStatus?: ApprovalStatus;
+  approvalMessage?: string;
+  ratingAverage?: number;
+  ratingCount?: number;
+}
 
-async function request<T>(path: string, options: FetchOptions = {}): Promise<T> {
-  const { token, headers, ...rest } = options;
-  const res = await fetch(`${baseUrl}${path}`, {
-    ...rest,
-    headers: {
-      'content-type': 'application/json',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`API ${res.status}: ${await res.text()}`);
+export interface BarberPage {
+  barbers: AdminBarber[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface StatsSummary {
+  barbersByApprovalStatus: Record<ApprovalStatus | 'unknown', number>;
+  bookingsLast7Days: number;
+  bookingsLast30Days: number;
+}
+
+export interface Banner {
+  title?: string;
+  body?: string;
+  imageRef?: string;
+  active?: boolean;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
   }
-  return res.json() as Promise<T>;
+}
+
+const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+
+async function request<T>(path: string, init: RequestInit & { token?: string } = {}): Promise<T> {
+  const { token, headers, ...rest } = init;
+  let res: Response;
+  try {
+    res = await fetch(`${baseUrl}${path}`, {
+      ...rest,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+    });
+  } catch {
+    throw new ApiError('No connection to the server', 0);
+  }
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; error?: string } | null;
+  if (!res.ok || !json || json.ok === false) {
+    throw new ApiError(json?.error ?? `Request failed (${res.status})`, res.status);
+  }
+  return json.data as T;
 }
 
 export const api = {
-  users: {
-    list: (token: string) => request<User[]>('/api/admin/users', { token }),
+  login: (username: string, password: string) =>
+    request<{ token: string; barber: { id: string; firstName: string; lastName: string } }>(
+      '/auth/barber/login',
+      { method: 'POST', body: JSON.stringify({ username, password }) },
+    ),
+  stats: (token: string) => request<StatsSummary>('/admin/stats/summary', { token }),
+  barbers: (token: string, opts: { status?: ApprovalStatus; page: number; limit: number }) => {
+    const q = new URLSearchParams({ page: String(opts.page), limit: String(opts.limit) });
+    if (opts.status) q.set('approvalStatus', opts.status);
+    return request<BarberPage>(`/admin/barbers?${q}`, { token });
   },
-  barbershops: {
-    list: (token: string) => request<Barbershop[]>('/api/admin/barbershops', { token }),
-  },
-  barbers: {
-    list: (token: string) => request<Barber[]>('/api/admin/barbers', { token }),
-  },
-  services: {
-    list: (token: string) => request<Service[]>('/api/admin/services', { token }),
-  },
-  bookings: {
-    list: (token: string) => request<Booking[]>('/api/admin/bookings', { token }),
-  },
+  setApproval: (
+    token: string,
+    barberId: string,
+    status: Exclude<ApprovalStatus, 'pending'>,
+    message?: string,
+  ) =>
+    request<AdminBarber>(`/admin/barbers/${encodeURIComponent(barberId)}/approval`, {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ status, ...(message ? { message } : {}) }),
+    }),
+  banner: (token: string) => request<Banner>('/admin/content/banner', { token }),
+  saveBanner: (token: string, banner: Banner) =>
+    request<Banner>('/admin/content/banner', { method: 'PUT', token, body: JSON.stringify(banner) }),
 };
