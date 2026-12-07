@@ -53,18 +53,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [raw]);
 
   const signIn = useCallback(async (username: string, password: string) => {
-    const { token, barber } = await api.login(username.trim(), password);
-    // The login works for any account; only an allow-listed one gets past the admin routes.
-    try {
-      await api.stats(token);
-    } catch (e) {
-      if (e instanceof ApiError && (e.status === 403 || e.status === 401)) {
-        throw new ApiError('This account is not an administrator', e.status);
-      }
-      throw e;
-    }
-    const next = { token, name: `${barber.firstName} ${barber.lastName}`.trim() };
-    store(next);
+    const { token, name } = await api.login(username.trim(), password);
+    store({ token, name });
   }, []);
 
   const signOut = useCallback(() => {

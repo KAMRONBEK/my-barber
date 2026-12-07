@@ -76,10 +76,10 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
 
 export const api = {
   login: (username: string, password: string) =>
-    request<{ token: string; barber: { id: string; firstName: string; lastName: string } }>(
-      '/auth/barber/login',
-      { method: 'POST', body: JSON.stringify({ username, password }) },
-    ),
+    request<{ token: string; name: string }>('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
   stats: (token: string) => request<StatsSummary>('/admin/stats/summary', { token }),
   barbers: (token: string, opts: { status?: ApprovalStatus; page: number; limit: number }) => {
     const q = new URLSearchParams({ page: String(opts.page), limit: String(opts.limit) });

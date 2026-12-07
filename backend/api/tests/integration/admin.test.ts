@@ -3,6 +3,7 @@
  * @jest-environment node
  */
 import request from 'supertest';
+import bcrypt from 'bcryptjs';
 import { createApp } from '../../appFactory';
 import { signBarberToken, signClientToken } from '../support/authHelpers';
 import { COLLECTIONS } from '../../config/database';
@@ -210,5 +211,77 @@ describe('Admin API', () => {
       .get('/admin/content/banner')
       .set('Authorization', `Bearer ${adminToken()}`);
     expect(get2.body.data.title).toBe('Hi');
+  });
+
+  describe('POST /admin/login', () => {
+    const prev = process.env.ADMIN_USERS;
+
+    beforeEach(() => {
+      process.env.ADMIN_USERS = [
+        `boss:${bcrypt.hashSync('right-password', 4)}`,
+        `second:${bcrypt.hashSync('other-password', 4)}`,
+      ].join(',');
+    });
+    afterEach(() => {
+      if (prev === undefined) delete process.env.ADMIN_USERS;
+      else process.env.ADMIN_USERS = prev;
+    });
+
+    it('lets every listed admin in, each with their own password', async () => {
+      const second = await request(app)
+        .post('/admin/login')
+        .send({ username: 'second', password: 'other-password' });
+      expect(second.status).toBe(200);
+      const crossed = await request(app)
+        .post('/admin/login')
+        .send({ username: 'second', password: 'right-password' });
+      expect(crossed.status).toBe(401);
+    });
+
+    it('gives a token that opens the admin routes', async () => {
+      const login = await request(app)
+        .post('/admin/login')
+        .send({ username: 'Boss', password: 'right-password' });
+      expect(login.status).toBe(200);
+      const token = login.body.data.token as string;
+      const res = await request(app)
+        .get('/admin/stats/summary')
+        .set('Authorization', `Bearer ${token}`);
+      expect(res.status).toBe(200);
+    });
+
+    it('refuses a wrong password and a wrong login the same way', async () => {
+      const badPassword = await request(app)
+        .post('/admin/login')
+        .send({ username: 'boss', password: 'nope' });
+      const badLogin = await request(app)
+        .post('/admin/login')
+        .send({ username: 'someone', password: 'right-password' });
+      expect(badPassword.status).toBe(401);
+      expect(badLogin.status).toBe(401);
+      expect(badLogin.body).toEqual(badPassword.body);
+    });
+
+    it('refuses everything when no admin login is configured', async () => {
+      delete process.env.ADMIN_USERS;
+      const res = await request(app)
+        .post('/admin/login')
+        .send({ username: 'boss', password: 'right-password' });
+      expect(res.status).toBe(401);
+    });
+
+    it('asks for both fields', async () => {
+      const res = await request(app)
+        .post('/admin/login')
+        .send({ username: 'boss' });
+      expect(res.status).toBe(400);
+    });
+
+    it('does not let a barber token pass as an admin session', async () => {
+      const res = await request(app)
+        .get('/admin/stats/summary')
+        .set('Authorization', `Bearer ${signBarberToken('boss', 'boss')}`);
+      expect(res.status).toBe(403);
+    });
   });
 });

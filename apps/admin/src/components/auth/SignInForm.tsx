@@ -1,5 +1,6 @@
 "use client";
 import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api";
 import { Wordmark } from "@/layout/AppSidebar";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -28,10 +29,10 @@ export default function SignInForm() {
       await signIn(username, password);
     } catch (err) {
       setError(
-        err instanceof Error && err.message === "This account is not an administrator"
-          ? "У этого аккаунта нет доступа к админке"
-          : err instanceof Error && err.message === "No connection to the server"
-            ? "Нет связи с сервером"
+        err instanceof ApiError && err.status === 0
+          ? "Нет связи с сервером"
+          : err instanceof ApiError && err.status === 429
+            ? "Слишком много попыток, попробуйте через 15 минут"
             : "Неверный логин или пароль",
       );
       setBusy(false);

@@ -1,3 +1,5 @@
+import { parseAdminUsers } from '../../utils/adminUsers';
+
 /** Jest manual mock for ../config — avoids real env validation */
 export const config = {
   port: 8080,
@@ -38,6 +40,9 @@ export const config = {
   },
   get adminApiKey() {
     return process.env.ADMIN_API_KEY?.trim() || undefined;
+  },
+  get adminUsers() {
+    return parseAdminUsers(process.env.ADMIN_USERS);
   },
 };
 

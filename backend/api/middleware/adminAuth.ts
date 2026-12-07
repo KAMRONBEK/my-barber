@@ -28,7 +28,7 @@ import { logger } from '../utils/logger';
 export interface AdminAuthRequest extends Request {
   adminAuth: {
     subjectId: string;
-    source: 'firebase_claims' | 'jwt_allowlist' | 'api_key';
+    source: 'firebase_claims' | 'jwt_allowlist' | 'api_key' | 'admin_login';
   };
 }
 
@@ -99,7 +99,18 @@ export async function adminAuthMiddleware(
     }
 
     try {
-      const decoded = jwt.verify(token, config.jwtSecret) as JWTPayload;
+      const decoded = jwt.verify(token, config.jwtSecret) as JWTPayload & {
+        adminSession?: boolean;
+      };
+      // Only `POST /admin/login` signs this claim, after the password matched.
+      if (decoded.adminSession === true) {
+        (req as AdminAuthRequest).adminAuth = {
+          subjectId: decoded.id,
+          source: 'admin_login',
+        };
+        next();
+        return;
+      }
       const allow = new Set(config.adminUidAllowlist);
       if (allow.has(decoded.id)) {
         (req as AdminAuthRequest).adminAuth = {
