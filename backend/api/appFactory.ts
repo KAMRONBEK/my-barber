@@ -24,6 +24,7 @@ import trustRoutes from './routes/trust';
 import { barberApprovalGate } from './middleware/barberApprovalGate';
 import { adminAuthMiddleware } from './middleware/adminAuth';
 import adminRoutes from './routes/admin';
+import adminLoginRoutes from './routes/adminLogin';
 import { createSharedRedisRateLimitStore } from './middleware/rateLimitRedis';
 
 /**
@@ -162,6 +163,8 @@ export function createApp(): express.Application {
     app.use('/test', testRoutes);
   }
   app.use('/auth', authRoutes);
+  // The sign-in itself cannot sit behind the admin check.
+  app.use('/admin/login', adminLoginRoutes);
   app.use('/admin', adminAuthMiddleware, adminRoutes);
   app.use(trustRoutes);
   app.use('/notifications', authMiddleware, notificationRoutes);

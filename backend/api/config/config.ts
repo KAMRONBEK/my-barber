@@ -1,3 +1,4 @@
+import { AdminUser, parseAdminUsers } from '../utils/adminUsers';
 import dotenv from 'dotenv';
 import { parseBarberAutoApprove } from '../utils/autoApprove';
 
@@ -81,6 +82,8 @@ export interface Config {
    * Optional shared secret for scripts (--header X-Admin-Api-Key). Not for end users.
    */
   adminApiKey?: string;
+  /** Admins who sign in on the panel (`POST /admin/login`), each with a bcrypt hash. */
+  adminUsers: AdminUser[];
 }
 
 /** Presigned GET lifetime for private S3 objects (seconds); not overridden by env */
@@ -173,6 +176,7 @@ function validateConfig(): Config {
     awsS3KeyPrefixNormalized: awsS3Prefix,
     adminUidAllowlist,
     adminApiKey: process.env.ADMIN_API_KEY?.trim() || undefined,
+    adminUsers: parseAdminUsers(process.env.ADMIN_USERS),
   };
 }
 
