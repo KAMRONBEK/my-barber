@@ -358,10 +358,13 @@ export async function getClientArrivalPending(): Promise<BookingContract[]> {
 }
 
 /** Client's own upcoming bookings (any barber) — used to schedule local arrival-check-in reminders ahead of time. */
+/** How many upcoming bookings one request returns; a full page may not be all of them. */
+export const UPCOMING_BOOKINGS_LIMIT = 20;
+
 export async function getClientUpcomingBookings(): Promise<BookingContract[]> {
   const r = await api.get<OkData<{ items: BookingContract[] }>>(
     '/client/bookings',
-    { params: { status: 'upcoming', limit: 20 } },
+    { params: { status: 'upcoming', limit: UPCOMING_BOOKINGS_LIMIT } },
   );
   return r.data.data.items ?? [];
 }

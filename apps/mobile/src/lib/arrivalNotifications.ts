@@ -49,8 +49,10 @@ export async function ensureNotificationPermission(ask = true): Promise<boolean>
   }
 }
 
+const ID_PREFIX = 'arrival-';
+
 function arrivalNotificationId(bookingId: string): string {
-  return `arrival-${bookingId}`;
+  return `${ID_PREFIX}${bookingId}`;
 }
 
 export interface ArrivalCheckinBooking {
@@ -101,6 +103,39 @@ export async function cancelArrivalCheckin(bookingId: string): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(
     arrivalNotificationId(bookingId),
   ).catch(() => {});
+}
+
+/**
+ * Removes the reminders, both waiting and already shown, of every booking that
+ * is not in `keep`. A booking can stop needing one without the app hearing about
+ * it (the barber cancelled it, the account was left), so the phone is compared
+ * with what is still active. With nothing to keep, every reminder goes.
+ */
+export async function cancelArrivalCheckinsExcept(
+  keep: ReadonlySet<string> = new Set(),
+): Promise<void> {
+  const stale = (identifier: string) =>
+    identifier.startsWith(ID_PREFIX) && !keep.has(identifier.slice(ID_PREFIX.length));
+  try {
+    const waiting = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      waiting
+        .filter((n) => stale(n.identifier))
+        .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+    );
+  } catch {
+    // No notifications here (permission denied, web): nothing is waiting.
+  }
+  try {
+    const shown = await Notifications.getPresentedNotificationsAsync();
+    await Promise.all(
+      shown
+        .filter((n) => stale(n.request.identifier))
+        .map((n) => Notifications.dismissNotificationAsync(n.request.identifier)),
+    );
+  } catch {
+    // Clearing the notification center is a nicety.
+  }
 }
 
 export interface ArrivalCheckinNotificationData {
