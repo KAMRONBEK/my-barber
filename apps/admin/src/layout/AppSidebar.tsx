@@ -10,6 +10,7 @@ const items = [
   { name: "Клиенты", path: "/clients" },
   { name: "Записи", path: "/bookings" },
   { name: "Жалобы", path: "/reports" },
+  { name: "Рассылка", path: "/broadcast" },
   { name: "Баннер", path: "/banner" },
 ];
 

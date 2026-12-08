@@ -27,6 +27,12 @@ export interface NotificationMessage {
   mutableContent?: boolean;
 }
 
+/** How many messages the push service took and how many it refused. */
+export interface PushOutcome {
+  accepted: number;
+  rejected: number;
+}
+
 /** Default ~15 minutes (Expo receipt availability). Override with EXPO_RECEIPT_POLL_DELAY_MS; set 0 in tests for immediate polling. */
 export function getExpoReceiptPollDelayMs(): number {
   const raw = process.env.EXPO_RECEIPT_POLL_DELAY_MS;
@@ -169,19 +175,20 @@ export class NotificationService {
   public async sendNotification(
     message: NotificationMessage,
     explicitTokenCorrelation?: string
-  ): Promise<void> {
-    await this.sendNotificationThroughExpo(message, explicitTokenCorrelation);
+  ): Promise<PushOutcome> {
+    return this.sendNotificationThroughExpo(message, explicitTokenCorrelation);
   }
 
   /** Send one Expo message; correlate token for delayed receipt pruning. */
   private async sendNotificationThroughExpo(
     message: NotificationMessage,
     correlateToken?: string
-  ): Promise<void> {
+  ): Promise<PushOutcome> {
+    const outcome: PushOutcome = { accepted: 0, rejected: 0 };
     try {
       const messages = this.buildExpoMessages(message);
       if (messages.length === 0) {
-        return;
+        return outcome;
       }
 
       const ticketPairs: Array<{ ticketId: string; token: string }> = [];
@@ -193,12 +200,15 @@ export class NotificationService {
           ticketChunk = await this.expo.sendPushNotificationsAsync(chunk);
         } catch (error) {
           logger.error('Error sending notification chunk:', error);
+          outcome.rejected += chunk.length;
           continue;
         }
 
         for (let idx = 0; idx < chunk.length; idx++) {
           const chunkMsg = chunk[idx];
           const ticket = ticketChunk[idx];
+          if (ticket.status === 'ok') outcome.accepted += 1;
+          else outcome.rejected += 1;
           const tokenResolved =
             typeof chunkMsg.to === 'string' ? chunkMsg.to : correlateToken;
 
@@ -241,6 +251,7 @@ export class NotificationService {
       if (ticketPairs.length > 0) {
         this.scheduleReceiptPruning(ticketPairs);
       }
+      return outcome;
     } catch (error) {
       logger.error('Error in sendNotification:', error);
       throw new Error('Failed to send push notification');

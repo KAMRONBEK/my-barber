@@ -105,6 +105,26 @@ export interface BookingPage {
   total: number;
 }
 
+export type Audience = 'barbers' | 'clients' | 'all';
+
+export interface BroadcastText {
+  title: string;
+  body: string;
+}
+
+export interface Broadcast {
+  id: string;
+  audience: Audience;
+  ru?: BroadcastText;
+  uz?: BroadcastText;
+  createdAt: string;
+  createdBy?: string;
+  recipients: number;
+  devices: number;
+  accepted: number;
+  rejected: number;
+}
+
 export interface Banner {
   title?: string;
   body?: string;
@@ -213,6 +233,11 @@ export const api = {
       token,
       body: JSON.stringify({ status, ...(note ? { note } : {}) }),
     }),
+  broadcastAudience: (token: string, audience: Audience) =>
+    request<{ recipients: number; devices: number }>(`/admin/broadcasts/audience?audience=${audience}`, { token }),
+  broadcasts: (token: string) => request<Broadcast[]>('/admin/broadcasts', { token }),
+  sendBroadcast: (token: string, input: { audience: Audience; ru?: BroadcastText; uz?: BroadcastText }) =>
+    request<Broadcast>('/admin/broadcasts', { method: 'POST', token, body: JSON.stringify(input) }),
   banner: (token: string) => request<Banner>('/admin/content/banner', { token }),
   saveBanner: (token: string, banner: Banner) =>
     request<Banner>('/admin/content/banner', { method: 'PUT', token, body: JSON.stringify(banner) }),

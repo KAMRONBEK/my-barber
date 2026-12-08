@@ -10,6 +10,13 @@ import {
   adminDirectoryService,
   MAX_BOOKING_WINDOW_DAYS,
 } from '../services/adminDirectoryService';
+import {
+  AUDIENCES,
+  BroadcastError,
+  MAX_BODY_LENGTH,
+  MAX_TITLE_LENGTH,
+  broadcastService,
+} from '../services/broadcastService';
 import { BarberApprovalStatus } from '../models/barber';
 
 const router = Router();
@@ -716,6 +723,120 @@ router.get(
       res.json({ ok: true, data });
     } catch (error) {
       logger.error('Admin list bookings:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /admin/broadcasts/audience:
+ *   get:
+ *     summary: How many people and devices a broadcast would reach
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: audience
+ *         required: true
+ *         schema: { type: string, enum: [barbers, clients, all] }
+ *     responses:
+ *       200:
+ *         description: Recipients and devices with a push token
+ */
+router.get(
+  '/broadcasts/audience',
+  [query('audience').isIn(AUDIENCES)],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const data = await broadcastService.preview(req.query.audience as never);
+      res.json({ ok: true, data });
+    } catch (error) {
+      logger.error('Admin broadcast audience:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /admin/broadcasts:
+ *   get:
+ *     summary: Latest broadcasts, newest first
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Up to 20 broadcasts with how many people and devices they reached
+ *   post:
+ *     summary: Send a message to barbers, clients or everyone
+ *     description: A notification inbox row for each person and a push to each device. Text in Russian, Uzbek or both; a person without text in their language gets the other one.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [audience]
+ *             properties:
+ *               audience: { type: string, enum: [barbers, clients, all] }
+ *               ru: { type: object, properties: { title: { type: string }, body: { type: string } } }
+ *               uz: { type: object, properties: { title: { type: string }, body: { type: string } } }
+ *     responses:
+ *       201:
+ *         description: The sent broadcast
+ *       400:
+ *         description: No text, or it is too long
+ *       409:
+ *         description: The same message was just sent to the same people
+ */
+router.get('/broadcasts', async (_req: Request, res: Response) => {
+  try {
+    res.json({ ok: true, data: await broadcastService.history() });
+  } catch (error) {
+    logger.error('Admin broadcast history:', error);
+    res.status(500).json({ ok: false, error: 'Internal server error' });
+  }
+});
+
+router.post(
+  '/broadcasts',
+  [
+    body('audience').isIn(AUDIENCES),
+    body(['ru', 'uz']).optional({ nullable: true }).isObject(),
+    body(['ru.title', 'uz.title'])
+      .optional({ nullable: true })
+      .isString()
+      .isLength({ max: MAX_TITLE_LENGTH }),
+    body(['ru.body', 'uz.body'])
+      .optional({ nullable: true })
+      .isString()
+      .isLength({ max: MAX_BODY_LENGTH }),
+  ],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const data = await broadcastService.send({
+        audience: req.body.audience,
+        ru: req.body.ru ?? undefined,
+        uz: req.body.uz ?? undefined,
+        by: (req as AdminAuthRequest).adminAuth?.subjectId,
+      });
+      res.status(201).json({ ok: true, data });
+    } catch (error) {
+      if (error instanceof BroadcastError) {
+        res
+          .status(error.code === 'DUPLICATE' ? 409 : 400)
+          .json({ ok: false, error: error.message });
+        return;
+      }
+      logger.error('Admin broadcast send:', error);
       res.status(500).json({ ok: false, error: 'Internal server error' });
     }
   }

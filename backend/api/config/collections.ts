@@ -8,6 +8,8 @@ export const COLLECTIONS = {
   NOTIFICATIONS: 'notifications',
   REVIEWS: 'reviews',
   REPORTS: 'reports',
+  /** Admin push broadcasts, kept as a history */
+  BROADCASTS: 'broadcasts',
   SERVICE_CATALOG: 'serviceCatalog',
   BLOCKS: 'blocks',
   /** CMS-style config docs (e.g. banner under `banner`) */
