@@ -7,6 +7,7 @@ import { useSidebar } from "../context/SidebarContext";
 const items = [
   { name: "Обзор", path: "/" },
   { name: "Барберы", path: "/barbers" },
+  { name: "Жалобы", path: "/reports" },
   { name: "Баннер", path: "/banner" },
 ];
 
