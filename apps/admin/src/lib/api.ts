@@ -17,6 +17,8 @@ export interface AdminBarber {
   services?: { id?: string; name?: string }[];
   approvalStatus?: ApprovalStatus;
   approvalMessage?: string;
+  approvalDecidedBy?: string;
+  approvalDecidedAt?: string;
   ratingAverage?: number;
   ratingCount?: number;
 }
@@ -32,6 +34,30 @@ export interface StatsSummary {
   barbersByApprovalStatus: Record<ApprovalStatus | 'unknown', number>;
   bookingsLast7Days: number;
   bookingsLast30Days: number;
+  reportsNew: number;
+}
+
+export type ReportStatus = 'submitted' | 'in_review' | 'resolved' | 'dismissed';
+
+export interface AdminReport {
+  id: string;
+  status: ReportStatus;
+  reason: string;
+  description: string;
+  createdAt: string;
+  reporter: { id: string; type: string; name?: string };
+  target: { type: 'barber' | 'client' | 'booking' | 'review'; id: string; label?: string };
+  attachments: string[];
+  note?: string;
+  handledBy?: string;
+  handledAt?: string;
+}
+
+export interface ReportPage {
+  reports: AdminReport[];
+  page: number;
+  limit: number;
+  total: number;
 }
 
 export interface AdminClient {
@@ -176,6 +202,17 @@ export const api = {
     if (opts.status) q.set('status', opts.status);
     return request<BookingPage>(`/admin/bookings?${q}`, { token });
   },
+  reports: (token: string, opts: { status?: ReportStatus; page: number; limit: number }) => {
+    const q = new URLSearchParams({ page: String(opts.page), limit: String(opts.limit) });
+    if (opts.status) q.set('status', opts.status);
+    return request<ReportPage>(`/admin/reports?${q}`, { token });
+  },
+  updateReport: (token: string, id: string, status: ReportStatus, note?: string) =>
+    request<AdminReport>(`/admin/reports/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ status, ...(note ? { note } : {}) }),
+    }),
   banner: (token: string) => request<Banner>('/admin/content/banner', { token }),
   saveBanner: (token: string, banner: Banner) =>
     request<Banner>('/admin/content/banner', { method: 'PUT', token, body: JSON.stringify(banner) }),

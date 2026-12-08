@@ -36,6 +36,25 @@ export async function refreshBarberProfile(): Promise<void> {
   }
 }
 
+/** Push the server sends when an admin decides on the account (see backend/api/services/approvalNotifications.ts). */
+export function isApprovalPush(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as Record<string, unknown>).notification_type === 'barber_approval'
+  );
+}
+
+/**
+ * Such a push proves the moderation state just changed, so the profile is read
+ * right away instead of at the next poll or the next time the app is opened.
+ */
+export function onApprovalPush(data: unknown): void {
+  const { status, role } = useAuthStore.getState();
+  if (!isApprovalPush(data) || status !== 'authenticated' || role !== 'barber') return;
+  refreshBarberProfile().catch(() => {});
+}
+
 /**
  * Keeps the stored state current on launch and on return to the app, so an
  * approval or a suspension takes effect without signing in again.

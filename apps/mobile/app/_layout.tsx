@@ -44,7 +44,7 @@ import {
 } from '../src/lib/notificationRouting';
 import { registerPushToken, subscribeToPushTokenRotation } from '../src/lib/pushToken';
 import { syncLocaleToBackend } from '../src/lib/localeSync';
-import { isBarberApproved, useBarberApprovalSync } from '../src/lib/approval';
+import { isBarberApproved, onApprovalPush, useBarberApprovalSync } from '../src/lib/approval';
 import { useArrivalCheckStore } from '../src/lib/arrivalCheck';
 import { useArrivalReminderPoll } from '../src/lib/useArrivalReminderPoll';
 import { ArrivalConfirmationSheet } from '../src/molecules/ArrivalConfirmationSheet';
@@ -198,6 +198,7 @@ export default function RootLayout() {
     };
 
     const onNotificationTap = (data: unknown) => {
+      onApprovalPush(data);
       onArrivalCheckinData(data);
       onLifecyclePushTap(data);
       onCompletionReminderTap(data);
@@ -209,6 +210,7 @@ export default function RootLayout() {
     });
 
     const receivedSub = Notifications.addNotificationReceivedListener((n) => {
+      onApprovalPush(n.request.content.data);
       onArrivalCheckinData(n.request.content.data);
     });
     const responseSub = Notifications.addNotificationResponseReceivedListener((r) =>
