@@ -561,6 +561,58 @@ router.get(
   }
 );
 
+/**
+ * @swagger
+ * /admin/clients/{clientId}/block:
+ *   patch:
+ *     summary: Block or unblock a client (a blocked client cannot sign in or book)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [blocked]
+ *             properties:
+ *               blocked: { type: boolean }
+ *     responses:
+ *       200:
+ *         description: The new state
+ *       404:
+ *         description: Client not found
+ */
+router.patch(
+  '/clients/:clientId/block',
+  [param('clientId').notEmpty(), body('blocked').isBoolean()],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const by = (req as AdminAuthRequest).adminAuth?.subjectId;
+      const found = await adminDirectoryService.setClientBlocked(
+        req.params.clientId,
+        req.body.blocked,
+        by
+      );
+      if (!found) {
+        res.status(404).json({ ok: false, error: 'Client not found' });
+        return;
+      }
+      logger.info('Admin changed client block', {
+        clientId: req.params.clientId,
+        blocked: req.body.blocked,
+        by,
+      });
+      res.json({ ok: true, data: { blocked: req.body.blocked } });
+    } catch (error) {
+      logger.error('Admin block client:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
 router.delete(
   '/clients/:clientId',
   [param('clientId').notEmpty()],

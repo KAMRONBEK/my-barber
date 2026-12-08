@@ -11,6 +11,10 @@ export interface Client {
   deviceId?: string;
   /** App language, synced from the mobile client — drives push/inbox notification copy. */
   locale?: 'uz' | 'ru';
+  /** Set by an admin: the client cannot sign in or book. */
+  blocked?: boolean;
+  blockedAt?: Date;
+  blockedBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }

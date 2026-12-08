@@ -19,6 +19,7 @@ export interface AdminClientRow {
   username: string;
   createdAt?: string;
   bookingsCount: number;
+  blocked: boolean;
 }
 
 export interface AdminClientPage {
@@ -97,6 +98,7 @@ export class AdminDirectoryService {
         username: c.username ?? '',
         createdAt: c.createdAt ? firestoreDateToIso(c.createdAt) : undefined,
         bookingsCount: await this.countBookingsOf(c.id),
+        blocked: c.blocked === true,
       }))
     );
     return { clients, page, limit, total: rows.length };
@@ -131,6 +133,7 @@ export class AdminDirectoryService {
         username: c.username ?? '',
         createdAt: c.createdAt ? firestoreDateToIso(c.createdAt) : undefined,
         bookingsCount: all.length,
+        blocked: c.blocked === true,
       },
       bookings: await this.toBookingRows(all.slice(0, 20)),
     };
@@ -178,6 +181,22 @@ export class AdminDirectoryService {
       limit,
       total: rows.length,
     };
+  }
+
+  /** Returns false when the client does not exist. */
+  async setClientBlocked(
+    id: string,
+    blocked: boolean,
+    by?: string
+  ): Promise<boolean> {
+    const ref = this.firestore.collection(COLLECTIONS.CLIENTS).doc(id);
+    if (!(await ref.get()).exists) return false;
+    await ref.update(
+      blocked
+        ? { blocked: true, blockedAt: new Date(), blockedBy: by ?? null }
+        : { blocked: false, blockedAt: null, blockedBy: null }
+    );
+    return true;
   }
 
   /** Returns false when the client does not exist. */

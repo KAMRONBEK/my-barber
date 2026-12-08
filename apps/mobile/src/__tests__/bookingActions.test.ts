@@ -51,6 +51,7 @@ describe('booking error messages', () => {
   it('names the reason', () => {
     expect(bookingErrorKey(failed(409, 'SLOT_TAKEN'))).toBe('bookingErrors.slotTaken');
     expect(bookingErrorKey(failed(409))).toBe('bookingErrors.changed');
+    expect(bookingErrorKey(failed(403, 'ACCOUNT_BLOCKED'))).toBe('bookingErrors.accountBlocked');
     expect(bookingErrorKey(failed())).toBe('auth.networkError');
     expect(bookingErrorKey(failed(500), 'booking.createError')).toBe(
       'booking.createError',

@@ -181,8 +181,20 @@ export class BookingServiceClass {
     if (busy.length > 0) throw new BookingError('SLOT_TAKEN');
   }
 
+  /** A blocked client keeps their data but cannot take barbers' time. */
+  private async assertClientNotBlocked(clientId: string): Promise<void> {
+    const doc = await this.firestore
+      .collection(COLLECTIONS.CLIENTS)
+      .doc(clientId)
+      .get();
+    if (doc.exists && doc.data()?.blocked === true) {
+      throw new BookingError('ACCOUNT_BLOCKED');
+    }
+  }
+
   async createBooking(bookingData: BookingCreateRequest): Promise<string> {
     try {
+      await this.assertClientNotBlocked(bookingData.clientId);
       const blocked = await blockService.isBlockedBetween(
         bookingData.clientId,
         bookingData.barberId
@@ -542,6 +554,7 @@ export class BookingServiceClass {
     newTimestamp: string,
     reason: string | null
   ): Promise<BookingResponse | null> {
+    if (party === 'client') await this.assertClientNotBlocked(userId);
     const bookingRow = await this.getBookingById(bookingId);
     if (!bookingRow) return null;
 

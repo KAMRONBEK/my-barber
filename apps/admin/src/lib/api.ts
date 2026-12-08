@@ -68,6 +68,7 @@ export interface AdminClient {
   username: string;
   createdAt?: string;
   bookingsCount: number;
+  blocked: boolean;
 }
 
 export interface ClientPage {
@@ -177,6 +178,12 @@ export const api = {
       `/admin/clients/${encodeURIComponent(id)}`,
       { token },
     ),
+  setClientBlocked: (token: string, id: string, blocked: boolean) =>
+    request<{ blocked: boolean }>(`/admin/clients/${encodeURIComponent(id)}/block`, {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ blocked }),
+    }),
   deleteClient: (token: string, id: string) =>
     request<{ deleted: boolean }>(`/admin/clients/${encodeURIComponent(id)}`, {
       method: 'DELETE',

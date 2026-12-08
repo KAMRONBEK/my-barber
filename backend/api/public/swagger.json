@@ -1710,6 +1710,45 @@
         }
       }
     },
+    "/admin/clients/{clientId}/block": {
+      "patch": {
+        "summary": "Block or unblock a client (a blocked client cannot sign in or book)",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "blocked"
+                ],
+                "properties": {
+                  "blocked": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state"
+          },
+          "404": {
+            "description": "Client not found"
+          }
+        }
+      }
+    },
     "/admin/bookings": {
       "get": {
         "summary": "Bookings in a date window (at most 92 days), newest first",
