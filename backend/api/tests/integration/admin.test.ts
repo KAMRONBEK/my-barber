@@ -213,6 +213,248 @@ describe('Admin API', () => {
     expect(get2.body.data.title).toBe('Hi');
   });
 
+  describe('clients and bookings', () => {
+    function seedClient(
+      id: string,
+      firstName: string,
+      lastName: string,
+      phone: string,
+      createdAt: string
+    ) {
+      seedDoc(COLLECTIONS.CLIENTS, id, {
+        id,
+        username: phone.replace('+', ''),
+        password: 'hash',
+        firstName,
+        lastName,
+        phone,
+        createdAt: new Date(createdAt),
+      });
+    }
+
+    function seedBarber(id: string, firstName: string, lastName: string) {
+      seedDoc(COLLECTIONS.BARBERS, id, {
+        id,
+        username: `u-${id}`,
+        password: 'hash',
+        firstName,
+        lastName,
+        phone: '1',
+        images: [],
+      });
+    }
+
+    function seedBooking(id: string, extra: Record<string, unknown> = {}) {
+      seedDoc(COLLECTIONS.BOOKINGS, id, {
+        id,
+        barberId: 'cb-1',
+        clientId: 'cc-1',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        status: 'confirmed',
+        ...extra,
+      });
+    }
+
+    const get = (path: string, query: Record<string, unknown> = {}) =>
+      request(app)
+        .get(path)
+        .query(query)
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+    const window = {
+      from: '2026-11-01T00:00:00.000Z',
+      to: '2026-12-31T00:00:00.000Z',
+    };
+
+    beforeEach(() => {
+      seedClient(
+        'cc-1',
+        'Aziz',
+        'Karimov',
+        '+998901111111',
+        '2026-10-01T00:00:00Z'
+      );
+      seedClient(
+        'cc-2',
+        'Dilnoza',
+        'Yusupova',
+        '+998902222222',
+        '2026-11-15T00:00:00Z'
+      );
+      seedBarber('cb-1', 'Bobur', 'Rustamov');
+    });
+
+    it('is closed to anyone who is not an admin', async () => {
+      const token = signBarberToken('b-x', 'bx');
+      for (const path of ['/admin/clients', '/admin/bookings']) {
+        await request(app)
+          .get(path)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(403);
+      }
+    });
+
+    it('lists clients newest first with how many bookings each has', async () => {
+      seedBooking('k1');
+      seedBooking('k2');
+
+      const res = await get('/admin/clients');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      const [first, second] = res.body.data.clients;
+      expect(first.id).toBe('cc-2');
+      expect(first.bookingsCount).toBe(0);
+      expect(second.id).toBe('cc-1');
+      expect(second.bookingsCount).toBe(2);
+      expect(first.password).toBeUndefined();
+    });
+
+    it('finds a client by name, phone or username, ignoring case', async () => {
+      for (const q of ['karimov', 'AZIZ K', '90111', '998901111111']) {
+        const res = await get('/admin/clients', { q });
+        expect(res.body.data.clients.map((c: { id: string }) => c.id)).toEqual([
+          'cc-1',
+        ]);
+      }
+      const none = await get('/admin/clients', { q: 'nobody' });
+      expect(none.body.data.total).toBe(0);
+    });
+
+    it('pages the client list', async () => {
+      const first = await get('/admin/clients', { limit: 1, page: 0 });
+      const second = await get('/admin/clients', { limit: 1, page: 1 });
+      expect(first.body.data.total).toBe(2);
+      expect(first.body.data.clients[0].id).toBe('cc-2');
+      expect(second.body.data.clients[0].id).toBe('cc-1');
+    });
+
+    it('shows a client with their bookings, newest first, without time blocks', async () => {
+      seedBooking('old', { timestamp: '2026-11-05T10:00:00.000Z' });
+      seedBooking('new', { timestamp: '2026-12-02T10:00:00.000Z' });
+      seedBooking('blk', {
+        kind: 'time_block',
+        timestamp: '2026-12-03T10:00:00.000Z',
+      });
+
+      const res = await get('/admin/clients/cc-1');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.client.firstName).toBe('Aziz');
+      expect(res.body.data.client.bookingsCount).toBe(2);
+      expect(res.body.data.bookings.map((b: { id: string }) => b.id)).toEqual([
+        'new',
+        'old',
+      ]);
+      expect(res.body.data.bookings[0].barber.name).toBe('Bobur Rustamov');
+    });
+
+    it('answers 404 for a client that is not there', async () => {
+      await get('/admin/clients/nope').expect(404);
+    });
+
+    it('lists bookings in a period with names, newest first', async () => {
+      seedBooking('b-in', { timestamp: '2026-12-01T10:00:00.000Z' });
+      seedBooking('b-late', { timestamp: '2026-12-10T10:00:00.000Z' });
+      seedBooking('b-out', { timestamp: '2026-09-01T10:00:00.000Z' });
+      seedBooking('b-blk', {
+        kind: 'time_block',
+        timestamp: '2026-12-02T10:00:00.000Z',
+      });
+
+      const res = await get('/admin/bookings', window);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      const [first, second] = res.body.data.bookings;
+      expect(first.id).toBe('b-late');
+      expect(second.client).toEqual({
+        id: 'cc-1',
+        name: 'Aziz Karimov',
+        guest: false,
+      });
+      expect(second.barber).toEqual({ id: 'cb-1', name: 'Bobur Rustamov' });
+    });
+
+    it('filters bookings by status, barber and client', async () => {
+      seedBarber('cb-2', 'Other', 'Barber');
+      seedBooking('f1', { status: 'completed' });
+      seedBooking('f2', { status: 'confirmed', barberId: 'cb-2' });
+      seedBooking('f3', { status: 'confirmed', clientId: 'cc-2' });
+
+      const ids = async (q: Record<string, unknown>) =>
+        (await get('/admin/bookings', { ...window, ...q })).body.data.bookings
+          .map((b: { id: string }) => b.id)
+          .sort();
+
+      expect(await ids({ status: 'completed' })).toEqual(['f1']);
+      expect(await ids({ barberId: 'cb-2' })).toEqual(['f2']);
+      expect(await ids({ clientId: 'cc-2' })).toEqual(['f3']);
+    });
+
+    it('shows an unanswered request in the past as cancelled, like the app does', async () => {
+      seedBooking('exp', { status: 'pending_confirmation' });
+
+      const res = await get('/admin/bookings', {
+        ...window,
+        status: 'cancelled',
+      });
+
+      expect(res.body.data.bookings.map((b: { id: string }) => b.id)).toEqual([
+        'exp',
+      ]);
+    });
+
+    it('shows a walk-in by the name the barber typed', async () => {
+      seedBooking('w1', { kind: 'walk_in', clientId: '', guestName: 'Mehmon' });
+
+      const res = await get('/admin/bookings', window);
+
+      expect(res.body.data.bookings[0].client).toEqual({
+        id: undefined,
+        name: 'Mehmon',
+        guest: true,
+      });
+    });
+
+    it('refuses a missing, backwards or too long period', async () => {
+      await get('/admin/bookings').expect(400);
+      await get('/admin/bookings', {
+        from: window.to,
+        to: window.from,
+      }).expect(400);
+      await get('/admin/bookings', {
+        from: '2026-01-01T00:00:00.000Z',
+        to: '2026-12-31T00:00:00.000Z',
+      }).expect(400);
+    });
+
+    it('deletes a client account with what hangs on it', async () => {
+      seedBooking('del-b', {
+        timestamp: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+
+      const res = await request(app)
+        .delete('/admin/clients/cc-1')
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.deleted).toBe(true);
+      await get('/admin/clients/cc-1').expect(404);
+      const list = await get('/admin/clients');
+      expect(list.body.data.clients.map((c: { id: string }) => c.id)).toEqual([
+        'cc-2',
+      ]);
+    });
+
+    it('answers 404 when deleting a client that is not there', async () => {
+      await request(app)
+        .delete('/admin/clients/nope')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .expect(404);
+    });
+  });
+
   describe('POST /admin/login', () => {
     const prev = process.env.ADMIN_USERS;
 
