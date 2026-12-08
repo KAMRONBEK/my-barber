@@ -3,6 +3,11 @@ name: Build and submit production
 on:
   push:
     branches: ['main']
+    # Only a change the app is built from starts a store build.
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
 
 jobs:
   build_android:

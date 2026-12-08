@@ -162,6 +162,7 @@ describe('auth error messages', () => {
       'signup.errors.phoneTaken',
     );
     expect(authErrorKey(axiosError(401, 'Invalid credentials'), 'x')).toBe('x');
+    expect(authErrorKey(axiosError(403, 'Account blocked'), 'x')).toBe('auth.accountBlocked');
   });
 
   it('has Uzbek and Russian text for every new key', () => {

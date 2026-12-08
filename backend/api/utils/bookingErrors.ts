@@ -11,6 +11,7 @@ const BOOKING_ERRORS = {
   NOT_STARTED: [409, 'Booking has not started yet'],
   RESCHEDULE_TOO_LATE: [409, 'Too late to move this booking'],
   RESCHEDULE_LIMIT: [409, 'This booking was already moved'],
+  ACCOUNT_BLOCKED: [403, 'Account blocked'],
 } as const;
 
 export type BookingErrorCode = keyof typeof BOOKING_ERRORS;

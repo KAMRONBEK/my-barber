@@ -2,6 +2,10 @@ import { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { logger } from '../utils/logger';
 import { config } from '../config/config';
 import {
+  getApprovalDecisionCopy,
+  ApprovalDecision,
+} from './approvalNotifications';
+import {
   buildBookingLifecyclePushData,
   getBookingLifecycleDeliveries,
   BookingLifecycleSnapshot,
@@ -112,6 +116,53 @@ export class NotificationService {
         error: error instanceof Error ? error.message : String(error),
         kind,
         bookingId: bookingSnapshot.id,
+      });
+    }
+  }
+
+  /**
+   * Tells a barber what an admin decided about the account: an inbox row, and a
+   * push when the barber has a device token. Never throws; a failed
+   * notification must not undo the decision.
+   */
+  public async notifyBarberApprovalDecision(
+    barberId: string,
+    decision: ApprovalDecision,
+    note?: string | null
+  ): Promise<void> {
+    try {
+      const { barberService } = await import('./barberService');
+      const { notificationInboxService } =
+        await import('./notificationInboxService');
+      const barber = await barberService.getBarberById(barberId);
+      if (!barber) return;
+
+      const copy = getApprovalDecisionCopy(decision, barber.locale, note);
+
+      await notificationInboxService.createNotification({
+        recipientId: barberId,
+        recipientType: 'barber',
+        type: 'system',
+        title: copy.title,
+        body: copy.body,
+        metadata: { approval_status: decision },
+      });
+
+      const token = barber.deviceId;
+      if (!token?.trim() || !Expo.isExpoPushToken(token)) return;
+
+      await this.sendNotificationThroughExpo(
+        this.createMessage(token, copy.title, copy.body, {
+          notification_type: 'barber_approval',
+          approval_status: decision,
+        }),
+        token
+      );
+    } catch (error) {
+      logger.error('Failed approval decision notification:', {
+        error: error instanceof Error ? error.message : String(error),
+        barberId,
+        decision,
       });
     }
   }

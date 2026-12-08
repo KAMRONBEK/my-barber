@@ -22,6 +22,8 @@ export interface AdminStatsSummary {
   /** Bookings with `timestamp` in the rolling window (ISO string compared). */
   bookingsLast7Days: number;
   bookingsLast30Days: number;
+  /** Reports nobody has picked up yet. */
+  reportsNew: number;
 }
 
 /**
@@ -78,7 +80,9 @@ export class AdminServiceClass {
     for (const d of barbersSnap.docs) {
       const s = d.data().approvalStatus;
       if (s === 'pending') barbersByApprovalStatus.pending++;
-      else if (s === 'approved') barbersByApprovalStatus.approved++;
+      // No status means a barber from before moderation; they count as approved.
+      else if (s === 'approved' || s == null)
+        barbersByApprovalStatus.approved++;
       else if (s === 'rejected') barbersByApprovalStatus.rejected++;
       else if (s === 'suspended') barbersByApprovalStatus.suspended++;
       else barbersByApprovalStatus.unknown++;
@@ -96,10 +100,13 @@ export class AdminServiceClass {
       await base.where('timestamp', '>=', cut30).count().get()
     ).data().count;
 
+    const { adminReportsService } = await import('./trustService');
+
     return {
       barbersByApprovalStatus,
       bookingsLast7Days,
       bookingsLast30Days,
+      reportsNew: await adminReportsService.countNew(),
     };
   }
 }

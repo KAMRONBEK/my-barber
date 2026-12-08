@@ -214,6 +214,688 @@ describe('Admin API', () => {
     expect(get2.body.data.title).toBe('Hi');
   });
 
+  describe('moderation of barbers', () => {
+    function seedBarber(id: string, extra: Record<string, unknown> = {}) {
+      seedDoc(COLLECTIONS.BARBERS, id, {
+        id,
+        username: `u-${id}`,
+        password: 'hash',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '1',
+        location: { latitude: '0', longitude: '0' },
+        birthDate: '1990-01-01',
+        workingHours: '9-5',
+        images: [],
+        ...extra,
+      });
+    }
+
+    async function inboxOf(recipientId: string) {
+      const snap = await db
+        .getFirestore()
+        .collection(COLLECTIONS.NOTIFICATIONS)
+        .get();
+      return snap.docs
+        .map(d => d.data())
+        .filter(row => row.recipientId === recipientId);
+    }
+
+    it('lists a barber who never had a status under "approved"', async () => {
+      seedBarber('old-1');
+      seedBarber('new-1', { approvalStatus: 'approved' });
+      seedBarber('wait-1', { approvalStatus: 'pending' });
+
+      const res = await request(app)
+        .get('/admin/barbers')
+        .query({ approvalStatus: 'approved', limit: 10, page: 0 })
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      expect(
+        res.body.data.barbers.map((b: { id: string }) => b.id).sort()
+      ).toEqual(['new-1', 'old-1']);
+    });
+
+    it('pages the "approved" list without losing or repeating anyone', async () => {
+      seedBarber('p-1');
+      seedBarber('p-2', { approvalStatus: 'approved' });
+      seedBarber('p-3');
+
+      const ids: string[] = [];
+      for (const page of [0, 1]) {
+        const res = await request(app)
+          .get('/admin/barbers')
+          .query({ approvalStatus: 'approved', limit: 2, page })
+          .set('Authorization', `Bearer ${adminToken()}`);
+        expect(res.body.data.total).toBe(3);
+        ids.push(...res.body.data.barbers.map((b: { id: string }) => b.id));
+      }
+      expect(ids.sort()).toEqual(['p-1', 'p-2', 'p-3']);
+    });
+
+    it('counts a barber without a status as approved in the stats', async () => {
+      seedBarber('s-old');
+      seedBarber('s-wait', { approvalStatus: 'pending' });
+
+      const res = await request(app)
+        .get('/admin/stats/summary')
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+      expect(res.body.data.barbersByApprovalStatus.approved).toBe(1);
+      expect(res.body.data.barbersByApprovalStatus.pending).toBe(1);
+      expect(res.body.data.barbersByApprovalStatus.unknown).toBe(0);
+    });
+
+    it('keeps who decided and when, and shows it in the list', async () => {
+      seedBarber('d-1', { approvalStatus: 'pending' });
+
+      await request(app)
+        .patch('/admin/barbers/d-1/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'approved' })
+        .expect(200);
+
+      const res = await request(app)
+        .get('/admin/barbers')
+        .query({ approvalStatus: 'approved', limit: 10, page: 0 })
+        .set('Authorization', `Bearer ${adminToken()}`);
+      const row = res.body.data.barbers[0];
+      expect(row.approvalDecidedBy).toBe('admin-b1');
+      expect(new Date(row.approvalDecidedAt).getTime()).toBeGreaterThan(0);
+    });
+
+    it('tells the barber about the decision in their language, with the note', async () => {
+      seedBarber('n-ru', { approvalStatus: 'pending', locale: 'ru' });
+      seedBarber('n-uz', { approvalStatus: 'pending' });
+
+      await request(app)
+        .patch('/admin/barbers/n-ru/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'rejected', message: 'Нужно фото салона' })
+        .expect(200);
+      await request(app)
+        .patch('/admin/barbers/n-uz/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'approved' })
+        .expect(200);
+
+      const [ru] = await inboxOf('n-ru');
+      expect(ru.title).toBe('Заявка отклонена');
+      expect(ru.body).toBe('Ваша заявка отклонена. Нужно фото салона');
+      expect(ru.recipientType).toBe('barber');
+
+      const [uz] = await inboxOf('n-uz');
+      expect(uz.title).toBe('Hisobingiz tasdiqlandi');
+    });
+
+    it('does not tell anyone when the decision is refused', async () => {
+      seedBarber('r-1', { approvalStatus: 'invalid_state' });
+
+      await request(app)
+        .patch('/admin/barbers/r-1/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'approved' })
+        .expect(400);
+
+      expect(await inboxOf('r-1')).toHaveLength(0);
+    });
+
+    it('does not tell the barber twice when the same status is saved again', async () => {
+      seedBarber('t-1', { approvalStatus: 'pending' });
+      const decide = (message?: string) =>
+        request(app)
+          .patch('/admin/barbers/t-1/approval')
+          .set('Authorization', `Bearer ${adminToken()}`)
+          .send({ status: 'approved', message })
+          .expect(200);
+
+      await decide();
+      await decide('Welcome');
+
+      expect(await inboxOf('t-1')).toHaveLength(1);
+    });
+  });
+
+  describe('reports', () => {
+    function seedPerson(
+      collection: string,
+      id: string,
+      firstName: string,
+      lastName: string
+    ) {
+      seedDoc(collection, id, {
+        id,
+        username: `u-${id}`,
+        password: 'hash',
+        firstName,
+        lastName,
+        phone: '1',
+        images: [],
+      });
+    }
+
+    function seedReport(id: string, extra: Record<string, unknown> = {}) {
+      seedDoc(COLLECTIONS.REPORTS, id, {
+        id,
+        reporterId: 'rc-1',
+        reporterType: 'client',
+        targetType: 'barber',
+        targetId: 'rb-1',
+        reason: 'spam',
+        description: 'Sends ads',
+        attachments: [],
+        status: 'submitted',
+        createdAt: new Date('2026-12-01T10:00:00Z'),
+        ...extra,
+      });
+    }
+
+    const get = (path: string, query: Record<string, unknown> = {}) =>
+      request(app)
+        .get(path)
+        .query(query)
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+    beforeEach(() => {
+      seedPerson(COLLECTIONS.CLIENTS, 'rc-1', 'Aziz', 'Karimov');
+      seedPerson(COLLECTIONS.BARBERS, 'rb-1', 'Bobur', 'Rustamov');
+    });
+
+    it('is closed to anyone who is not an admin', async () => {
+      await request(app)
+        .get('/admin/reports')
+        .set('Authorization', `Bearer ${signBarberToken('b-x', 'bx')}`)
+        .expect(403);
+    });
+
+    it('lists reports newest first with who reported whom', async () => {
+      seedReport('old', { createdAt: new Date('2026-11-01T10:00:00Z') });
+      seedReport('new', {
+        createdAt: new Date('2026-12-05T10:00:00Z'),
+        reporterType: 'barber',
+        reporterId: 'rb-1',
+        targetType: 'client',
+        targetId: 'rc-1',
+      });
+
+      const res = await get('/admin/reports');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      const [first, second] = res.body.data.reports;
+      expect(first.id).toBe('new');
+      expect(first.reporter).toEqual({
+        id: 'rb-1',
+        type: 'barber',
+        name: 'Bobur Rustamov',
+      });
+      expect(first.target.label).toBe('Aziz Karimov');
+      expect(second.id).toBe('old');
+      expect(second.target).toEqual({
+        type: 'barber',
+        id: 'rb-1',
+        label: 'Bobur Rustamov',
+      });
+      expect(second.createdAt).toBe('2026-11-01T10:00:00.000Z');
+    });
+
+    it('filters by status and pages the result', async () => {
+      seedReport('a', { createdAt: new Date('2026-12-01T10:00:00Z') });
+      seedReport('b', { createdAt: new Date('2026-12-02T10:00:00Z') });
+      seedReport('c', { createdAt: new Date('2026-12-03T10:00:00Z') });
+      seedReport('d', { status: 'resolved' });
+
+      const first = await get('/admin/reports', {
+        status: 'submitted',
+        limit: 2,
+        page: 0,
+      });
+      const second = await get('/admin/reports', {
+        status: 'submitted',
+        limit: 2,
+        page: 1,
+      });
+
+      expect(first.body.data.total).toBe(3);
+      expect(first.body.data.reports.map((r: { id: string }) => r.id)).toEqual([
+        'c',
+        'b',
+      ]);
+      expect(second.body.data.reports.map((r: { id: string }) => r.id)).toEqual(
+        ['a']
+      );
+    });
+
+    it('treats a report without a status as new', async () => {
+      seedReport('legacy', { status: undefined });
+
+      const res = await get('/admin/reports', { status: 'submitted' });
+
+      expect(res.body.data.total).toBe(1);
+      expect(res.body.data.reports[0].status).toBe('submitted');
+    });
+
+    it('refuses an unknown status filter', async () => {
+      await get('/admin/reports', { status: 'bogus' }).expect(400);
+    });
+
+    it('moves a report on and keeps the note, the admin and the time', async () => {
+      seedReport('r1');
+
+      const res = await request(app)
+        .patch('/admin/reports/r1')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'resolved', note: '  Barber warned  ' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.status).toBe('resolved');
+      expect(res.body.data.note).toBe('Barber warned');
+      expect(res.body.data.handledBy).toBe('admin-b1');
+      expect(new Date(res.body.data.handledAt).getTime()).toBeGreaterThan(0);
+
+      const list = await get('/admin/reports', { status: 'resolved' });
+      expect(list.body.data.reports[0].note).toBe('Barber warned');
+    });
+
+    it('answers 404 for a report that is not there and 400 for a bad status', async () => {
+      await request(app)
+        .patch('/admin/reports/nope')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'resolved' })
+        .expect(404);
+      seedReport('r2');
+      await request(app)
+        .patch('/admin/reports/r2')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'deleted' })
+        .expect(400);
+    });
+
+    it('counts only untouched reports as new in the stats', async () => {
+      seedReport('n1');
+      seedReport('n2');
+      seedReport('n3', { status: 'in_review' });
+
+      const res = await get('/admin/stats/summary');
+
+      expect(res.body.data.reportsNew).toBe(2);
+    });
+  });
+
+  describe('clients and bookings', () => {
+    function seedClient(
+      id: string,
+      firstName: string,
+      lastName: string,
+      phone: string,
+      createdAt: string
+    ) {
+      seedDoc(COLLECTIONS.CLIENTS, id, {
+        id,
+        username: phone.replace('+', ''),
+        password: 'hash',
+        firstName,
+        lastName,
+        phone,
+        createdAt: new Date(createdAt),
+      });
+    }
+
+    function seedBarber(id: string, firstName: string, lastName: string) {
+      seedDoc(COLLECTIONS.BARBERS, id, {
+        id,
+        username: `u-${id}`,
+        password: 'hash',
+        firstName,
+        lastName,
+        phone: '1',
+        images: [],
+      });
+    }
+
+    function seedBooking(id: string, extra: Record<string, unknown> = {}) {
+      seedDoc(COLLECTIONS.BOOKINGS, id, {
+        id,
+        barberId: 'cb-1',
+        clientId: 'cc-1',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        status: 'confirmed',
+        ...extra,
+      });
+    }
+
+    const get = (path: string, query: Record<string, unknown> = {}) =>
+      request(app)
+        .get(path)
+        .query(query)
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+    const window = {
+      from: '2026-11-01T00:00:00.000Z',
+      to: '2026-12-31T00:00:00.000Z',
+    };
+
+    beforeEach(() => {
+      seedClient(
+        'cc-1',
+        'Aziz',
+        'Karimov',
+        '+998901111111',
+        '2026-10-01T00:00:00Z'
+      );
+      seedClient(
+        'cc-2',
+        'Dilnoza',
+        'Yusupova',
+        '+998902222222',
+        '2026-11-15T00:00:00Z'
+      );
+      seedBarber('cb-1', 'Bobur', 'Rustamov');
+    });
+
+    it('is closed to anyone who is not an admin', async () => {
+      const token = signBarberToken('b-x', 'bx');
+      for (const path of ['/admin/clients', '/admin/bookings']) {
+        await request(app)
+          .get(path)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(403);
+      }
+    });
+
+    it('lists clients newest first with how many bookings each has', async () => {
+      seedBooking('k1');
+      seedBooking('k2');
+
+      const res = await get('/admin/clients');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      const [first, second] = res.body.data.clients;
+      expect(first.id).toBe('cc-2');
+      expect(first.bookingsCount).toBe(0);
+      expect(second.id).toBe('cc-1');
+      expect(second.bookingsCount).toBe(2);
+      expect(first.password).toBeUndefined();
+    });
+
+    it('finds a client by name, phone or username, ignoring case', async () => {
+      for (const q of ['karimov', 'AZIZ K', '90111', '998901111111']) {
+        const res = await get('/admin/clients', { q });
+        expect(res.body.data.clients.map((c: { id: string }) => c.id)).toEqual([
+          'cc-1',
+        ]);
+      }
+      const none = await get('/admin/clients', { q: 'nobody' });
+      expect(none.body.data.total).toBe(0);
+    });
+
+    it('pages the client list', async () => {
+      const first = await get('/admin/clients', { limit: 1, page: 0 });
+      const second = await get('/admin/clients', { limit: 1, page: 1 });
+      expect(first.body.data.total).toBe(2);
+      expect(first.body.data.clients[0].id).toBe('cc-2');
+      expect(second.body.data.clients[0].id).toBe('cc-1');
+    });
+
+    it('shows a client with their bookings, newest first, without time blocks', async () => {
+      seedBooking('old', { timestamp: '2026-11-05T10:00:00.000Z' });
+      seedBooking('new', { timestamp: '2026-12-02T10:00:00.000Z' });
+      seedBooking('blk', {
+        kind: 'time_block',
+        timestamp: '2026-12-03T10:00:00.000Z',
+      });
+
+      const res = await get('/admin/clients/cc-1');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.client.firstName).toBe('Aziz');
+      expect(res.body.data.client.bookingsCount).toBe(2);
+      expect(res.body.data.bookings.map((b: { id: string }) => b.id)).toEqual([
+        'new',
+        'old',
+      ]);
+      expect(res.body.data.bookings[0].barber.name).toBe('Bobur Rustamov');
+    });
+
+    it('answers 404 for a client that is not there', async () => {
+      await get('/admin/clients/nope').expect(404);
+    });
+
+    it('lists bookings in a period with names, newest first', async () => {
+      seedBooking('b-in', { timestamp: '2026-12-01T10:00:00.000Z' });
+      seedBooking('b-late', { timestamp: '2026-12-10T10:00:00.000Z' });
+      seedBooking('b-out', { timestamp: '2026-09-01T10:00:00.000Z' });
+      seedBooking('b-blk', {
+        kind: 'time_block',
+        timestamp: '2026-12-02T10:00:00.000Z',
+      });
+
+      const res = await get('/admin/bookings', window);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      const [first, second] = res.body.data.bookings;
+      expect(first.id).toBe('b-late');
+      expect(second.client).toEqual({
+        id: 'cc-1',
+        name: 'Aziz Karimov',
+        guest: false,
+      });
+      expect(second.barber).toEqual({ id: 'cb-1', name: 'Bobur Rustamov' });
+    });
+
+    it('filters bookings by status, barber and client', async () => {
+      seedBarber('cb-2', 'Other', 'Barber');
+      seedBooking('f1', { status: 'completed' });
+      seedBooking('f2', { status: 'confirmed', barberId: 'cb-2' });
+      seedBooking('f3', { status: 'confirmed', clientId: 'cc-2' });
+
+      const ids = async (q: Record<string, unknown>) =>
+        (await get('/admin/bookings', { ...window, ...q })).body.data.bookings
+          .map((b: { id: string }) => b.id)
+          .sort();
+
+      expect(await ids({ status: 'completed' })).toEqual(['f1']);
+      expect(await ids({ barberId: 'cb-2' })).toEqual(['f2']);
+      expect(await ids({ clientId: 'cc-2' })).toEqual(['f3']);
+    });
+
+    it('shows an unanswered request in the past as cancelled, like the app does', async () => {
+      seedBooking('exp', { status: 'pending_confirmation' });
+
+      const res = await get('/admin/bookings', {
+        ...window,
+        status: 'cancelled',
+      });
+
+      expect(res.body.data.bookings.map((b: { id: string }) => b.id)).toEqual([
+        'exp',
+      ]);
+    });
+
+    it('shows a walk-in by the name the barber typed', async () => {
+      seedBooking('w1', { kind: 'walk_in', clientId: '', guestName: 'Mehmon' });
+
+      const res = await get('/admin/bookings', window);
+
+      expect(res.body.data.bookings[0].client).toEqual({
+        id: undefined,
+        name: 'Mehmon',
+        guest: true,
+      });
+    });
+
+    it('refuses a missing, backwards or too long period', async () => {
+      await get('/admin/bookings').expect(400);
+      await get('/admin/bookings', {
+        from: window.to,
+        to: window.from,
+      }).expect(400);
+      await get('/admin/bookings', {
+        from: '2026-01-01T00:00:00.000Z',
+        to: '2026-12-31T00:00:00.000Z',
+      }).expect(400);
+    });
+
+    it('deletes a client account with what hangs on it', async () => {
+      seedBooking('del-b', {
+        timestamp: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+
+      const res = await request(app)
+        .delete('/admin/clients/cc-1')
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.deleted).toBe(true);
+      await get('/admin/clients/cc-1').expect(404);
+      const list = await get('/admin/clients');
+      expect(list.body.data.clients.map((c: { id: string }) => c.id)).toEqual([
+        'cc-2',
+      ]);
+    });
+
+    it('answers 404 when deleting a client that is not there', async () => {
+      await request(app)
+        .delete('/admin/clients/nope')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .expect(404);
+    });
+  });
+
+  describe('blocking a client', () => {
+    const phone = '+998905550001';
+    let clientId: string;
+    let clientToken: string;
+
+    const asAdmin = (method: 'get' | 'patch', path: string) =>
+      request(app)[method](path).set('Authorization', `Bearer ${adminToken()}`);
+
+    const login = (password = 'secret12') =>
+      request(app)
+        .post('/auth/client/login')
+        .send({ username: phone, password });
+
+    const book = () =>
+      request(app)
+        .post('/client/bookings')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({
+          barberId: 'any-barber',
+          serviceIds: ['any-service'],
+          timestamp: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+
+    beforeEach(async () => {
+      const reg = await request(app)
+        .post('/auth/client/register')
+        .send({
+          password: 'secret12',
+          firstName: 'Blo',
+          lastName: 'Cked',
+          phone,
+        })
+        .expect(201);
+      clientToken = reg.body.token;
+      clientId =
+        reg.body.client?.id ??
+        (await asAdmin('get', '/admin/clients')).body.data.clients[0].id;
+    });
+
+    it('shows the state in the client list and card', async () => {
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const list = await asAdmin('get', '/admin/clients');
+      expect(list.body.data.clients[0].blocked).toBe(true);
+      const card = await asAdmin('get', `/admin/clients/${clientId}`);
+      expect(card.body.data.client.blocked).toBe(true);
+    });
+
+    it('stops sign-in, but only for someone who knows the password', async () => {
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const blocked = await login().expect(403);
+      expect(blocked.body.error).toBe('Account blocked');
+      // A wrong password must not reveal that the account exists and is blocked.
+      await login('wrong-pass').expect(401);
+    });
+
+    it('stops booking and moving a booking', async () => {
+      seedDoc(COLLECTIONS.BOOKINGS, 'mine', {
+        id: 'mine',
+        barberId: 'any-barber',
+        clientId,
+        timestamp: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+        status: 'confirmed',
+      });
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const created = await book().expect(403);
+      expect(created.body.code).toBe('ACCOUNT_BLOCKED');
+      const moved = await request(app)
+        .post('/client/bookings/mine/reschedule')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({
+          timestamp: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+        })
+        .expect(403);
+      expect(moved.body.code).toBe('ACCOUNT_BLOCKED');
+    });
+
+    it('still lets a blocked client cancel what they booked', async () => {
+      seedDoc(COLLECTIONS.BOOKINGS, 'cancel-me', {
+        id: 'cancel-me',
+        barberId: 'any-barber',
+        clientId,
+        timestamp: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+        status: 'confirmed',
+      });
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const res = await request(app)
+        .post('/client/bookings/cancel-me/cancel')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({});
+
+      expect(res.body.code).not.toBe('ACCOUNT_BLOCKED');
+      expect(res.status).not.toBe(403);
+    });
+
+    it('lets the client back in once unblocked', async () => {
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: false })
+        .expect(200);
+
+      await login().expect(200);
+      // It gets as far as the booking rules: there is no such barber.
+      const res = await book().expect(404);
+      expect(res.body.code).toBe('BARBER_NOT_AVAILABLE');
+    });
+
+    it('answers 404 for a client that is not there and 400 for a bad body', async () => {
+      await asAdmin('patch', '/admin/clients/nope/block')
+        .send({ blocked: true })
+        .expect(404);
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: 'yes' })
+        .expect(400);
+    });
+  });
+
   describe('broadcasts', () => {
     const person = (extra: Record<string, unknown>) => ({
       password: 'hash',

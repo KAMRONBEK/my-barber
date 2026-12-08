@@ -13,6 +13,7 @@ const BY_CODE: Record<string, string> = {
   NOT_STARTED: 'bookingErrors.notStarted',
   RESCHEDULE_TOO_LATE: 'bookingErrors.rescheduleTooLate',
   RESCHEDULE_LIMIT: 'bookingErrors.rescheduleLimit',
+  ACCOUNT_BLOCKED: 'bookingErrors.accountBlocked',
 };
 
 export function bookingErrorKey(error: unknown, fallback = 'common.error'): string {

@@ -7,6 +7,9 @@ import { useSidebar } from "../context/SidebarContext";
 const items = [
   { name: "Обзор", path: "/" },
   { name: "Барберы", path: "/barbers" },
+  { name: "Клиенты", path: "/clients" },
+  { name: "Записи", path: "/bookings" },
+  { name: "Жалобы", path: "/reports" },
   { name: "Рассылка", path: "/broadcast" },
   { name: "Баннер", path: "/banner" },
 ];
@@ -27,7 +30,7 @@ const AppSidebar: React.FC = () => {
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <Link href="/" className="mb-8 px-3">
+      <Link href="/" prefetch={false} className="mb-8 px-3">
         <Wordmark />
       </Link>
       <nav className="flex flex-col gap-1">
@@ -36,6 +39,7 @@ const AppSidebar: React.FC = () => {
             item.path === "/" ? pathname === "/" : pathname.startsWith(item.path);
           return (
             <Link
+              prefetch={false}
               key={item.path}
               href={item.path}
               onClick={() => isMobileOpen && toggleMobileSidebar()}

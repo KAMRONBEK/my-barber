@@ -230,6 +230,11 @@ export class AuthServiceClass {
         };
       }
 
+      // Said only after the password matched, so it does not reveal who has an account.
+      if (client.blocked) {
+        return { ok: false, error: 'Account blocked' };
+      }
+
       // Convert to client response
       const clientResponse = await clientService.toClientResponse(client);
 
