@@ -1569,6 +1569,89 @@
         }
       }
     },
+    "/admin/reports": {
+      "get": {
+        "summary": "List user reports (newest first)",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "submitted",
+                "in_review",
+                "resolved",
+                "dismissed"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated reports with reporter and target names"
+          }
+        }
+      }
+    },
+    "/admin/reports/{reportId}": {
+      "patch": {
+        "summary": "Move a report to a new status, with an optional note",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The updated report"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
     "/admin/clients": {
       "get": {
         "summary": "List clients, newest first; `q` matches name, phone or username",
