@@ -12,7 +12,7 @@ function Stat({ label, value, href }: { label: string; value: number; href?: str
       <p className="mt-2 text-3xl font-bold tracking-tight text-gray-900 dark:text-white">{value}</p>
     </Card>
   );
-  return href ? <Link href={href} className="block">{body}</Link> : body;
+  return href ? <Link href={href} prefetch={false} className="block">{body}</Link> : body;
 }
 
 export default function Overview() {
