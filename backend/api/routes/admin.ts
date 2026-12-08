@@ -6,6 +6,10 @@ import { adminReportsService, REPORT_STATUSES } from '../services/trustService';
 import { notificationService } from '../services/notificationService';
 import { logger } from '../utils/logger';
 import type { AdminAuthRequest } from '../middleware/adminAuth';
+import {
+  adminDirectoryService,
+  MAX_BOOKING_WINDOW_DAYS,
+} from '../services/adminDirectoryService';
 import { BarberApprovalStatus } from '../models/barber';
 
 const router = Router();
@@ -474,6 +478,192 @@ router.patch(
         return;
       }
       logger.error('Admin update report:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /admin/clients:
+ *   get:
+ *     summary: List clients, newest first; `q` matches name, phone or username
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Paginated clients with their booking counts
+ */
+router.get(
+  '/clients',
+  [
+    query('q').optional().isString().isLength({ max: 100 }),
+    query('page').optional().isInt({ min: 0 }).toInt(),
+    query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  ],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const data = await adminDirectoryService.listClients({
+        q: req.query.q as string | undefined,
+        page: (req.query.page as unknown as number) ?? 0,
+        limit: (req.query.limit as unknown as number) ?? 20,
+      });
+      res.json({ ok: true, data });
+    } catch (error) {
+      logger.error('Admin list clients:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /admin/clients/{clientId}:
+ *   get:
+ *     summary: One client with their latest bookings
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Client and up to 20 latest bookings
+ *       404:
+ *         description: Client not found
+ *   delete:
+ *     summary: Delete a client account for good (same cleanup as the app's delete account)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Deleted
+ *       404:
+ *         description: Client not found
+ */
+router.get(
+  '/clients/:clientId',
+  [param('clientId').notEmpty()],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const data = await adminDirectoryService.getClient(req.params.clientId);
+      if (!data) {
+        res.status(404).json({ ok: false, error: 'Client not found' });
+        return;
+      }
+      res.json({ ok: true, data });
+    } catch (error) {
+      logger.error('Admin get client:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+router.delete(
+  '/clients/:clientId',
+  [param('clientId').notEmpty()],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const deleted = await adminDirectoryService.deleteClient(
+        req.params.clientId
+      );
+      if (!deleted) {
+        res.status(404).json({ ok: false, error: 'Client not found' });
+        return;
+      }
+      logger.info('Admin deleted client account', {
+        clientId: req.params.clientId,
+        by: (req as AdminAuthRequest).adminAuth?.subjectId,
+      });
+      res.json({ ok: true, data: { deleted: true } });
+    } catch (error) {
+      logger.error('Admin delete client:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /admin/bookings:
+ *   get:
+ *     summary: Bookings in a date window (at most 92 days), newest first
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: from
+ *         required: true
+ *         schema: { type: string, format: date-time }
+ *       - in: query
+ *         name: to
+ *         required: true
+ *         schema: { type: string, format: date-time }
+ *       - in: query
+ *         name: status
+ *         schema: { type: string }
+ *       - in: query
+ *         name: barberId
+ *         schema: { type: string }
+ *       - in: query
+ *         name: clientId
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Paginated bookings with barber and client names
+ */
+router.get(
+  '/bookings',
+  [
+    query('from').isISO8601(),
+    query('to').isISO8601(),
+    query('status')
+      .optional()
+      .isIn([
+        'pending_confirmation',
+        'confirmed',
+        'declined',
+        'cancelled',
+        'rescheduled',
+        'completed',
+        'no_show',
+      ]),
+    query('barberId').optional().isString(),
+    query('clientId').optional().isString(),
+    query('page').optional().isInt({ min: 0 }).toInt(),
+    query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  ],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    const from = new Date(req.query.from as string);
+    const to = new Date(req.query.to as string);
+    if (
+      to.getTime() < from.getTime() ||
+      to.getTime() - from.getTime() > MAX_BOOKING_WINDOW_DAYS * 86_400_000
+    ) {
+      res.status(400).json({
+        ok: false,
+        error: `The period must be positive and at most ${MAX_BOOKING_WINDOW_DAYS} days`,
+      });
+      return;
+    }
+    try {
+      const data = await adminDirectoryService.listBookings({
+        from: from.toISOString(),
+        to: to.toISOString(),
+        status: req.query.status as never,
+        barberId: req.query.barberId as string | undefined,
+        clientId: req.query.clientId as string | undefined,
+        page: (req.query.page as unknown as number) ?? 0,
+        limit: (req.query.limit as unknown as number) ?? 20,
+      });
+      res.json({ ok: true, data });
+    } catch (error) {
+      logger.error('Admin list bookings:', error);
       res.status(500).json({ ok: false, error: 'Internal server error' });
     }
   }

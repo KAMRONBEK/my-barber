@@ -39,8 +39,8 @@ export default function Overview() {
       </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         <Stat label="Новые жалобы" value={stats.reportsNew} href="/reports?status=submitted" />
-        <Stat label="Записей за 7 дней" value={stats.bookingsLast7Days} />
-        <Stat label="Записей за 30 дней" value={stats.bookingsLast30Days} />
+        <Stat label="Записей за 7 дней" value={stats.bookingsLast7Days} href="/bookings?period=7d" />
+        <Stat label="Записей за 30 дней" value={stats.bookingsLast30Days} href="/bookings?period=30d" />
       </div>
     </div>
   );

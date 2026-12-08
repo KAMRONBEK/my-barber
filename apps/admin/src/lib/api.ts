@@ -60,6 +60,50 @@ export interface ReportPage {
   total: number;
 }
 
+export interface AdminClient {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  username: string;
+  createdAt?: string;
+  bookingsCount: number;
+}
+
+export interface ClientPage {
+  clients: AdminClient[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export type BookingStatus =
+  | 'pending_confirmation'
+  | 'confirmed'
+  | 'declined'
+  | 'cancelled'
+  | 'rescheduled'
+  | 'completed'
+  | 'no_show';
+
+export interface AdminBooking {
+  id: string;
+  timestamp: string;
+  status: BookingStatus;
+  kind: 'booking' | 'walk_in';
+  barber: { id: string; name?: string };
+  client: { id?: string; name?: string; guest: boolean };
+  serviceTotal?: number;
+  cancelledBy?: string;
+}
+
+export interface BookingPage {
+  bookings: AdminBooking[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
 export interface Banner {
   title?: string;
   body?: string;
@@ -123,6 +167,34 @@ export const api = {
       token,
       body: JSON.stringify({ status, ...(message ? { message } : {}) }),
     }),
+  clients: (token: string, opts: { q?: string; page: number; limit: number }) => {
+    const q = new URLSearchParams({ page: String(opts.page), limit: String(opts.limit) });
+    if (opts.q) q.set('q', opts.q);
+    return request<ClientPage>(`/admin/clients?${q}`, { token });
+  },
+  client: (token: string, id: string) =>
+    request<{ client: AdminClient; bookings: AdminBooking[] }>(
+      `/admin/clients/${encodeURIComponent(id)}`,
+      { token },
+    ),
+  deleteClient: (token: string, id: string) =>
+    request<{ deleted: boolean }>(`/admin/clients/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      token,
+    }),
+  bookings: (
+    token: string,
+    opts: { from: string; to: string; status?: BookingStatus; page: number; limit: number },
+  ) => {
+    const q = new URLSearchParams({
+      from: opts.from,
+      to: opts.to,
+      page: String(opts.page),
+      limit: String(opts.limit),
+    });
+    if (opts.status) q.set('status', opts.status);
+    return request<BookingPage>(`/admin/bookings?${q}`, { token });
+  },
   reports: (token: string, opts: { status?: ReportStatus; page: number; limit: number }) => {
     const q = new URLSearchParams({ page: String(opts.page), limit: String(opts.limit) });
     if (opts.status) q.set('status', opts.status);
