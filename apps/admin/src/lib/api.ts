@@ -17,6 +17,8 @@ export interface AdminBarber {
   services?: { id?: string; name?: string }[];
   approvalStatus?: ApprovalStatus;
   approvalMessage?: string;
+  approvalDecidedBy?: string;
+  approvalDecidedAt?: string;
   ratingAverage?: number;
   ratingCount?: number;
 }

@@ -3,6 +3,7 @@ import { body, param, query, validationResult } from 'express-validator';
 import { barberService } from '../services/barberService';
 import { adminService } from '../services/adminService';
 import { adminReportsService, REPORT_STATUSES } from '../services/trustService';
+import { notificationService } from '../services/notificationService';
 import { logger } from '../utils/logger';
 import type { AdminAuthRequest } from '../middleware/adminAuth';
 import { BarberApprovalStatus } from '../models/barber';
@@ -239,13 +240,26 @@ router.patch(
   async (req: Request, res: Response) => {
     if (handleValidationErrors(req, res)) return;
     try {
+      const before =
+        (await barberService.getBarberById(req.params.barberId))
+          ?.approvalStatus ?? 'approved';
       const barber = await barberService.setBarberApproval(
         req.params.barberId,
         {
           status: req.body.status,
           message: req.body.message,
+          decidedBy: (req as AdminAuthRequest).adminAuth?.subjectId,
         }
       );
+      // Awaited: the function may be frozen as soon as the response is sent.
+      // Saving the same status again only edits the note; nobody is told twice.
+      if (before !== req.body.status) {
+        await notificationService.notifyBarberApprovalDecision(
+          req.params.barberId,
+          req.body.status,
+          req.body.message
+        );
+      }
       res.json({ ok: true, data: barber });
     } catch (error) {
       const err = error as Error & { statusCode?: number };
