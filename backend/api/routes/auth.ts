@@ -390,7 +390,7 @@ router.post(
           },
         });
       } else {
-        res.status(401).json(result);
+        res.status(result.error === 'Account blocked' ? 403 : 401).json(result);
       }
     } catch (error) {
       logger.error('Client login error:', error);

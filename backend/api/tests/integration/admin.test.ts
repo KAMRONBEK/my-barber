@@ -455,6 +455,136 @@ describe('Admin API', () => {
     });
   });
 
+  describe('blocking a client', () => {
+    const phone = '+998905550001';
+    let clientId: string;
+    let clientToken: string;
+
+    const asAdmin = (method: 'get' | 'patch', path: string) =>
+      request(app)[method](path).set('Authorization', `Bearer ${adminToken()}`);
+
+    const login = (password = 'secret12') =>
+      request(app)
+        .post('/auth/client/login')
+        .send({ username: phone, password });
+
+    const book = () =>
+      request(app)
+        .post('/client/bookings')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({
+          barberId: 'any-barber',
+          serviceIds: ['any-service'],
+          timestamp: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+
+    beforeEach(async () => {
+      const reg = await request(app)
+        .post('/auth/client/register')
+        .send({
+          password: 'secret12',
+          firstName: 'Blo',
+          lastName: 'Cked',
+          phone,
+        })
+        .expect(201);
+      clientToken = reg.body.token;
+      clientId =
+        reg.body.client?.id ??
+        (await asAdmin('get', '/admin/clients')).body.data.clients[0].id;
+    });
+
+    it('shows the state in the client list and card', async () => {
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const list = await asAdmin('get', '/admin/clients');
+      expect(list.body.data.clients[0].blocked).toBe(true);
+      const card = await asAdmin('get', `/admin/clients/${clientId}`);
+      expect(card.body.data.client.blocked).toBe(true);
+    });
+
+    it('stops sign-in, but only for someone who knows the password', async () => {
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const blocked = await login().expect(403);
+      expect(blocked.body.error).toBe('Account blocked');
+      // A wrong password must not reveal that the account exists and is blocked.
+      await login('wrong-pass').expect(401);
+    });
+
+    it('stops booking and moving a booking', async () => {
+      seedDoc(COLLECTIONS.BOOKINGS, 'mine', {
+        id: 'mine',
+        barberId: 'any-barber',
+        clientId,
+        timestamp: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+        status: 'confirmed',
+      });
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const created = await book().expect(403);
+      expect(created.body.code).toBe('ACCOUNT_BLOCKED');
+      const moved = await request(app)
+        .post('/client/bookings/mine/reschedule')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({
+          timestamp: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+        })
+        .expect(403);
+      expect(moved.body.code).toBe('ACCOUNT_BLOCKED');
+    });
+
+    it('still lets a blocked client cancel what they booked', async () => {
+      seedDoc(COLLECTIONS.BOOKINGS, 'cancel-me', {
+        id: 'cancel-me',
+        barberId: 'any-barber',
+        clientId,
+        timestamp: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+        status: 'confirmed',
+      });
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+
+      const res = await request(app)
+        .post('/client/bookings/cancel-me/cancel')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({});
+
+      expect(res.body.code).not.toBe('ACCOUNT_BLOCKED');
+      expect(res.status).not.toBe(403);
+    });
+
+    it('lets the client back in once unblocked', async () => {
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: true })
+        .expect(200);
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: false })
+        .expect(200);
+
+      await login().expect(200);
+      // It gets as far as the booking rules: there is no such barber.
+      const res = await book().expect(404);
+      expect(res.body.code).toBe('BARBER_NOT_AVAILABLE');
+    });
+
+    it('answers 404 for a client that is not there and 400 for a bad body', async () => {
+      await asAdmin('patch', '/admin/clients/nope/block')
+        .send({ blocked: true })
+        .expect(404);
+      await asAdmin('patch', `/admin/clients/${clientId}/block`)
+        .send({ blocked: 'yes' })
+        .expect(400);
+    });
+  });
+
   describe('POST /admin/login', () => {
     const prev = process.env.ADMIN_USERS;
 
