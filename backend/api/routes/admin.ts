@@ -2,7 +2,9 @@ import { Router, Request, Response } from 'express';
 import { body, param, query, validationResult } from 'express-validator';
 import { barberService } from '../services/barberService';
 import { adminService } from '../services/adminService';
+import { adminReportsService, REPORT_STATUSES } from '../services/trustService';
 import { logger } from '../utils/logger';
+import type { AdminAuthRequest } from '../middleware/adminAuth';
 import { BarberApprovalStatus } from '../models/barber';
 
 const router = Router();
@@ -364,5 +366,103 @@ router.get('/stats/summary', async (_req: Request, res: Response) => {
     res.status(500).json({ ok: false, error: 'Internal server error' });
   }
 });
+
+/**
+ * @swagger
+ * /admin/reports:
+ *   get:
+ *     summary: List user reports (newest first)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [submitted, in_review, resolved, dismissed]
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 0, default: 0 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+ *     responses:
+ *       200:
+ *         description: Paginated reports with reporter and target names
+ */
+router.get(
+  '/reports',
+  [
+    query('status')
+      .optional()
+      .isIn([...REPORT_STATUSES]),
+    query('page').optional().isInt({ min: 0 }).toInt(),
+    query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  ],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const data = await adminReportsService.list({
+        status: req.query.status as
+          | (typeof REPORT_STATUSES)[number]
+          | undefined,
+        page: (req.query.page as unknown as number) ?? 0,
+        limit: (req.query.limit as unknown as number) ?? 20,
+      });
+      res.json({ ok: true, data });
+    } catch (error) {
+      logger.error('Admin list reports:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /admin/reports/{reportId}:
+ *   patch:
+ *     summary: Move a report to a new status, with an optional note
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: reportId
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The updated report
+ *       404:
+ *         description: Report not found
+ */
+router.patch(
+  '/reports/:reportId',
+  [
+    param('reportId').notEmpty(),
+    body('status').isIn([...REPORT_STATUSES]),
+    body('note').optional().isString().isLength({ max: 1000 }),
+  ],
+  async (req: Request, res: Response) => {
+    if (handleValidationErrors(req, res)) return;
+    try {
+      const data = await adminReportsService.update(req.params.reportId, {
+        status: req.body.status,
+        note: req.body.note,
+        handledBy: (req as AdminAuthRequest).adminAuth?.subjectId,
+      });
+      res.json({ ok: true, data });
+    } catch (error) {
+      const err = error as Error & { statusCode?: number };
+      if (err.statusCode === 404) {
+        res.status(404).json({ ok: false, error: err.message });
+        return;
+      }
+      logger.error('Admin update report:', error);
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  }
+);
 
 export default router;
