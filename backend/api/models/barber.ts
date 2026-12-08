@@ -44,6 +44,9 @@ export interface Barber {
   services?: BarberService[];
   approvalStatus?: BarberApprovalStatus;
   approvalMessage?: string;
+  /** Who made the last moderation decision (admin login or id) and when. */
+  approvalDecidedBy?: string;
+  approvalDecidedAt?: Date;
   ratingAverage?: number;
   ratingCount?: number;
   createdAt?: Date;
@@ -109,6 +112,9 @@ export interface BarberResponse {
   services?: BarberService[];
   approvalStatus?: BarberApprovalStatus;
   approvalMessage?: string;
+  /** Filled for the admin list only. */
+  approvalDecidedBy?: string;
+  approvalDecidedAt?: string;
   ratingAverage?: number;
   ratingCount?: number;
 }

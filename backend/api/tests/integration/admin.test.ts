@@ -6,7 +6,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { createApp } from '../../appFactory';
 import { signBarberToken, signClientToken } from '../support/authHelpers';
-import { COLLECTIONS } from '../../config/database';
+import { COLLECTIONS, db } from '../../config/database';
 import { seedDoc } from '../support/mockFirestore';
 
 jest.mock('firebase-admin/auth', () => ({
@@ -211,6 +211,150 @@ describe('Admin API', () => {
       .get('/admin/content/banner')
       .set('Authorization', `Bearer ${adminToken()}`);
     expect(get2.body.data.title).toBe('Hi');
+  });
+
+  describe('moderation of barbers', () => {
+    function seedBarber(id: string, extra: Record<string, unknown> = {}) {
+      seedDoc(COLLECTIONS.BARBERS, id, {
+        id,
+        username: `u-${id}`,
+        password: 'hash',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '1',
+        location: { latitude: '0', longitude: '0' },
+        birthDate: '1990-01-01',
+        workingHours: '9-5',
+        images: [],
+        ...extra,
+      });
+    }
+
+    async function inboxOf(recipientId: string) {
+      const snap = await db
+        .getFirestore()
+        .collection(COLLECTIONS.NOTIFICATIONS)
+        .get();
+      return snap.docs
+        .map(d => d.data())
+        .filter(row => row.recipientId === recipientId);
+    }
+
+    it('lists a barber who never had a status under "approved"', async () => {
+      seedBarber('old-1');
+      seedBarber('new-1', { approvalStatus: 'approved' });
+      seedBarber('wait-1', { approvalStatus: 'pending' });
+
+      const res = await request(app)
+        .get('/admin/barbers')
+        .query({ approvalStatus: 'approved', limit: 10, page: 0 })
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      expect(
+        res.body.data.barbers.map((b: { id: string }) => b.id).sort()
+      ).toEqual(['new-1', 'old-1']);
+    });
+
+    it('pages the "approved" list without losing or repeating anyone', async () => {
+      seedBarber('p-1');
+      seedBarber('p-2', { approvalStatus: 'approved' });
+      seedBarber('p-3');
+
+      const ids: string[] = [];
+      for (const page of [0, 1]) {
+        const res = await request(app)
+          .get('/admin/barbers')
+          .query({ approvalStatus: 'approved', limit: 2, page })
+          .set('Authorization', `Bearer ${adminToken()}`);
+        expect(res.body.data.total).toBe(3);
+        ids.push(...res.body.data.barbers.map((b: { id: string }) => b.id));
+      }
+      expect(ids.sort()).toEqual(['p-1', 'p-2', 'p-3']);
+    });
+
+    it('counts a barber without a status as approved in the stats', async () => {
+      seedBarber('s-old');
+      seedBarber('s-wait', { approvalStatus: 'pending' });
+
+      const res = await request(app)
+        .get('/admin/stats/summary')
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+      expect(res.body.data.barbersByApprovalStatus.approved).toBe(1);
+      expect(res.body.data.barbersByApprovalStatus.pending).toBe(1);
+      expect(res.body.data.barbersByApprovalStatus.unknown).toBe(0);
+    });
+
+    it('keeps who decided and when, and shows it in the list', async () => {
+      seedBarber('d-1', { approvalStatus: 'pending' });
+
+      await request(app)
+        .patch('/admin/barbers/d-1/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'approved' })
+        .expect(200);
+
+      const res = await request(app)
+        .get('/admin/barbers')
+        .query({ approvalStatus: 'approved', limit: 10, page: 0 })
+        .set('Authorization', `Bearer ${adminToken()}`);
+      const row = res.body.data.barbers[0];
+      expect(row.approvalDecidedBy).toBe('admin-b1');
+      expect(new Date(row.approvalDecidedAt).getTime()).toBeGreaterThan(0);
+    });
+
+    it('tells the barber about the decision in their language, with the note', async () => {
+      seedBarber('n-ru', { approvalStatus: 'pending', locale: 'ru' });
+      seedBarber('n-uz', { approvalStatus: 'pending' });
+
+      await request(app)
+        .patch('/admin/barbers/n-ru/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'rejected', message: 'Нужно фото салона' })
+        .expect(200);
+      await request(app)
+        .patch('/admin/barbers/n-uz/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'approved' })
+        .expect(200);
+
+      const [ru] = await inboxOf('n-ru');
+      expect(ru.title).toBe('Заявка отклонена');
+      expect(ru.body).toBe('Ваша заявка отклонена. Нужно фото салона');
+      expect(ru.recipientType).toBe('barber');
+
+      const [uz] = await inboxOf('n-uz');
+      expect(uz.title).toBe('Hisobingiz tasdiqlandi');
+    });
+
+    it('does not tell anyone when the decision is refused', async () => {
+      seedBarber('r-1', { approvalStatus: 'invalid_state' });
+
+      await request(app)
+        .patch('/admin/barbers/r-1/approval')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'approved' })
+        .expect(400);
+
+      expect(await inboxOf('r-1')).toHaveLength(0);
+    });
+
+    it('does not tell the barber twice when the same status is saved again', async () => {
+      seedBarber('t-1', { approvalStatus: 'pending' });
+      const decide = (message?: string) =>
+        request(app)
+          .patch('/admin/barbers/t-1/approval')
+          .set('Authorization', `Bearer ${adminToken()}`)
+          .send({ status: 'approved', message })
+          .expect(200);
+
+      await decide();
+      await decide('Welcome');
+
+      expect(await inboxOf('t-1')).toHaveLength(1);
+    });
   });
 
   describe('POST /admin/login', () => {

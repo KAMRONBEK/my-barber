@@ -78,7 +78,9 @@ export class AdminServiceClass {
     for (const d of barbersSnap.docs) {
       const s = d.data().approvalStatus;
       if (s === 'pending') barbersByApprovalStatus.pending++;
-      else if (s === 'approved') barbersByApprovalStatus.approved++;
+      // No status means a barber from before moderation; they count as approved.
+      else if (s === 'approved' || s == null)
+        barbersByApprovalStatus.approved++;
       else if (s === 'rejected') barbersByApprovalStatus.rejected++;
       else if (s === 'suspended') barbersByApprovalStatus.suspended++;
       else barbersByApprovalStatus.unknown++;

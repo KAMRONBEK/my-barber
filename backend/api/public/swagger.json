@@ -1569,6 +1569,45 @@
         }
       }
     },
+    "/admin/login": {
+      "post": {
+        "summary": "Sign in to the admin panel",
+        "description": "Checks the login and password against the admins in ADMIN_USERS. Answers 401 for any mismatch, and also when no admin login is configured.\n",
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token for the /admin routes, valid for 12 hours"
+          },
+          "401": {
+            "description": "Wrong login or password"
+          }
+        }
+      }
+    },
     "/auth/barber/register": {
       "post": {
         "summary": "Register a new barber",
