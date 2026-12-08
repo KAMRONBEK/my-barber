@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 const SERVER_MESSAGES: Record<string, string> = {
   'Phone already registered': 'signup.errors.phoneTaken',
   'Username already exists': 'signup.errors.usernameTaken',
+  'Account blocked': 'auth.accountBlocked',
 };
 
 export function authErrorKey(error: unknown, fallback: string): string {

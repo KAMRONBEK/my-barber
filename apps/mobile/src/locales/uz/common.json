@@ -60,6 +60,7 @@
     "callSupport": "Qo'ng'iroq qilish",
     "networkError": "Server bilan aloqa yo'q. Internetni tekshiring.",
     "tooManyAttempts": "Urinishlar juda ko'p. 15 daqiqadan keyin qayta urining.",
+    "accountBlocked": "Hisob bloklangan. Agar bu xato bo'lsa, qo'llab-quvvatlash xizmatiga murojaat qiling.",
     "signInBodyPhone": "Telefon raqami va parolni kiriting. Sizni shu qurilmada saqlab qolamiz.",
     "signInByUsername": "Login orqali kirish",
     "signInByPhone": "Telefon raqami orqali kirish",
@@ -587,6 +588,7 @@
     }
   },
   "bookingErrors": {
+    "accountBlocked": "Hisob bloklangan, yozilib bo'lmaydi. Qo'llab-quvvatlash xizmatiga murojaat qiling.",
     "slotTaken": "Bu vaqt band. Boshqasini tanlang.",
     "pastTime": "Bu vaqt o'tib ketgan.",
     "outsideHours": "Sartarosh bu vaqtda ishlamaydi.",
