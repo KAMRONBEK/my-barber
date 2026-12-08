@@ -23,6 +23,7 @@ import { writeWithUniqueUsername } from './usernameRegistry';
 import { isPublicBarber, toPublicBarber } from '../utils/barberVisibility';
 import { effectiveBookingStatus, kindOf } from '../utils/bookingRules';
 import { tashkentDayRange } from '../utils/tashkentTime';
+import { firestoreDateToIso } from '../utils/firestoreDates';
 
 /** The only fields a barber may change about themselves. */
 const EDITABLE_PROFILE_FIELDS = [
@@ -849,19 +850,35 @@ export class BarberServiceClass {
     const page = Math.max(0, options.page || 0);
     const offset = page * pageSize;
 
-    let query: any = this.firestore.collection(COLLECTIONS.BARBERS);
+    let docs: any[];
+    let total: number;
 
-    if (options.approvalStatus) {
-      query = query.where('approvalStatus', '==', options.approvalStatus);
+    if (options.approvalStatus === 'approved') {
+      // A barber who signed up before moderation existed has no status and
+      // counts as approved everywhere else, so a plain `==` query would hide
+      // them. Firestore cannot query for a missing field: read the barbers,
+      // keep those that count as approved, then take the page.
+      const all = await this.firestore.collection(COLLECTIONS.BARBERS).get();
+      const approved = all.docs
+        .filter(
+          (d: any) => (d.data().approvalStatus ?? 'approved') === 'approved'
+        )
+        .sort((a: any, b: any) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      total = approved.length;
+      docs = approved.slice(offset, offset + pageSize);
+    } else {
+      let query: any = this.firestore.collection(COLLECTIONS.BARBERS);
+      if (options.approvalStatus) {
+        query = query.where('approvalStatus', '==', options.approvalStatus);
+      }
+      const totalSnap = await query.count().get();
+      total = totalSnap.data().count;
+      docs = (await query.offset(offset).limit(pageSize).get()).docs;
     }
 
-    const totalSnap = await query.count().get();
-    const total = totalSnap.data().count;
-
-    const snapshot = await query.offset(offset).limit(pageSize).get();
     const barbers: BarberResponse[] = [];
 
-    for (const doc of snapshot.docs) {
+    for (const doc of docs) {
       const barberData = { id: doc.id, ...doc.data() } as Barber;
       const services = await this.getBarberServices(doc.id);
 
@@ -910,6 +927,10 @@ export class BarberServiceClass {
         services,
         approvalStatus: barberData.approvalStatus ?? 'approved',
         approvalMessage: barberData.approvalMessage,
+        approvalDecidedBy: barberData.approvalDecidedBy,
+        approvalDecidedAt: barberData.approvalDecidedAt
+          ? firestoreDateToIso(barberData.approvalDecidedAt)
+          : undefined,
         ratingAverage: barberData.ratingAverage,
         ratingCount: barberData.ratingCount,
       });
@@ -939,6 +960,8 @@ export class BarberServiceClass {
     input: {
       status: Exclude<BarberApprovalStatus, 'pending'>;
       message?: string;
+      /** Admin who made the decision, kept with the barber for the record. */
+      decidedBy?: string;
     }
   ): Promise<BarberResponse> {
     const barber = await this.getBarberById(barberId);
@@ -967,6 +990,8 @@ export class BarberServiceClass {
         approvalStatus: input.status,
         // An older note (e.g. "under review") must not outlive its status.
         approvalMessage: input.message ?? null,
+        approvalDecidedBy: input.decidedBy ?? null,
+        approvalDecidedAt: new Date(),
         updatedAt: new Date(),
       });
 

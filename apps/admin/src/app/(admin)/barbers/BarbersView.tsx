@@ -39,6 +39,18 @@ const MOVES: Record<ApprovalStatus, Exclude<ApprovalStatus, "pending">[]> = {
 };
 const MOVE_LABEL = { approved: "Одобрить", rejected: "Отклонить", suspended: "Заблокировать" };
 
+/** "kamronbek, 8 дек. 2026": who made the last decision and when. */
+function decisionNote(barber: AdminBarber): string | undefined {
+  if (!barber.approvalDecidedBy) return undefined;
+  const who = barber.approvalDecidedBy.replace(/^admin:/, "");
+  const date = barber.approvalDecidedAt ? new Date(barber.approvalDecidedAt) : null;
+  const when =
+    date && !Number.isNaN(date.getTime())
+      ? date.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })
+      : undefined;
+  return when ? `${who}, ${when}` : who;
+}
+
 const fullName = (b: AdminBarber) => `${b.firstName} ${b.lastName}`.trim();
 const statusOf = (b: AdminBarber): ApprovalStatus => b.approvalStatus ?? "approved";
 
@@ -197,6 +209,7 @@ function BarberModal({
     ["Услуг", barber.services?.length.toString()],
     ["Фото работ", barber.images.length.toString()],
     ["Рейтинг", barber.ratingCount ? `${barber.ratingAverage?.toFixed(1)} (${barber.ratingCount})` : undefined],
+    ["Решение", decisionNote(barber)],
   ];
 
   return (
