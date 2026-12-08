@@ -38,8 +38,8 @@ export default function Overview() {
         <Stat label="Заблокированы" value={b.suspended} href="/barbers?status=suspended" />
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <Stat label="Записей за 7 дней" value={stats.bookingsLast7Days} />
-        <Stat label="Записей за 30 дней" value={stats.bookingsLast30Days} />
+        <Stat label="Записей за 7 дней" value={stats.bookingsLast7Days} href="/bookings?period=7d" />
+        <Stat label="Записей за 30 дней" value={stats.bookingsLast30Days} href="/bookings?period=30d" />
       </div>
     </div>
   );
