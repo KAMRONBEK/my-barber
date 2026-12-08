@@ -357,6 +357,172 @@ describe('Admin API', () => {
     });
   });
 
+  describe('reports', () => {
+    function seedPerson(
+      collection: string,
+      id: string,
+      firstName: string,
+      lastName: string
+    ) {
+      seedDoc(collection, id, {
+        id,
+        username: `u-${id}`,
+        password: 'hash',
+        firstName,
+        lastName,
+        phone: '1',
+        images: [],
+      });
+    }
+
+    function seedReport(id: string, extra: Record<string, unknown> = {}) {
+      seedDoc(COLLECTIONS.REPORTS, id, {
+        id,
+        reporterId: 'rc-1',
+        reporterType: 'client',
+        targetType: 'barber',
+        targetId: 'rb-1',
+        reason: 'spam',
+        description: 'Sends ads',
+        attachments: [],
+        status: 'submitted',
+        createdAt: new Date('2026-12-01T10:00:00Z'),
+        ...extra,
+      });
+    }
+
+    const get = (path: string, query: Record<string, unknown> = {}) =>
+      request(app)
+        .get(path)
+        .query(query)
+        .set('Authorization', `Bearer ${adminToken()}`);
+
+    beforeEach(() => {
+      seedPerson(COLLECTIONS.CLIENTS, 'rc-1', 'Aziz', 'Karimov');
+      seedPerson(COLLECTIONS.BARBERS, 'rb-1', 'Bobur', 'Rustamov');
+    });
+
+    it('is closed to anyone who is not an admin', async () => {
+      await request(app)
+        .get('/admin/reports')
+        .set('Authorization', `Bearer ${signBarberToken('b-x', 'bx')}`)
+        .expect(403);
+    });
+
+    it('lists reports newest first with who reported whom', async () => {
+      seedReport('old', { createdAt: new Date('2026-11-01T10:00:00Z') });
+      seedReport('new', {
+        createdAt: new Date('2026-12-05T10:00:00Z'),
+        reporterType: 'barber',
+        reporterId: 'rb-1',
+        targetType: 'client',
+        targetId: 'rc-1',
+      });
+
+      const res = await get('/admin/reports');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBe(2);
+      const [first, second] = res.body.data.reports;
+      expect(first.id).toBe('new');
+      expect(first.reporter).toEqual({
+        id: 'rb-1',
+        type: 'barber',
+        name: 'Bobur Rustamov',
+      });
+      expect(first.target.label).toBe('Aziz Karimov');
+      expect(second.id).toBe('old');
+      expect(second.target).toEqual({
+        type: 'barber',
+        id: 'rb-1',
+        label: 'Bobur Rustamov',
+      });
+      expect(second.createdAt).toBe('2026-11-01T10:00:00.000Z');
+    });
+
+    it('filters by status and pages the result', async () => {
+      seedReport('a', { createdAt: new Date('2026-12-01T10:00:00Z') });
+      seedReport('b', { createdAt: new Date('2026-12-02T10:00:00Z') });
+      seedReport('c', { createdAt: new Date('2026-12-03T10:00:00Z') });
+      seedReport('d', { status: 'resolved' });
+
+      const first = await get('/admin/reports', {
+        status: 'submitted',
+        limit: 2,
+        page: 0,
+      });
+      const second = await get('/admin/reports', {
+        status: 'submitted',
+        limit: 2,
+        page: 1,
+      });
+
+      expect(first.body.data.total).toBe(3);
+      expect(first.body.data.reports.map((r: { id: string }) => r.id)).toEqual([
+        'c',
+        'b',
+      ]);
+      expect(second.body.data.reports.map((r: { id: string }) => r.id)).toEqual(
+        ['a']
+      );
+    });
+
+    it('treats a report without a status as new', async () => {
+      seedReport('legacy', { status: undefined });
+
+      const res = await get('/admin/reports', { status: 'submitted' });
+
+      expect(res.body.data.total).toBe(1);
+      expect(res.body.data.reports[0].status).toBe('submitted');
+    });
+
+    it('refuses an unknown status filter', async () => {
+      await get('/admin/reports', { status: 'bogus' }).expect(400);
+    });
+
+    it('moves a report on and keeps the note, the admin and the time', async () => {
+      seedReport('r1');
+
+      const res = await request(app)
+        .patch('/admin/reports/r1')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'resolved', note: '  Barber warned  ' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.status).toBe('resolved');
+      expect(res.body.data.note).toBe('Barber warned');
+      expect(res.body.data.handledBy).toBe('admin-b1');
+      expect(new Date(res.body.data.handledAt).getTime()).toBeGreaterThan(0);
+
+      const list = await get('/admin/reports', { status: 'resolved' });
+      expect(list.body.data.reports[0].note).toBe('Barber warned');
+    });
+
+    it('answers 404 for a report that is not there and 400 for a bad status', async () => {
+      await request(app)
+        .patch('/admin/reports/nope')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'resolved' })
+        .expect(404);
+      seedReport('r2');
+      await request(app)
+        .patch('/admin/reports/r2')
+        .set('Authorization', `Bearer ${adminToken()}`)
+        .send({ status: 'deleted' })
+        .expect(400);
+    });
+
+    it('counts only untouched reports as new in the stats', async () => {
+      seedReport('n1');
+      seedReport('n2');
+      seedReport('n3', { status: 'in_review' });
+
+      const res = await get('/admin/stats/summary');
+
+      expect(res.body.data.reportsNew).toBe(2);
+    });
+  });
+
   describe('POST /admin/login', () => {
     const prev = process.env.ADMIN_USERS;
 
