@@ -83,6 +83,7 @@ export default function ClientsView() {
                     <span className="block truncate font-medium text-gray-900 dark:text-white">{fullName(c)}</span>
                     <span className="block truncate text-sm text-gray-500">{c.phone}</span>
                   </span>
+                  {c.blocked && <Badge color="dark" size="sm">Заблокирован</Badge>}
                   <span className="text-sm text-gray-500">Записей: {c.bookingsCount}</span>
                 </button>
               </li>
@@ -115,6 +116,7 @@ export default function ClientsView() {
         <ClientModal
           client={open}
           onClose={() => setOpen(null)}
+          onBlockChanged={load}
           onDeleted={() => {
             setOpen(null);
             load();
@@ -128,13 +130,16 @@ export default function ClientsView() {
 function ClientModal({
   client,
   onClose,
+  onBlockChanged,
   onDeleted,
 }: {
   client: AdminClient;
   onClose: () => void;
+  onBlockChanged: () => void;
   onDeleted: () => void;
 }) {
   const call = useAdminCall();
+  const [blocked, setBlocked] = useState(client.blocked);
   const [bookings, setBookings] = useState<AdminBooking[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -147,6 +152,20 @@ function ClientModal({
       () => setFailed(true),
     );
   }, [call, client.id]);
+
+  async function toggleBlock() {
+    setBusy(true);
+    setError("");
+    try {
+      await call((t) => api.setClientBlocked(t, client.id, !blocked));
+      setBlocked(!blocked);
+      onBlockChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось сохранить");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function remove() {
     setBusy(true);
@@ -170,6 +189,11 @@ function ClientModal({
   return (
     <Modal isOpen onClose={onClose} className="mx-4 w-full max-w-lg p-6 md:p-8">
       <h2 className="pr-12 text-xl font-bold tracking-tight text-gray-900 dark:text-white">{fullName(client)}</h2>
+      {blocked && (
+        <div className="mt-2">
+          <Badge color="dark" size="sm">Заблокирован</Badge>
+        </div>
+      )}
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <React.Fragment key={k}>
@@ -203,12 +227,21 @@ function ClientModal({
       {error && <p className="mt-4 text-sm text-error-500">{error}</p>}
       <div className="mt-6 border-t border-gray-100 pt-5 dark:border-gray-800">
         {!confirming ? (
-          <button
-            onClick={() => setConfirming(true)}
-            className="rounded-full bg-error-50 px-5 py-3 text-sm font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500"
-          >
-            Удалить аккаунт
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              disabled={busy}
+              onClick={toggleBlock}
+              className="rounded-full px-5 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 disabled:opacity-50 dark:text-gray-300 dark:ring-gray-700"
+            >
+              {blocked ? "Разблокировать" : "Заблокировать"}
+            </button>
+            <button
+              onClick={() => setConfirming(true)}
+              className="rounded-full bg-error-50 px-5 py-3 text-sm font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500"
+            >
+              Удалить аккаунт
+            </button>
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-gray-600 dark:text-gray-400">
