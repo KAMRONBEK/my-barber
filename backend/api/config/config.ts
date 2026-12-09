@@ -59,6 +59,11 @@ export interface Config {
   /** When true, registration needs a verified phone (see middleware/phoneVerification.ts). */
   otpRequired: boolean;
   /**
+   * Telegram Gateway access token. When set, codes go to the phone's Telegram and
+   * the mock code stops working.
+   */
+  telegramGatewayToken?: string;
+  /**
    * Lets a mock code reset a password. Anyone who knows a phone number could take
    * over that account. On while the app is a test build everywhere; set
    * OTP_MOCK_RESET=false before the public launch, or once a real SMS
@@ -167,6 +172,8 @@ function validateConfig(): Config {
     barberAutoApprove: parseBarberAutoApprove(process.env.BARBER_AUTO_APPROVE),
     otpMockCode: process.env.OTP_MOCK_CODE?.trim() || '000000',
     otpRequired: process.env.OTP_REQUIRED === 'true',
+    telegramGatewayToken:
+      process.env.TELEGRAM_GATEWAY_TOKEN?.trim() || undefined,
     otpMockReset: process.env.OTP_MOCK_RESET !== 'false',
     redisUrl: process.env.REDIS_URL?.trim() || undefined,
     awsRegion: process.env.AWS_REGION!,

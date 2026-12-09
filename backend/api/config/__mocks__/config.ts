@@ -35,6 +35,9 @@ export const config = {
   get otpMockReset() {
     return process.env.OTP_MOCK_RESET !== 'false';
   },
+  get telegramGatewayToken() {
+    return process.env.TELEGRAM_GATEWAY_TOKEN?.trim() || undefined;
+  },
   get otpRequired() {
     return process.env.OTP_REQUIRED === 'true';
   },
