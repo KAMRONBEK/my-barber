@@ -321,3 +321,126 @@ describe('changing the phone number', () => {
     expect(me.body.data.barber.phone).toBe(`+99890${digits}`);
   });
 });
+
+describe('codes through Telegram', () => {
+  type Reply = { ok: boolean; result?: unknown; error?: string };
+  let calls: { method: string; body: Record<string, unknown> }[];
+  let replies: Record<string, Reply>;
+  const fetchSpy = jest.spyOn(globalThis, 'fetch');
+  let phone: string;
+
+  beforeEach(() => {
+    // A fresh number each time, so the per-phone limits do not leak across tests.
+    phone = `+99890${String(Math.floor(1000000 + Math.random() * 8999999))}`;
+    process.env.TELEGRAM_GATEWAY_TOKEN = 'test-token';
+    calls = [];
+    replies = {
+      checkSendAbility: { ok: true, result: { request_id: 'req-1' } },
+      sendVerificationMessage: { ok: true, result: { request_id: 'req-1' } },
+      checkVerificationStatus: {
+        ok: true,
+        result: { request_id: 'req-1', verification_status: { status: 'code_valid' } },
+      },
+    };
+    fetchSpy.mockImplementation(async (url, init) => {
+      const method = String(url).split('/').pop() as string;
+      calls.push({ method, body: JSON.parse(String(init?.body)) });
+      return new Response(JSON.stringify(replies[method]), { status: 200 });
+    });
+  });
+
+  afterEach(() => {
+    delete process.env.TELEGRAM_GATEWAY_TOKEN;
+    fetchSpy.mockReset();
+  });
+
+  const send = (p = phone) => request(app).post('/auth/otp/send').send({ phone: p });
+
+  it('checks the number, then sends the code with the id from the check', async () => {
+    const res = await send();
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ phone, mock: false });
+    expect(calls.map((c) => c.method)).toEqual([
+      'checkSendAbility',
+      'sendVerificationMessage',
+    ]);
+    expect(calls[1].body).toMatchObject({
+      phone_number: phone,
+      request_id: 'req-1',
+      code_length: 6,
+    });
+  });
+
+  it('asks for a number with Telegram when this one has none', async () => {
+    replies.checkSendAbility = { ok: false, error: 'PHONE_NUMBER_NOT_OCCUPIED' };
+    const res = await send();
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('NO_TELEGRAM');
+    expect(calls.map((c) => c.method)).toEqual(['checkSendAbility']);
+  });
+
+  it('reports the service as unavailable on any other Gateway error', async () => {
+    replies.checkSendAbility = { ok: false, error: 'BALANCE_NOT_ENOUGH' };
+    const res = await send();
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('OTP_UNAVAILABLE');
+  });
+
+  it('makes a phone wait before asking again, so a send is never paid twice', async () => {
+    expect((await send()).status).toBe(200);
+    const again = await send();
+    expect(again.status).toBe(429);
+    expect(again.body.code).toBe('OTP_TOO_SOON');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('gives a token when Telegram says the code is right', async () => {
+    await send();
+    const res = await request(app)
+      .post('/auth/otp/verify')
+      .send({ phone, code: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.verificationToken).toEqual(expect.any(String));
+    expect(calls[calls.length - 1]).toEqual({
+      method: 'checkVerificationStatus',
+      body: { request_id: 'req-1', code: '123456' },
+    });
+  });
+
+  it('rejects a wrong code', async () => {
+    await send();
+    replies.checkVerificationStatus = {
+      ok: true,
+      result: { request_id: 'req-1', verification_status: { status: 'code_invalid' } },
+    };
+    const res = await request(app)
+      .post('/auth/otp/verify')
+      .send({ phone, code: '111111' });
+    expect(res.status).toBe(401);
+  });
+
+  it('accepts a code only once', async () => {
+    await send();
+    const body = { phone, code: '123456' };
+    expect((await request(app).post('/auth/otp/verify').send(body)).status).toBe(200);
+    expect((await request(app).post('/auth/otp/verify').send(body)).status).toBe(401);
+  });
+
+  it('does not accept the mock code or a code nobody asked for', async () => {
+    const res = await request(app)
+      .post('/auth/otp/verify')
+      .send({ phone, code: '000000' });
+    expect(res.status).toBe(401);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('lets a password be reset by a real code even with the mock reset off', async () => {
+    process.env.OTP_MOCK_RESET = 'false';
+    try {
+      const { otpService } = await import('../../services/otpService');
+      expect(otpService.canResetPassword()).toBe(true);
+    } finally {
+      delete process.env.OTP_MOCK_RESET;
+    }
+  });
+});

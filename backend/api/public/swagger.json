@@ -2244,7 +2244,7 @@
     "/auth/otp/send": {
       "post": {
         "summary": "Send a one-time code to a phone number",
-        "description": "Mock provider for now: nothing is sent and every phone gets the same code (OTP_MOCK_CODE, default 000000).\n",
+        "description": "With TELEGRAM_GATEWAY_TOKEN set the code goes to the phone's Telegram; a number without Telegram answers 422 NO_TELEGRAM. Without the token it is a mock: nothing is sent and every phone gets OTP_MOCK_CODE.\n",
         "tags": [
           "Authentication"
         ],
@@ -2272,6 +2272,15 @@
           },
           "400": {
             "description": "Invalid phone number"
+          },
+          "422": {
+            "description": "The number has no Telegram (NO_TELEGRAM)"
+          },
+          "429": {
+            "description": "Asked again too soon (OTP_TOO_SOON)"
+          },
+          "503": {
+            "description": "Code service unavailable (OTP_UNAVAILABLE)"
           }
         }
       }

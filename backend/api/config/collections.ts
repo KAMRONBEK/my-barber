@@ -10,6 +10,8 @@ export const COLLECTIONS = {
   REPORTS: 'reports',
   /** Admin push broadcasts, kept as a history */
   BROADCASTS: 'broadcasts',
+  /** Telegram code requests per phone (request id, send times) */
+  OTP_REQUESTS: 'otp_requests',
   SERVICE_CATALOG: 'serviceCatalog',
   BLOCKS: 'blocks',
   /** CMS-style config docs (e.g. banner under `banner`) */

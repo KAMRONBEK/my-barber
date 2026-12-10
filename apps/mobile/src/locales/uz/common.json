@@ -634,13 +634,16 @@
   },
   "otp": {
     "title": "Raqamni tasdiqlang",
-    "body": "{{phone}} raqamiga kod yubordik.",
+    "body": "Kodni {{phone}} raqamingizdagi Telegramga yubordik. U «Verification Codes» chatiga keladi.",
     "label": "Xabardagi kod",
     "confirm": "Tasdiqlash",
     "resendIn": "Kodni qayta yuborish: {{seconds}} soniyadan keyin",
     "resend": "Kodni qayta yuborish",
     "wrongCode": "Kod noto'g'ri. Qayta urinib ko'ring.",
     "sendFailed": "Kodni yuborib bo'lmadi.",
+    "noTelegram": "Bu raqamda Telegram yo'q. Orqaga qaytib, Telegram bog'langan raqamni kiriting: kod o'sha yerga keladi.",
+    "unavailable": "Kod xizmati hozir mavjud emas. Keyinroq urinib ko'ring.",
+    "tooSoon": "Kod allaqachon yuborilgan. Qayta yuborishdan oldin biroz kuting.",
     "verifyFailed": "Kodni tekshirib bo'lmadi."
   },
   "reset": {

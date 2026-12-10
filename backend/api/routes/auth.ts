@@ -408,8 +408,9 @@ router.post(
  *   post:
  *     summary: Send a one-time code to a phone number
  *     description: >
- *       Mock provider for now: nothing is sent and every phone gets the same
- *       code (OTP_MOCK_CODE, default 000000).
+ *       With TELEGRAM_GATEWAY_TOKEN set the code goes to the phone's Telegram;
+ *       a number without Telegram answers 422 NO_TELEGRAM. Without the token it
+ *       is a mock: nothing is sent and every phone gets OTP_MOCK_CODE.
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -426,6 +427,12 @@ router.post(
  *         description: Code sent
  *       400:
  *         description: Invalid phone number
+ *       422:
+ *         description: The number has no Telegram (NO_TELEGRAM)
+ *       429:
+ *         description: Asked again too soon (OTP_TOO_SOON)
+ *       503:
+ *         description: Code service unavailable (OTP_UNAVAILABLE)
  */
 router.post(
   '/otp/send',
@@ -433,7 +440,17 @@ router.post(
   async (req: Request, res: Response) => {
     if (handleValidationErrors(req, res)) return;
     const result = await otpService.sendCode(req.body.phone);
-    if (!result.ok) return res.status(400).json(result);
+    if (!result.ok) {
+      const status =
+        result.code === 'NO_TELEGRAM'
+          ? 422
+          : result.code === 'OTP_TOO_SOON'
+            ? 429
+            : result.code === 'OTP_UNAVAILABLE'
+              ? 503
+              : 400;
+      return res.status(status).json(result);
+    }
     res.json({ ok: true, data: { phone: result.phone, mock: result.mock } });
   }
 );
@@ -477,7 +494,7 @@ router.post(
   ],
   async (req: Request, res: Response) => {
     if (handleValidationErrors(req, res)) return;
-    const result = otpService.verifyCode(req.body.phone, req.body.code);
+    const result = await otpService.verifyCode(req.body.phone, req.body.code);
     if (!result.ok) {
       return res
         .status(401)
