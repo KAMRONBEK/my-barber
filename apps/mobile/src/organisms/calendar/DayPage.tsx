@@ -113,10 +113,13 @@ export const DayPage: React.FC<DayPageProps> = ({
       : dayItems.length > 0
         ? (new Date(dayItems[0]!.timestamp).getTime() - atMinutes(day, 0).getTime()) / 60_000 - 30
         : gridView.open;
+    // At the first hour the hint above the grid stays in view instead of peeking
+    // half-cut under the summary line.
+    const inGrid = gridOffset(target, gridView);
     const id = setTimeout(
       () =>
         listRef.current?.scrollTo({
-          y: Math.max(0, innerY.current + wrapY.current + gridOffset(target, gridView) - 8),
+          y: inGrid <= 16 ? 0 : Math.max(0, innerY.current + wrapY.current + inGrid - 8),
           animated: false,
         }),
       60,
