@@ -16,10 +16,10 @@ export type PageKey = 'home' | 'privacy' | 'terms' | 'deleteAccount' | 'contact'
  */
 export const ROUTES: Record<PageKey, Partial<Record<Locale, string>>> = {
   home: { uz: '/', ru: '/ru' },
-  privacy: { en: '/privacy' },
-  terms: { en: '/terms' },
-  deleteAccount: { en: '/delete-account' },
-  contact: { en: '/contact' },
+  privacy: { uz: '/uz/privacy', ru: '/ru/privacy', en: '/privacy' },
+  terms: { uz: '/uz/terms', ru: '/ru/terms', en: '/terms' },
+  deleteAccount: { uz: '/uz/delete-account', ru: '/ru/delete-account', en: '/delete-account' },
+  contact: { uz: '/uz/contact', ru: '/ru/contact', en: '/contact' },
 };
 
 /** The page in the wanted language, or the closest one that exists. */
