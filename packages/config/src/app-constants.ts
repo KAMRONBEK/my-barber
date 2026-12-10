@@ -12,6 +12,21 @@ export const SITE_URLS = {
   apiStaging: 'https://staging-api.my-barber.uz',
 } as const;
 
+/** Public links of the brand. */
+export const SOCIAL_LINKS = {
+  instagram: 'https://www.instagram.com/mybarber.uz/',
+  instagramHandle: '@mybarber.uz',
+} as const;
+
+/**
+ * Public store pages of the mobile app. Leave a value empty until the app is
+ * live in that store: the website then shows the store button as "coming soon".
+ */
+export const STORE_LINKS: { appStore: string; googlePlay: string } = {
+  appStore: '',
+  googlePlay: '',
+};
+
 export const BOOKING_GRID_STEP_MINUTES = 15;
 
 /** A client may move a booking only while at least this many hours are left before it starts. */
