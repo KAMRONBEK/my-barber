@@ -132,7 +132,7 @@ my-barber/
 │   ├── eslint-config/ @my-barber/eslint-config  base / next / expo / node ESLint presets
 │   └── ui/         @my-barber/ui             shared UI (Open Design MCP output destination)
 ├── docs/                                  cross-cutting docs (e.g. Firebase Auth migration)
-├── .github/workflows/                     CI (ci.yml) + mobile EAS build (mobile-eas.yml)
+├── .github/workflows/                     CI (ci.yml)
 ├── turbo.json                             Turborepo task graph
 ├── pnpm-workspace.yaml                    workspace globs + hoisted linker
 └── CLAUDE.md                              monorepo conventions (agent + human guide)
@@ -360,7 +360,7 @@ CI runs tests with `turbo run test --affected`, so only packages touched since t
 
 ## CI / CD
 
-Two GitHub Actions workflows in `.github/workflows/`:
+One GitHub Actions workflow in `.github/workflows/`:
 
 ### `ci.yml` — lint · typecheck · test
 
@@ -368,11 +368,6 @@ Two GitHub Actions workflows in `.github/workflows/`:
 - Uses **`turbo --affected`** (`TURBO_SCM_BASE` / `TURBO_SCM_HEAD`) so a change scoped to one app doesn't re-run the whole repo. An unresolvable base falls back to running everything (fail-safe).
 - `fetch-depth: 0` so Turbo can diff against the base commit; concurrency cancels superseded runs.
 - Installs with `pnpm install --frozen-lockfile` on Node 20 + pnpm 10.33.2.
-
-### `mobile-eas.yml` — mobile cloud build
-
-- Triggers on tags matching `mobile-v*` or manual dispatch with a profile choice (`development` / `preview` / `production`).
-- Runs `eas-cli build --non-interactive --no-wait` from `apps/mobile` using `EXPO_TOKEN`.
 
 ---
 
@@ -392,7 +387,7 @@ Required GitHub Action / Vercel secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and pe
 
 ### Mobile → EAS
 
-Built via Expo Application Services, triggered by a `mobile-v*` tag or manual workflow dispatch (see `mobile-eas.yml`). Profiles configured in `apps/mobile/eas.json`.
+Built and submitted by the EAS workflow `apps/mobile/.eas/workflows/build-and-submit-production.yml`. Every push to `main` that changes `apps/mobile/**`, `packages/**` or `pnpm-lock.yaml` builds Android and iOS with the `production` profile and sends them to Google Play internal testing and TestFlight. Profiles are configured in `apps/mobile/eas.json`.
 
 ---
 
