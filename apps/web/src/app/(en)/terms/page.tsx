@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
+import { PageShell } from '@/components/PageShell';
+import { alternatesOf } from '@/i18n/routes';
+import { pageMetadata } from '@/lib/metadata';
 import { APP_NAME, SUPPORT_EMAIL } from '@my-barber/config';
 
-export const metadata: Metadata = { title: 'Terms of Service' };
+export const metadata: Metadata = pageMetadata({
+  page: 'terms',
+  locale: 'en',
+  title: 'Terms of Service',
+  description: 'The rules for using my barber as a client or a barber.',
+});
 
 export default function TermsPage() {
   return (
+    <PageShell locale="en" alternates={alternatesOf('terms')}>
     <article className="mx-auto max-w-3xl px-6 py-16 prose prose-zinc dark:prose-invert">
       <h1>Terms of Service</h1>
       <p>
@@ -64,5 +73,6 @@ export default function TermsPage() {
       </p>
       <p className="text-sm text-zinc-500">Last updated: 30 November 2026.</p>
     </article>
+    </PageShell>
   );
 }
