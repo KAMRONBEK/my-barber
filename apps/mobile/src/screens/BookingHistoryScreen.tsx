@@ -101,6 +101,18 @@ function isExpiredPending(item: BookingHistoryItem): boolean {
   );
 }
 
+// A confirmed visit whose time is over belongs to "past" even when the barber
+// never marked it done, the same way an unanswered request does.
+function isOverConfirmed(item: BookingHistoryItem): boolean {
+  if (item.status !== 'confirmed' && item.status !== 'rescheduled') return false;
+  const end = new Date(item.timestamp).getTime() + serviceMinutes(item.services) * 60_000;
+  return end < Date.now();
+}
+
+function belongsToPast(item: BookingHistoryItem): boolean {
+  return isExpiredPending(item) || isOverConfirmed(item);
+}
+
 function weekLabel(
   date: Date,
   t: (key: string) => string,
@@ -203,7 +215,7 @@ export const BookingHistoryScreen: React.FC = () => {
       t('confirmation.cancelConfirmTitle'),
       t('confirmation.cancelConfirmBody'),
       [
-        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('confirmation.keepBooking'), style: 'cancel' },
         {
           text: t('confirmation.cancelBooking'),
           style: 'destructive',
@@ -268,12 +280,12 @@ export const BookingHistoryScreen: React.FC = () => {
     const pastRaw = pastQuery.data ?? [];
     if (seg === 'upcoming') {
       return upcomingRaw
-        .filter((i) => !isExpiredPending(i))
+        .filter((i) => !belongsToPast(i))
         .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     }
     // Newer APIs already list expired requests under "past".
     const past = new Set(pastRaw.map((i) => i.id));
-    const expired = upcomingRaw.filter((i) => isExpiredPending(i) && !past.has(i.id));
+    const expired = upcomingRaw.filter((i) => belongsToPast(i) && !past.has(i.id));
     return [...pastRaw, ...expired].sort((a, b) =>
       b.timestamp.localeCompare(a.timestamp),
     );

@@ -151,6 +151,7 @@
     "viewBooking": "Открыть запись",
     "viewBookings": "Мои записи",
     "cancelBooking": "Отменить запись",
+    "keepBooking": "Не отменять",
     "cancelling": "Отмена…",
     "cancelConfirmTitle": "Подтвердить отмену?",
     "cancelConfirmBody": "Если вы отмените запись, время освободится для других.",
