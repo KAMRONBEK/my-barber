@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* Brand palette from the brandbook. The site is always dark. */
 @theme {
@@ -36,6 +37,25 @@ body {
 ::selection {
   background: var(--color-gold);
   color: var(--color-ink);
+}
+
+/* Long texts (legal pages) in the brand colours. */
+.legal {
+  --tw-prose-body: rgb(250 247 242 / 0.82);
+  --tw-prose-headings: var(--color-cream);
+  --tw-prose-lead: var(--color-stone);
+  --tw-prose-links: var(--color-cream);
+  --tw-prose-bold: var(--color-cream);
+  --tw-prose-counters: var(--color-gold);
+  --tw-prose-bullets: var(--color-gold);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-quotes: var(--color-cream);
+  --tw-prose-quote-borders: var(--color-gold);
+}
+
+.legal a {
+  text-decoration-color: var(--color-gold);
+  text-underline-offset: 4px;
 }
 
 :focus-visible {

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AppJsonLd } from '@/components/AppJsonLd';
 import { Landing } from '@/components/Landing';
 import { PageShell } from '@/components/PageShell';
 import { LANDING } from '@/i18n/landing';
@@ -16,6 +17,7 @@ export const metadata: Metadata = pageMetadata({
 export default function HomePage() {
   return (
     <PageShell locale="ru" alternates={alternatesOf('home')}>
+      <AppJsonLd locale="ru" />
       <Landing locale="ru" />
     </PageShell>
   );

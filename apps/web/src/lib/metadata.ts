@@ -30,7 +30,7 @@ export function pageMetadata({
   const url = alternates[locale] ?? '/';
   const languages: Record<string, string> = {};
   for (const [l, href] of Object.entries(alternates)) languages[l] = href;
-  const fallback = alternates.uz ?? alternates.en;
+  const fallback = alternates.en ?? alternates.uz;
   if (fallback) languages['x-default'] = fallback;
 
   return {
