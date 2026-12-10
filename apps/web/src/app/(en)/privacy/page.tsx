@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
+import { PageShell } from '@/components/PageShell';
+import { alternatesOf } from '@/i18n/routes';
+import { pageMetadata } from '@/lib/metadata';
 import { APP_NAME, SUPPORT_EMAIL } from '@my-barber/config';
 
-export const metadata: Metadata = { title: 'Privacy Policy' };
+export const metadata: Metadata = pageMetadata({
+  page: 'privacy',
+  locale: 'en',
+  title: 'Privacy Policy',
+  description: 'What personal data my barber collects, why, and how to remove it.',
+});
 
 export default function PrivacyPage() {
   return (
+    <PageShell locale="en" alternates={alternatesOf('privacy')}>
     <article className="mx-auto max-w-3xl px-6 py-16 prose prose-zinc dark:prose-invert">
       <h1>Privacy Policy</h1>
       <p>
@@ -77,5 +86,6 @@ export default function PrivacyPage() {
       </p>
       <p className="text-sm text-zinc-500">Last updated: 30 November 2026.</p>
     </article>
+    </PageShell>
   );
 }

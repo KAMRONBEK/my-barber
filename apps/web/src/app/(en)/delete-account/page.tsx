@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
+import { PageShell } from '@/components/PageShell';
+import { alternatesOf } from '@/i18n/routes';
+import { pageMetadata } from '@/lib/metadata';
 import { APP_NAME, SUPPORT_EMAIL } from '@my-barber/config';
 
-export const metadata: Metadata = { title: 'Delete your account' };
+export const metadata: Metadata = pageMetadata({
+  page: 'deleteAccount',
+  locale: 'en',
+  title: 'Delete your account',
+  description: 'How to delete your my barber account and what is removed.',
+});
 
 export default function DeleteAccountPage() {
   return (
+    <PageShell locale="en" alternates={alternatesOf('deleteAccount')}>
     <article className="mx-auto max-w-3xl px-6 py-16 prose prose-zinc dark:prose-invert">
       <h1>Delete your {APP_NAME} account</h1>
       <p>
@@ -45,5 +54,6 @@ export default function DeleteAccountPage() {
         <li>Short-lived server logs, which are removed automatically within 30 days.</li>
       </ul>
     </article>
+    </PageShell>
   );
 }
