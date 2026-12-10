@@ -29,11 +29,3 @@ export function Phone({
   );
 }
 
-/** The visible "sample data" label shown next to screenshots. */
-export function SampleTag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-ink/80 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-gold backdrop-blur">
-      {children}
-    </span>
-  );
-}

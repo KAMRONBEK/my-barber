@@ -14,8 +14,6 @@ export const LANDING = {
     lead: "Sartarosh, xizmat, kun va bo'sh vaqtni tanlang. Sartarosh so'rovni tasdiqlaydi.",
     soon: 'Tez orada',
     storeNote: "Ilova do'konlarga tez orada chiqadi. Yangiliklar — Instagram sahifamizda.",
-    sample: 'Namuna',
-    sampleNote: "Namuna: ilova ekranlari sinov ma'lumotlari bilan",
     steps: {
       eyebrow: 'Qanday ishlaydi',
       title: 'Uch qadam',
@@ -116,8 +114,6 @@ export const LANDING = {
     lead: 'Выберите барбера, услугу, день и свободное время. Барбер подтвердит заявку.',
     soon: 'Скоро',
     storeNote: 'Приложение скоро появится в магазинах. Новости — в нашем Instagram.',
-    sample: 'Пример',
-    sampleNote: 'Пример: экраны приложения с тестовыми данными',
     steps: {
       eyebrow: 'Как это работает',
       title: 'Три шага',

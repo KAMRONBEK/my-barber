@@ -2,7 +2,7 @@ import { SOCIAL_LINKS, STORE_LINKS, SUPPORT_EMAIL } from '@my-barber/config';
 import { CHROME } from '@/i18n/chrome';
 import { LANDING, type LandingLocale } from '@/i18n/landing';
 import { route } from '@/i18n/routes';
-import { Phone, SampleTag } from './Phone';
+import { Phone } from './Phone';
 import { RichText } from './RichText';
 import { StoreButtons } from './StoreButtons';
 
@@ -91,9 +91,6 @@ export function Landing({ locale }: { locale: LandingLocale }) {
                 className="relative w-[62%] sm:ml-[30%] sm:w-[54%] sm:rotate-3"
               />
             </div>
-            <figcaption className="text-center">
-              <SampleTag>{t.sampleNote}</SampleTag>
-            </figcaption>
           </figure>
         </div>
       </section>
@@ -103,7 +100,6 @@ export function Landing({ locale }: { locale: LandingLocale }) {
         <div className="mx-auto flex max-w-6xl flex-col gap-12 px-5 py-20 sm:px-8 sm:py-28">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionTitle eyebrow={t.steps.eyebrow} title={t.steps.title} />
-            <SampleTag>{t.sampleNote}</SampleTag>
           </div>
           <ol className="grid gap-12 md:grid-cols-3 md:gap-8">
             {t.steps.items.map((s, i) => (
@@ -134,9 +130,6 @@ export function Landing({ locale }: { locale: LandingLocale }) {
               <Phone src={shot('08-map')} alt={t.map.title} className="w-1/2 -rotate-3" />
               <Phone src={shot('09-address')} alt="" className="mt-10 w-1/2 rotate-3" />
             </div>
-            <figcaption>
-              <SampleTag>{t.sample}</SampleTag>
-            </figcaption>
           </figure>
         </div>
       </section>
