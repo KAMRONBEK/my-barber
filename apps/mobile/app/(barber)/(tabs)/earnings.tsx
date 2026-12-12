@@ -102,17 +102,11 @@ export default function BarberEarningsScreen() {
       <View style={styles.monthNav}>
         <Pressable
           onPress={prevMonth}
-          style={[
-            styles.monthArrow,
-            {
-              backgroundColor: theme.colors.surface2,
-              borderColor: theme.colors.border,
-            },
-          ]}
+          style={styles.monthArrow}
           accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
+          accessibilityLabel={t('calendar.prevMonth')}
         >
-          <Icon name="back" size={18} color={theme.colors.fg} />
+          <Icon name="chevron-left" size={20} color={theme.colors.fg} />
         </Pressable>
 
         <View
@@ -137,16 +131,11 @@ export default function BarberEarningsScreen() {
 
         <Pressable
           onPress={nextMonth}
-          style={[
-            styles.monthArrow,
-            {
-              backgroundColor: theme.colors.surface2,
-              borderColor: theme.colors.border,
-            },
-          ]}
+          style={styles.monthArrow}
           accessibilityRole="button"
+          accessibilityLabel={t('calendar.nextMonth')}
         >
-          <Icon name="arrow-right" size={18} color={theme.colors.fg} />
+          <Icon name="chevron-right" size={20} color={theme.colors.fg} />
         </Pressable>
       </View>
 
@@ -410,10 +399,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   monthArrow: {
-    width: 36,
-    height: 36,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

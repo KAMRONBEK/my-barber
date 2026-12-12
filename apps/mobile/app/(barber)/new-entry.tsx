@@ -25,6 +25,7 @@ import { Input } from '../../src/atoms/Input';
 import { RevealFocusedContext } from '../../src/lib/revealContext';
 import { useRevealFocused } from '../../src/hooks/useRevealFocused';
 import { useDiscardGuard } from '../../src/hooks/useDiscardGuard';
+import { BackButton } from '../../src/atoms/BackButton';
 import { Icon, type IconName } from '../../src/atoms/Icon';
 import { PhoneInput } from '../../src/molecules/PhoneInput';
 import { WhenPicker } from '../../src/molecules/WhenPicker';
@@ -411,16 +412,9 @@ export default function NewEntryScreen() {
   return (
     <ScreenLayout>
       <View style={styles.top}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          style={styles.topSide}
-          testID="entry-close"
-        >
-          <Icon name="x" size={22} color={theme.colors.fg} />
-        </Pressable>
+        <View style={styles.topSide}>
+          <BackButton testID="entry-close" />
+        </View>
         <Text style={{ fontSize: 17, fontWeight: '700', color: theme.colors.fg }}>
           {t('entry.title')}
         </Text>

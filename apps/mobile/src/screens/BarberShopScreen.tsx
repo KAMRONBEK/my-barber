@@ -123,12 +123,12 @@ export const BarberShopScreen: React.FC = () => {
       backgroundColor: interpolateColor(
         progress,
         [0, 1],
-        ['rgba(255,255,255,0.12)', theme.colors.surface],
+        ['rgba(255,255,255,0.12)', theme.colors.surface2],
       ),
       borderColor: interpolateColor(
         progress,
         [0, 1],
-        ['rgba(255,255,255,0.18)', theme.colors.borderStrong],
+        ['rgba(255,255,255,0.18)', theme.colors.border],
       ),
     };
   });
@@ -496,16 +496,11 @@ export const BarberShopScreen: React.FC = () => {
               transition={150}
             />
           ) : (
-            <LinearGradient
-              colors={['#2c2c2c', '#1a1a1a', '#0d0d0d']}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={StyleSheet.absoluteFillObject}
-            >
+            <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#1a1a1a' }]}>
               <View style={styles.coverInitialsWrap}>
                 <Text style={styles.coverInitials}>{initials}</Text>
               </View>
-            </LinearGradient>
+            </View>
           )}
           {/* Bottom scrim for text legibility over photo or fallback alike */}
           <LinearGradient

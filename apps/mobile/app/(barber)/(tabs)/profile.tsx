@@ -451,7 +451,7 @@ const MenuRow: React.FC<{
           {value}
         </Text>
       ) : null}
-      <Icon name="arrow-right" size={18} color={theme.colors.muted2} />
+      <Icon name="chevron-right" size={18} color={theme.colors.muted2} />
     </Pressable>
   );
 };

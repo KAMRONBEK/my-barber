@@ -117,10 +117,8 @@ export const ConfirmationScreen: React.FC = () => {
         <Text
           style={{
             color: theme.colors.accent,
-            fontSize: 11,
+            fontSize: 14,
             fontWeight: '600',
-            letterSpacing: 1.6,
-            textTransform: 'uppercase',
             textAlign: 'center',
             marginTop: 16,
           }}

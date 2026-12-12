@@ -386,7 +386,9 @@
     "callShort": "Qo'ng'iroq",
     "dayOff": "Dam olish kuni",
     "dayOffTitle": "Dam olish kuni",
-    "dayOffBody": "Mijozlar bu kunga yozila olmaydi. Qo'lda yozuv qo'shishingiz yoki vaqtni band qilishingiz mumkin."
+    "dayOffBody": "Mijozlar bu kunga yozila olmaydi. Qo'lda yozuv qo'shishingiz yoki vaqtni band qilishingiz mumkin.",
+    "prevMonth": "Oldingi oy",
+    "nextMonth": "Keyingi oy"
   },
   "requests": {
     "newCount": "{{count}} ta yangi",
@@ -709,7 +711,9 @@
     "day": "Kun",
     "time": "Vaqt",
     "busy": "Band",
-    "past": "O'tdi"
+    "past": "O'tdi",
+    "prevDay": "Oldingi kun",
+    "nextDay": "Keyingi kun"
   },
   "entry": {
     "title": "Yangi yozuv",

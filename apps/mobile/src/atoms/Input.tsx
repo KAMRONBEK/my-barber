@@ -84,11 +84,9 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         <Text
           style={{
             color: theme.colors.muted,
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: '500',
-            letterSpacing: 0.4,
             marginBottom: 6,
-            textTransform: 'uppercase',
           }}
         >
           {label}

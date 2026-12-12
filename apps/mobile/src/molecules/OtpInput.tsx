@@ -125,10 +125,8 @@ export const OtpInput: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 13,
+    fontWeight: '500',
     marginBottom: 8,
   },
   row: { flexDirection: 'row', gap: 10 },

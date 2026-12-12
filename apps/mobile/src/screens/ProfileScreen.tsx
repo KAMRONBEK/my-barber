@@ -354,7 +354,7 @@ const MenuRow: React.FC<{
           {value}
         </Text>
       ) : null}
-      <Icon name="arrow-right" size={18} color={theme.colors.muted2} />
+      <Icon name="chevron-right" size={18} color={theme.colors.muted2} />
     </Pressable>
   );
 };
@@ -366,14 +366,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 10,
-  },
-  headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   idCard: {
     marginHorizontal: 20,

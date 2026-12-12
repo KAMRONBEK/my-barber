@@ -4,7 +4,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
@@ -46,10 +45,7 @@ export const BarberCard: React.FC<BarberCardProps> = ({
       accessibilityRole="button"
       accessibilityLabel={`${barber.firstName} ${barber.lastName}`}
     >
-      <LinearGradient
-        colors={['#333333', '#c4c4c4']}
-        style={styles.listThumb}
-      >
+      <View style={[styles.listThumb, { backgroundColor: theme.colors.surface2 }]}>
         {barber.avatar ? (
           <Image
             source={photoSource(barber.avatar)}
@@ -58,12 +54,12 @@ export const BarberCard: React.FC<BarberCardProps> = ({
           />
         ) : (
           <View style={styles.listThumbFallback}>
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 18 }}>
+            <Text style={{ color: theme.colors.fg, fontWeight: '700', fontSize: 18 }}>
               {initialsOf(`${barber.firstName} ${barber.lastName}`)}
             </Text>
           </View>
         )}
-      </LinearGradient>
+      </View>
       <View style={styles.meta}>
         <View style={styles.nameRow}>
           <Text
@@ -124,7 +120,7 @@ export const BarberCard: React.FC<BarberCardProps> = ({
           </View>
         ) : null}
       </View>
-      <Icon name="arrow-right" size={18} color={theme.colors.muted2} />
+      <Icon name="chevron-right" size={18} color={theme.colors.muted2} />
     </Pressable>
   );
 };
@@ -142,10 +138,7 @@ export const BarberRailCard: React.FC<{
       style={({ pressed }) => [{ width: 96, opacity: pressed ? 0.9 : 1 }]}
       accessibilityRole="button"
     >
-      <LinearGradient
-        colors={['#333333', '#c4c4c4']}
-        style={styles.railPortrait}
-      >
+      <View style={[styles.railPortrait, { backgroundColor: theme.colors.surface2 }]}>
         {barber.avatar ? (
           <Image
             source={photoSource(barber.avatar)}
@@ -154,12 +147,12 @@ export const BarberRailCard: React.FC<{
           />
         ) : (
           <View style={styles.railPortraitFallback}>
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 22 }}>
+            <Text style={{ color: theme.colors.fg, fontWeight: '700', fontSize: 22 }}>
               {initialsOf(`${barber.firstName} ${barber.lastName}`)}
             </Text>
           </View>
         )}
-      </LinearGradient>
+      </View>
       <Text
         style={{
           marginTop: 10,
