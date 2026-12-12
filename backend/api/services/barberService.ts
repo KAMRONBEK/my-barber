@@ -1,3 +1,4 @@
+import { forgetPasswordStamp } from './sessionRevocation';
 import { bookedService } from '../utils/bookedService';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
@@ -339,6 +340,7 @@ export class BarberServiceClass {
             updatedAt: new Date(),
           }),
       });
+      forgetPasswordStamp('barber', id);
 
       logger.info('Barber credentials updated successfully', { barberId: id });
     } catch (error) {
@@ -689,7 +691,8 @@ export class BarberServiceClass {
   async getBarberBookings(
     barberId: string,
     date?: string,
-    range?: { from: string; to: string }
+    range?: { from: string; to: string },
+    requestsOnly = false
   ): Promise<BookingDetails[]> {
     try {
       let query: any = this.firestore
@@ -707,7 +710,19 @@ export class BarberServiceClass {
           .where('timestamp', '<', end);
       }
 
-      const snapshot = await query.get();
+      // The requests screen needs what waits and what was refused, not years
+      // of finished visits.
+      const snapshot = requestsOnly
+        ? {
+            docs: (
+              await Promise.all(
+                ['pending_confirmation', 'declined'].map(status =>
+                  query.where('status', '==', status).get()
+                )
+              )
+            ).flatMap((s: any) => s.docs),
+          }
+        : await query.get();
       // A move request the barber let lapse puts the booking back on its old
       // day, which the time query above does not reach.
       const window = range

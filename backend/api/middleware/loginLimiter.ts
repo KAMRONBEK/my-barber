@@ -45,3 +45,27 @@ export function createLoginLimiter() {
       : {}),
   });
 }
+
+/** Each code sent will cost money, so sending is capped per phone and address. */
+export function createOtpSendLimiter() {
+  const isTest = process.env.NODE_ENV === 'test';
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    skip: () => isTest,
+    keyGenerator: req =>
+      `${ipKeyGenerator(req.ip ?? '')}:${String(req.body?.phone ?? '').replace(/\D/g, '')}`,
+    message: {
+      ok: false,
+      error: 'Too many codes requested. Try again in 15 minutes.',
+    },
+    ...(config.redisUrl && !isTest
+      ? {
+          store: createSharedRedisRateLimitStore(
+            config.redisUrl,
+            'my-barber-api:rl:otp:'
+          ),
+        }
+      : {}),
+  });
+}

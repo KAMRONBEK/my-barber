@@ -17,7 +17,7 @@ import { Text } from '../../../src/atoms/Text';
 import { BarberBookingActions } from '../../../src/molecules/BarberBookingActions';
 import { CallClientButton } from '../../../src/molecules/CallClientButton';
 import { ScreenLayout } from '../../../src/templates/ScreenLayout';
-import { getBarberBookings } from '../../../src/lib/api';
+import { getBarberRequests } from '../../../src/lib/api';
 import {
   BARBER_TAB_BAR_PILL_HEIGHT,
   BARBER_TAB_BAR_BOTTOM_OFFSET,
@@ -48,8 +48,8 @@ export default function BarberRequestsScreen() {
     8;
 
   const bookingsQuery = useQuery({
-    queryKey: ['barber-bookings'],
-    queryFn: () => getBarberBookings(),
+    queryKey: ['barber-bookings', 'requests'],
+    queryFn: getBarberRequests,
     staleTime: 30_000,
   });
 

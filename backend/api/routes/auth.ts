@@ -7,7 +7,10 @@ import { toBarberApproval } from '../utils/barberVisibility';
 import { normalizePhone } from '../utils/phone';
 import { isValidBarberLocation } from '../utils/barberLocation';
 import { authenticateToken } from '../middleware/auth';
-import { createLoginLimiter } from '../middleware/loginLimiter';
+import {
+  createLoginLimiter,
+  createOtpSendLimiter,
+} from '../middleware/loginLimiter';
 import { requirePhoneVerification } from '../middleware/phoneVerification';
 import { otpService } from '../services/otpService';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
@@ -18,6 +21,7 @@ const router = Router();
 // These will handle login/register for both barbers and clients
 
 const loginLimiter = createLoginLimiter();
+const otpSendLimiter = createOtpSendLimiter();
 
 // Validation rules
 const barberRegisterValidation = [
@@ -429,6 +433,7 @@ router.post(
  */
 router.post(
   '/otp/send',
+  otpSendLimiter,
   [body('phone').isString().notEmpty().withMessage('Phone is required')],
   async (req: Request, res: Response) => {
     if (handleValidationErrors(req, res)) return;

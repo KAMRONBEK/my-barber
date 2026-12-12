@@ -1,3 +1,4 @@
+import { sessionCheck } from './middleware/sessionCheck';
 import 'express-async-errors';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
@@ -167,12 +168,29 @@ export function createApp(): express.Application {
   app.use('/admin/login', adminLoginRoutes);
   app.use('/admin', adminAuthMiddleware, adminRoutes);
   app.use(trustRoutes);
-  app.use('/notifications', authMiddleware, notificationRoutes);
+  app.use('/notifications', authMiddleware, sessionCheck, notificationRoutes);
   // Alias so clients that call /client/notifications also work
-  app.use('/client/notifications', authMiddleware, notificationRoutes);
-  app.use('/barber', authMiddleware, barberApprovalGate, barberRoutes);
-  app.use('/client', authMiddleware, clientRoutes);
-  app.use('/barbers', authMiddleware, barberApprovalGate, barberRoutes);
+  app.use(
+    '/client/notifications',
+    authMiddleware,
+    sessionCheck,
+    notificationRoutes
+  );
+  app.use(
+    '/barber',
+    authMiddleware,
+    sessionCheck,
+    barberApprovalGate,
+    barberRoutes
+  );
+  app.use('/client', authMiddleware, sessionCheck, clientRoutes);
+  app.use(
+    '/barbers',
+    authMiddleware,
+    sessionCheck,
+    barberApprovalGate,
+    barberRoutes
+  );
 
   app.use(errorHandler);
 

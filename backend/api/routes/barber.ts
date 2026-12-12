@@ -1,4 +1,8 @@
-import { renewSession, type PasswordStamp } from '../utils/sessionRenewal';
+import {
+  renewSession,
+  reissueSession,
+  type PasswordStamp,
+} from '../utils/sessionRenewal';
 import { Router, Request, Response } from 'express';
 import { Expo } from 'expo-server-sdk';
 import { body, validationResult, query, param } from 'express-validator';
@@ -585,6 +589,8 @@ router.post(
       );
 
       if (result.ok) {
+        const { id, type } = (req as any).user;
+        reissueSession(res, { id, type, username: req.body.username });
         res.json({
           ok: true,
           message: 'Credentials updated successfully',
@@ -1242,7 +1248,8 @@ router.get(
       const bookings = await barberService.getBarberBookings(
         barberId,
         date,
-        from && to ? { from, to } : undefined
+        from && to ? { from, to } : undefined,
+        req.query.view === 'requests'
       );
 
       res.json({

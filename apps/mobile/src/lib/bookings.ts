@@ -51,11 +51,19 @@ export const PAST_QUERY_KEY = ['bookings', 'past'] as const;
 export async function fetchClientBookings(
   status: 'upcoming' | 'past',
 ): Promise<ClientBooking[]> {
-  const r = await api.get<{ ok: boolean; data: { items: ClientBooking[] } }>(
-    '/client/bookings',
-    { params: { status } },
-  );
-  return r.data.data?.items ?? [];
+  const items: ClientBooking[] = [];
+  let cursor: string | undefined;
+  // The server pages the history; a cap keeps a bad cursor from looping.
+  for (let page = 0; page < 10; page += 1) {
+    const r = await api.get<{
+      ok: boolean;
+      data: { items: ClientBooking[]; next_cursor?: string | null };
+    }>('/client/bookings', { params: { status, limit: 50, cursor } });
+    items.push(...(r.data.data?.items ?? []));
+    cursor = r.data.data?.next_cursor ?? undefined;
+    if (!cursor) break;
+  }
+  return items;
 }
 
 const MOVABLE_STATUSES = new Set(['pending_confirmation', 'confirmed', 'rescheduled']);

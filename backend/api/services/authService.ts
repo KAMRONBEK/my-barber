@@ -52,6 +52,14 @@ export class AuthServiceClass {
         };
       }
 
+      // One form for every number, and one barber per number: sign-in and
+      // password reset find the account by it.
+      const phone = normalizePhone(barberData.phone) ?? barberData.phone;
+      if (await barberService.getBarberByPhone(phone)) {
+        return { ok: false, error: 'Phone already registered' };
+      }
+      barberData = { ...barberData, phone };
+
       // Create barber
       const barberId = await barberService.createBarber(barberData);
 

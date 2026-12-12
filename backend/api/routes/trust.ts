@@ -1,3 +1,4 @@
+import { sessionCheck } from '../middleware/sessionCheck';
 import { Router, Request, Response } from 'express';
 import { body, param, validationResult } from 'express-validator';
 import { authMiddleware } from '../middleware/auth';
@@ -22,6 +23,7 @@ const handleValidationErrors = (req: Request, res: Response): boolean => {
 router.post(
   '/reports',
   authMiddleware,
+  sessionCheck,
   [
     body('target_type').isIn(['barber', 'client', 'booking', 'review']),
     body('target_id').notEmpty(),
@@ -57,6 +59,7 @@ router.post(
 router.post(
   '/blocks',
   authMiddleware,
+  sessionCheck,
   [body('blocked_user_id').notEmpty()],
   async (req: Request, res: Response) => {
     try {
@@ -83,6 +86,7 @@ router.post(
 router.delete(
   '/blocks/:userId',
   authMiddleware,
+  sessionCheck,
   [param('userId').notEmpty()],
   async (req: Request, res: Response) => {
     try {
