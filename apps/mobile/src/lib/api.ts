@@ -271,6 +271,17 @@ export async function getBarbers(
   }
 }
 
+/** One barber, for those past the first page of the list. Null when not available. */
+export async function getBarber(id: string): Promise<ApiBarberFull | null> {
+  try {
+    const r = await api.get<OkData<ApiBarberFull>>(`/client/barbers/${id}`);
+    return r.data.data;
+  } catch (err) {
+    if (isAxiosError(err) && err.response?.status === 404) return null;
+    throw err;
+  }
+}
+
 export interface ApiBarberReview {
   id: string;
   bookingId: string;

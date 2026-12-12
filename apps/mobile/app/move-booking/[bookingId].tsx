@@ -17,10 +17,10 @@ import { DATE_STRIP_DAYS, DateStrip } from '../../src/organisms/DateStrip';
 import { SlotGrid } from '../../src/organisms/SlotGrid';
 import {
   type ApiBarberFull,
-  getBarbers,
   getBookingsForBarberDay,
   rescheduleClientBooking,
 } from '../../src/lib/api';
+import { useBarber } from '../../src/hooks/useBarber';
 import {
   UPCOMING_QUERY_KEY,
   canClientReschedule,
@@ -55,14 +55,9 @@ export default function MoveBookingScreen() {
     queryFn: () => fetchClientBookings('upcoming'),
     staleTime: 30_000,
   });
-  const barbers = useQuery({
-    queryKey: queryKeys.barbers,
-    queryFn: () => getBarbers(0, 50),
-    staleTime: STALE.banner,
-  });
-
   const booking = upcoming.data?.find((b) => b.id === bookingId);
-  const barber = barbers.data?.find((b) => b.id === booking?.barber_id);
+  const barbers = useBarber(booking?.barber_id);
+  const { barber } = barbers;
 
   let body: React.ReactNode;
   if (upcoming.isPending || barbers.isPending) {

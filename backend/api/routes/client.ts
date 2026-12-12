@@ -1558,6 +1558,22 @@ router.get('/barbers', async (req: Request, res: Response) => {
   }
 });
 
+router.get('/barbers/:id', async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id as string | undefined;
+    const barber = await barberService.getPublicBarber(req.params.id);
+    const hidden =
+      userId && (await blockService.blockedBy(userId)).has(req.params.id);
+    if (!barber || hidden) {
+      return res.status(404).json({ ok: false, error: 'Barber not found' });
+    }
+    res.json({ ok: true, data: barber });
+  } catch (error) {
+    logger.error('Error getting barber:', error);
+    res.status(500).json({ ok: false, error: 'Internal server error' });
+  }
+});
+
 // Get banner/promotional content (top 3 barbers).
 // TODO: optionally merge or replace with Firestore `cms/banner` (see admin PUT /admin/content/banner).
 router.get('/banner', async (req: Request, res: Response) => {

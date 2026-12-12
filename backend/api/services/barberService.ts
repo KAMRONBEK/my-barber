@@ -219,6 +219,45 @@ export class BarberServiceClass {
     }
   }
 
+  /** One public barber, or null when there is none to show. */
+  async getPublicBarber(id: string): Promise<BarberResponse | null> {
+    const doc = await this.firestore
+      .collection(COLLECTIONS.BARBERS)
+      .doc(id)
+      .get();
+    const data = doc.data();
+    return data && isPublicBarber(data) ? this.toListedBarber(id, data) : null;
+  }
+
+  /**
+   * A barber as clients see one. Pictures are only signed, not checked against
+   * storage: a list would pay a storage request per barber on every open.
+   */
+  private async toListedBarber(
+    id: string,
+    data: Record<string, unknown>
+  ): Promise<BarberResponse> {
+    const barberData = { ...data, id } as Barber;
+    return toPublicBarber({
+      id,
+      firstName: barberData.firstName,
+      lastName: barberData.lastName,
+      phone: barberData.phone,
+      location: barberData.location,
+      workingHours: barberData.workingHours,
+      daysOff: barberData.daysOff ?? [],
+      experienceYears: barberData.experienceYears,
+      title: barberData.title,
+      bio: barberData.bio,
+      avatar: await resolveMediaRefForApi(barberData.avatar),
+      images: await resolveManyMediaRefsForApi(barberData.images),
+      services: await this.getOfferedServices(id),
+      approvalStatus: barberData.approvalStatus ?? 'approved',
+      ratingAverage: barberData.ratingAverage,
+      ratingCount: barberData.ratingCount,
+    });
+  }
+
   async getAllBarbers(
     page: number = 0,
     limit?: number
@@ -239,70 +278,8 @@ export class BarberServiceClass {
       );
 
       const barbers: BarberResponse[] = [];
-
       for (const doc of pageDocs) {
-        const barberData = { id: doc.id, ...doc.data() } as Barber;
-        const services = await this.getOfferedServices(doc.id);
-
-        // Validate avatar URL if it exists
-        let validatedAvatar = barberData.avatar;
-        if (barberData.avatar) {
-          try {
-            const isValidUrl = await validateStoredAvatarRef(barberData.avatar);
-
-            if (!isValidUrl) {
-              logger.warn(
-                'Invalid barber avatar URL detected in list, cleaning up database',
-                {
-                  barberId: barberData.id,
-                  invalidUrl: barberData.avatar,
-                }
-              );
-
-              await this.firestore
-                .collection(COLLECTIONS.BARBERS)
-                .doc(barberData.id)
-                .update({
-                  avatar: null,
-                  updatedAt: new Date(),
-                });
-
-              validatedAvatar = undefined;
-            }
-          } catch (error) {
-            logger.error('Error validating barber avatar URL in list:', {
-              barberId: barberData.id,
-              avatarUrl: barberData.avatar,
-              error,
-            });
-          }
-        }
-
-        const avatarResolved = await resolveMediaRefForApi(validatedAvatar);
-        const imagesResolved = await resolveManyMediaRefsForApi(
-          barberData.images
-        );
-
-        barbers.push(
-          toPublicBarber({
-            id: barberData.id,
-            firstName: barberData.firstName,
-            lastName: barberData.lastName,
-            phone: barberData.phone,
-            location: barberData.location,
-            workingHours: barberData.workingHours,
-            daysOff: barberData.daysOff ?? [],
-            experienceYears: barberData.experienceYears,
-            title: barberData.title,
-            bio: barberData.bio,
-            avatar: avatarResolved,
-            images: imagesResolved,
-            services,
-            approvalStatus: barberData.approvalStatus ?? 'approved',
-            ratingAverage: barberData.ratingAverage,
-            ratingCount: barberData.ratingCount,
-          })
-        );
+        barbers.push(await this.toListedBarber(doc.id, doc.data()));
       }
 
       return {

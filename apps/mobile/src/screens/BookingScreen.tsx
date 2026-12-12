@@ -13,7 +13,7 @@ import { Avatar } from '../atoms/Avatar';
 import { ScreenHeader } from '../molecules/ScreenHeader';
 import { BookingForm } from '../organisms/BookingForm';
 import { ScreenLayout } from '../templates/ScreenLayout';
-import { getBarbers, type ApiBarberFull } from '../lib/api';
+import { useBarber } from '../hooks/useBarber';
 import { queryKeys, STALE } from '../lib/query';
 import type { AppTheme } from '../lib/restyle';
 
@@ -26,15 +26,9 @@ export const BookingScreen: React.FC = () => {
   // Same query as BarberShopScreen (shares its cache) — unlike /client/banner,
   // this response actually carries workingHours, which the slot grid below
   // needs for a real (non-fallback) booking window.
-  const barbersQuery = useQuery({
-    queryKey: queryKeys.barbers,
-    queryFn: () => getBarbers(0, 50),
-    staleTime: STALE.banner,
-  });
+  const barbersQuery = useBarber(barberId);
 
-  const barber: ApiBarberFull | undefined = (barbersQuery.data ?? []).find(
-    (b) => b.id === barberId,
-  );
+  const { barber } = barbersQuery;
 
   if (!barber) {
     return (

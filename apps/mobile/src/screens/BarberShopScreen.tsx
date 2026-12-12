@@ -45,10 +45,11 @@ import {
   TAB_BAR_PILL_HEIGHT,
   TAB_BAR_BOTTOM_OFFSET,
 } from '../navigation/GlassTabBar';
-import { getBarbers, getBarberReviews, type ApiBarberFull } from '../lib/api';
+import { getBarberReviews, type ApiBarberFull } from '../lib/api';
 import { useFavoriteBarbers } from '../hooks/useFavoriteBarbers';
 import { hapticToggle } from '../lib/haptics';
 import { queryKeys, STALE } from '../lib/query';
+import { useBarber } from '../hooks/useBarber';
 import {
   formatUZS,
   formatRating,
@@ -156,11 +157,8 @@ export const BarberShopScreen: React.FC = () => {
   const portfolioTileWidth = (windowWidth - 20 * 2 - 8) / 2;
   const portfolioTileHeight = portfolioTileWidth / 0.85;
 
-  const barbersQuery = useQuery({
-    queryKey: queryKeys.barbers,
-    queryFn: () => getBarbers(0, 50),
-    staleTime: STALE.banner,
-  });
+  const barbersQuery = useBarber(id);
+
 
   // Portfolio image URLs are short-lived S3 presigned URLs (see fileStorage.ts);
   // an expired one 403s silently in <Image>. Refetch once per slot to pick up
@@ -173,9 +171,7 @@ export const BarberShopScreen: React.FC = () => {
     barbersQuery.refetch();
   };
 
-  const barber = useMemo<ApiBarberFull | undefined>(() => {
-    return (barbersQuery.data ?? []).find((b) => b.id === id);
-  }, [barbersQuery.data, id]);
+  const { barber } = barbersQuery;
 
   const minPrice = useMemo(() => {
     if (!barber?.services?.length) return null;

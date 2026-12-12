@@ -1173,4 +1173,16 @@ describe('logic audit 2026-12', () => {
       .expect(200);
     expect(fresh.headers['x-session-token']).toBeUndefined();
   });
+
+  it('gives one barber by id, and 404 for an unknown one', async () => {
+    const res = await request(app)
+      .get(`/client/barbers/${BARBER}`)
+      .set('Authorization', asClient())
+      .expect(200);
+    expect(res.body.data.id).toBe(BARBER);
+    await request(app)
+      .get('/client/barbers/nobody')
+      .set('Authorization', asClient())
+      .expect(404);
+  });
 });
