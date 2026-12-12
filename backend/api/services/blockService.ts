@@ -24,6 +24,15 @@ export class BlockServiceClass {
     return !q2.empty;
   }
 
+  /** Everyone this user has blocked. */
+  async blockedBy(blockerId: string): Promise<Set<string>> {
+    const snap = await this.firestore
+      .collection(COLLECTIONS.BLOCKS)
+      .where('blockerId', '==', blockerId)
+      .get();
+    return new Set(snap.docs.map(d => String(d.data().blockedId)));
+  }
+
   async addBlock(blockerId: string, blockedId: string): Promise<string> {
     if (blockerId === blockedId) {
       throw new Error('INVALID');

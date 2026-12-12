@@ -44,6 +44,19 @@ export const authMiddleware = (
     }
 
     const decoded = jwt.verify(token, config.jwtSecret) as JWTPayload;
+    // Other tokens signed with the same secret (the OTP verification token)
+    // carry no account; they are not a session.
+    if (
+      !decoded ||
+      typeof decoded !== 'object' ||
+      !decoded.id ||
+      !decoded.type
+    ) {
+      return res.status(401).json({
+        ok: false,
+        error: 'Invalid token',
+      });
+    }
     req.user = {
       id: decoded.id,
       username: decoded.username,

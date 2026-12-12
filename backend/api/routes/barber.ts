@@ -898,7 +898,11 @@ router.delete(
         });
       }
 
-      await barberService.removeBarberImage(barberId, index);
+      const seen =
+        typeof req.body?.ref === 'string' && req.body.ref
+          ? (req.body.ref as string)
+          : undefined;
+      await barberService.removeBarberImage(barberId, index, seen);
 
       res.json({
         ok: true,

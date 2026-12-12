@@ -203,15 +203,20 @@ export class FileStorageService {
     }
   }
 
+  /**
+   * False only when the storage says the object is gone. A timeout, throttling
+   * or a credentials problem reads as "still there": callers erase the stored
+   * reference on false, and a passing outage must not wipe everyone's photos.
+   */
   public async objectExists(ref: string): Promise<boolean> {
     const raw = ref.trim();
     if (!raw) return false;
     if (looksLikeHttpsRef(raw)) {
       try {
         const res = await fetch(raw, { method: 'HEAD' });
-        return res.ok;
+        return res.status !== 404 && res.status !== 410;
       } catch {
-        return false;
+        return true;
       }
     }
 
@@ -223,8 +228,22 @@ export class FileStorageService {
         })
       );
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      const e = error as {
+        name?: string;
+        $metadata?: { httpStatusCode?: number };
+      };
+      const missing =
+        e?.name === 'NotFound' ||
+        e?.name === 'NoSuchKey' ||
+        e?.$metadata?.httpStatusCode === 404;
+      if (!missing) {
+        logger.warn('Could not check a stored file; keeping it', {
+          key: raw,
+          error: e?.name,
+        });
+      }
+      return !missing;
     }
   }
 }
