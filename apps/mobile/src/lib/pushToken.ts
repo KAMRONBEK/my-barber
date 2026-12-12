@@ -22,6 +22,7 @@ import {
   clearBarberPushToken,
 } from './api';
 import type { UserRole } from './auth';
+import { pushRegistration } from './pushRegistration';
 
 function getProjectId(): string | undefined {
   return (
@@ -30,9 +31,8 @@ function getProjectId(): string | undefined {
   );
 }
 
-// Avoids redundant PUTs when this fires more than once in a session (e.g.
-// permission effect re-running) — not persisted, just a per-process guard.
-let lastRegistered: string | null = null;
+// pushRegistration remembers the token already sent, so a repeat call (the
+// permission effect re-running) does not PUT it again.
 // The native token last reported by the listener (see below).
 let lastDeviceToken: string | null = null;
 
@@ -53,14 +53,14 @@ export async function registerPushToken(
       // Without it the library asks the system for the native token again.
       ...(devicePushToken ? { devicePushToken } : {}),
     });
-    if (!token || token === lastRegistered) return;
+    if (!token || token === pushRegistration.get()) return;
 
     if (role === 'barber') {
       await registerBarberDeviceId(token);
     } else {
       await registerClientDeviceId(token);
     }
-    lastRegistered = token;
+    pushRegistration.set(token);
   } catch {
     // Simulators/emulators throw here, and a network hiccup shouldn't block
     // app usage — the next successful call (next launch, token rotation)
@@ -94,8 +94,8 @@ export async function clearPushToken(role: UserRole): Promise<void> {
     } else {
       await clearClientPushToken();
     }
-    lastRegistered = null;
   } catch {
     // Best-effort — sign-out proceeds regardless.
   }
+  pushRegistration.forget();
 }

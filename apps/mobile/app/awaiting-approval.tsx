@@ -111,6 +111,13 @@ export default function AwaitingApprovalScreen() {
             onPress={onSignOut}
             testID="approval-sign-out"
           />
+          <Button
+            fullWidth
+            variant="ghost"
+            label={t('profile.deleteAccount')}
+            onPress={() => router.push('/delete-account' as any)}
+            testID="approval-delete-account"
+          />
         </View>
       </ScrollView>
     </ScreenLayout>

@@ -33,15 +33,29 @@ api.interceptors.request.use((cfg) => {
   return cfg;
 });
 
+// What the server says when it refuses the token itself, not the password or code in the request.
+const REFUSED_TOKEN = new Set([
+  'Invalid token',
+  'Token expired',
+  'Token is required',
+  'Authorization header is required',
+]);
+
 /**
  * The server no longer accepts this session: the token is refused (401), or
  * the account it points to is gone (404 on getMe or the language sync, e.g. a deleted account).
  * Keeping the user inside the app then shows empty screens with no way out.
+ * A 401 from /auth/* for a mistyped password or code keeps the user signed in.
  */
 export function endsSession(err: Pick<AxiosError, 'response' | 'config'>): boolean {
   const status = err.response?.status;
-  if (status === 401) return true;
-  return status === 404 && /\/(client|barber)\/(getMe|locale)$/.test(err.config?.url ?? '');
+  const url = err.config?.url ?? '';
+  if (status === 401) {
+    if (!url.startsWith('/auth/')) return true;
+    const message = (err.response?.data as { error?: unknown } | undefined)?.error;
+    return typeof message === 'string' && REFUSED_TOKEN.has(message);
+  }
+  return status === 404 && /\/(client|barber)\/(getMe|locale)$/.test(url);
 }
 
 api.interceptors.response.use(
@@ -302,7 +316,9 @@ export async function removeFavoriteBarber(barberId: string): Promise<void> {
 // emitted by clientService.getClientBookings — it's not the new
 // BookingContract. The slot grid only needs `timestamp` + service durations.
 export interface ApiExistingBooking {
-  id: string;
+  /** The slot list names a booking by `bookingId`; other lists use `id`. */
+  id?: string;
+  bookingId?: string;
   timestamp: string;
   status?: string;
   services?: ApiService[];
@@ -378,6 +394,23 @@ export async function getClientCompletedBookings(limit = 30): Promise<BookingCon
   return r.data.data.items ?? [];
 }
 
+export type ReportTarget = 'barber' | 'client' | 'review';
+export type ReportReason = 'offensive' | 'spam' | 'other';
+
+/** Sends a complaint to the moderators. */
+export async function reportContent(
+  targetType: ReportTarget,
+  targetId: string,
+  reason: ReportReason,
+): Promise<void> {
+  await api.post('/reports', { target_type: targetType, target_id: targetId, reason });
+}
+
+/** The other person can no longer book with, or show up for, this account. */
+export async function blockUser(userId: string): Promise<void> {
+  await api.post('/blocks', { blocked_user_id: userId });
+}
+
 /** Registers this device's Expo push token for the client — see pushToken.ts. */
 export async function registerClientDeviceId(deviceId: string): Promise<void> {
   await api.put('/client/update-device-id', { deviceId });
@@ -438,11 +471,11 @@ export async function uploadBarberPortfolioImages(
   return (r.data.files ?? []).map((f) => f.url);
 }
 
-// DELETE /barber/images/:index removes the photo at that position in the
-// barber's `images` array (the same order GET /barber/getMe returns them in)
-// and deletes the underlying S3 object.
-export async function deleteBarberPortfolioImage(index: number): Promise<void> {
-  await api.delete(`/barber/images/${index}`);
+// DELETE /barber/images/:index removes a portfolio photo and its S3 object.
+// `uri` is the address the app shows; the server finds the photo by it, so a
+// list that shifted after another removal never loses the wrong one.
+export async function deleteBarberPortfolioImage(index: number, uri?: string): Promise<void> {
+  await api.delete(`/barber/images/${index}`, { data: { ref: uri } });
 }
 
 export interface BarberBookingDetail {
@@ -463,6 +496,10 @@ export interface BarberBookingDetail {
   repeat?: BlockRepeat;
   /** A booking that was moved: the time it had before. */
   previousTimestamp?: string;
+  /** A client asked to move an agreed visit: declining keeps them at this time. */
+  agreedTimestamp?: string;
+  /** The client's account, for a client's own booking. */
+  clientId?: string;
 }
 
 export type BlockRepeat = 'none' | 'daily' | 'weekdays' | 'weekly';

@@ -13,6 +13,7 @@ import { cancelArrivalCheckinsExcept } from './arrivalNotifications';
 import { queryClient } from './query';
 import type { BarberLocationWire } from './maps';
 import { useEntryStore } from './entry';
+import { pushRegistration } from './pushRegistration';
 
 export interface ClientProfile {
   id: string;
@@ -164,6 +165,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     queryClient.clear();
     // The next person on this phone must not be reminded of this one's visits.
     await cancelArrivalCheckinsExcept();
+    pushRegistration.forget();
   },
 
   clearSession: async () => {
@@ -181,5 +183,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
     queryClient.clear();
     await cancelArrivalCheckinsExcept();
+    pushRegistration.forget();
   },
 }));

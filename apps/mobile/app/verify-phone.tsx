@@ -38,7 +38,7 @@ export default function VerifyPhoneScreen() {
       <ScreenHeader title={t('otp.title')} />
       <View style={styles.body}>
         <Text style={{ color: theme.colors.muted, fontSize: 15, lineHeight: 21, marginBottom: 20 }}>
-          {t('otp.body', { phone: formatPhone(phone) })}
+          {t(otp.sent ? 'otp.body' : 'otp.bodyUnsent', { phone: formatPhone(phone) })}
         </Text>
         <OtpInput
           value={otp.code}

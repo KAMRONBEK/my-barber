@@ -237,7 +237,8 @@ export default function RootLayout() {
         if (role === 'barber' && !barberApproved) {
           // While the account is not approved only the waiting screen and
           // appearance/language are reachable.
-          const allowed = ['awaiting-approval', 'appearance', 'language'];
+          // Deleting the account stays possible while the profile waits or after a refusal.
+          const allowed = ['awaiting-approval', 'appearance', 'language', 'delete-account'];
           if (!allowed.includes(segments[0] as string)) {
             router.replace('/awaiting-approval' as any);
           }

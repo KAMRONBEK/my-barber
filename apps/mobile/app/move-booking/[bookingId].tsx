@@ -42,6 +42,7 @@ import { popup } from '../../src/lib/popup';
 import { queryKeys, STALE } from '../../src/lib/query';
 import { deriveSlots, firstDayWithTimes, workingWindowForWeekday } from '../../src/lib/slots';
 import type { AppTheme } from '../../src/lib/restyle';
+import { tz } from '../../src/lib/tashkent';
 
 export default function MoveBookingScreen() {
   const theme = useTheme<AppTheme>();
@@ -117,12 +118,12 @@ const MoveForm: React.FC<{ booking: ClientBooking; barber: ApiBarberFull }> = ({
     [booking.services],
   );
   const daysOff = barber.daysOff ?? [];
-  const isOff = (d: Date) => daysOff.includes(d.getDay());
+  const isOff = (d: Date) => daysOff.includes(tz.day(d));
 
   const [day, setDay] = useState<Date>(() =>
     firstDayWithTimes({
       totalMinutes: minutes,
-      working: workingWindowForWeekday(new Date().getDay(), barber.workingHours),
+      working: workingWindowForWeekday(tz.day(new Date()), barber.workingHours),
       days: DATE_STRIP_DAYS,
       isOff,
     }),
@@ -142,8 +143,8 @@ const MoveForm: React.FC<{ booking: ClientBooking; barber: ApiBarberFull }> = ({
       deriveSlots({
         day,
         totalMinutes: minutes,
-        existing: (dayBookings.data ?? []).filter((b) => b.id !== booking.id),
-        working: workingWindowForWeekday(day.getDay(), barber.workingHours),
+        existing: (dayBookings.data ?? []).filter((b) => (b.bookingId ?? b.id) !== booking.id),
+        working: workingWindowForWeekday(tz.day(day), barber.workingHours),
       }),
     [day, minutes, dayBookings.data, booking.id, barber.workingHours],
   );
@@ -204,7 +205,7 @@ const MoveForm: React.FC<{ booking: ClientBooking; barber: ApiBarberFull }> = ({
 
       <Text style={[styles.heading, { color: theme.colors.fg, marginBottom: 6 }]}>{t('booking.pickTime')}</Text>
       <Text style={{ color: theme.colors.muted, fontSize: 13, marginBottom: 12 }}>
-        {t('booking.timesLocal', { dayLong: formatWeekdayLong(day), date: formatDayMonth(day) })}
+        {t('booking.timesTashkent', { dayLong: formatWeekdayLong(day), date: formatDayMonth(day) })}
       </Text>
       {isOff(day) ? (
         <Text style={{ color: theme.colors.muted, fontSize: 13 }}>{t('booking.dayOffNote')}</Text>

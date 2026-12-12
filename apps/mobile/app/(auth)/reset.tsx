@@ -107,7 +107,7 @@ function CodeStage({ phone, onVerified }: { phone: string; onVerified: (token: s
       step={2}
       total={TOTAL}
       title={t('otp.title')}
-      body={t('otp.body', { phone: formatPhone(phone) })}
+      body={t(otp.sent ? 'otp.body' : 'otp.bodyUnsent', { phone: formatPhone(phone) })}
       failure={otp.failure}
       buttonLabel={t('otp.confirm')}
       onContinue={() => void otp.verify(otp.code)}
