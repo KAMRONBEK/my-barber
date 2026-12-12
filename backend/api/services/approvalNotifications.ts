@@ -27,8 +27,14 @@ const COPY: Record<ApprovalDecision, Record<NotificationLocale, Copy>> = {
     },
   },
   rejected: {
-    uz: { title: 'Ariza rad etildi', body: 'Administrator akkauntni tasdiqlamadi.' },
-    ru: { title: 'Заявка отклонена', body: 'Администратор не одобрил аккаунт.' },
+    uz: {
+      title: 'Ariza rad etildi',
+      body: 'Administrator akkauntni tasdiqlamadi.',
+    },
+    ru: {
+      title: 'Заявка отклонена',
+      body: 'Администратор не одобрил аккаунт.',
+    },
   },
   suspended: {
     uz: {

@@ -323,7 +323,9 @@ describe('Admin API', () => {
 
       const [ru] = await inboxOf('n-ru');
       expect(ru.title).toBe('Заявка отклонена');
-      expect(ru.body).toBe('Администратор не одобрил аккаунт. Нужно фото салона');
+      expect(ru.body).toBe(
+        'Администратор не одобрил аккаунт. Нужно фото салона'
+      );
       expect(ru.recipientType).toBe('barber');
 
       const [uz] = await inboxOf('n-uz');

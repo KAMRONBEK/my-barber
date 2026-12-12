@@ -40,8 +40,34 @@ export function tashkentDayRange(date: string): { start: string; end: string } {
 }
 
 const MONTHS = {
-  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
-  ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+  uz: [
+    'yanvar',
+    'fevral',
+    'mart',
+    'aprel',
+    'may',
+    'iyun',
+    'iyul',
+    'avgust',
+    'sentabr',
+    'oktabr',
+    'noyabr',
+    'dekabr',
+  ],
+  ru: [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ],
 } as const;
 
 /**
@@ -49,10 +75,15 @@ const MONTHS = {
  * `28-noyabr, 14:00` in Uzbek, `28 ноября, 14:00` in Russian. No year: pushes
  * are about the coming days.
  */
-export function formatTashkentDateTime(instant: string | Date, locale: 'uz' | 'ru' = 'uz'): string {
+export function formatTashkentDateTime(
+  instant: string | Date,
+  locale: 'uz' | 'ru' = 'uz'
+): string {
   const iso = toWallClock(instant).toISOString();
   const day = Number(iso.slice(8, 10));
   const month = MONTHS[locale][Number(iso.slice(5, 7)) - 1];
   const time = iso.slice(11, 16);
-  return locale === 'ru' ? `${day} ${month}, ${time}` : `${day}-${month}, ${time}`;
+  return locale === 'ru'
+    ? `${day} ${month}, ${time}`
+    : `${day}-${month}, ${time}`;
 }

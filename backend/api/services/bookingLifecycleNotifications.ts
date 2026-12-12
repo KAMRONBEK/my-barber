@@ -77,7 +77,9 @@ function resolveCopy(
   timestamp: string
 ): LocalizedCopy {
   const copy = byLocale[locale];
-  return typeof copy === 'function' ? copy(formatTashkentDateTime(timestamp, locale)) : copy;
+  return typeof copy === 'function'
+    ? copy(formatTashkentDateTime(timestamp, locale))
+    : copy;
 }
 
 // cancelled_by 'client' -> notify barber; cancelled_by 'barber' -> notify client.
@@ -180,15 +182,27 @@ const TEMPLATES: Record<
     barber: {
       notificationType: 'booking_rescheduled',
       copy: {
-        uz: time => ({ title: "Yozuv ko'chirildi", body: `Yangi vaqt: ${time}.` }),
-        ru: time => ({ title: 'Запись перенесена', body: `Новое время: ${time}.` }),
+        uz: time => ({
+          title: "Yozuv ko'chirildi",
+          body: `Yangi vaqt: ${time}.`,
+        }),
+        ru: time => ({
+          title: 'Запись перенесена',
+          body: `Новое время: ${time}.`,
+        }),
       },
     },
     client: {
       notificationType: 'booking_rescheduled',
       copy: {
-        uz: time => ({ title: "Yozuv ko'chirildi", body: `Yangi vaqt: ${time}.` }),
-        ru: time => ({ title: 'Запись перенесена', body: `Новое время: ${time}.` }),
+        uz: time => ({
+          title: "Yozuv ko'chirildi",
+          body: `Yangi vaqt: ${time}.`,
+        }),
+        ru: time => ({
+          title: 'Запись перенесена',
+          body: `Новое время: ${time}.`,
+        }),
       },
     },
   },
@@ -245,7 +259,6 @@ export function getBookingLifecycleDeliveries(
   extra?: Record<string, unknown>,
   locales?: LifecycleLocales
 ): BookingLifecycleDelivery[] {
-
   if (kind === 'booking_cancelled') {
     const by = extra?.cancelled_by as string | undefined;
     if (by === 'client') {

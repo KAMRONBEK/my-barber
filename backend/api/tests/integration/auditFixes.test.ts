@@ -814,15 +814,23 @@ describe('notification time', () => {
   };
 
   it('is written in Tashkent time, in Uzbek by default', () => {
-    const deliveries = getBookingLifecycleDeliveries('booking_rescheduled', booking);
+    const deliveries = getBookingLifecycleDeliveries(
+      'booking_rescheduled',
+      booking
+    );
     expect(JSON.stringify(deliveries)).toContain('28-noyabr, 14:00');
   });
 
   it('is written the Russian way for a Russian reader', () => {
-    const deliveries = getBookingLifecycleDeliveries('booking_rescheduled', booking, undefined, {
-      client: 'ru',
-      barber: 'ru',
-    });
+    const deliveries = getBookingLifecycleDeliveries(
+      'booking_rescheduled',
+      booking,
+      undefined,
+      {
+        client: 'ru',
+        barber: 'ru',
+      }
+    );
     expect(JSON.stringify(deliveries)).toContain('28 ноября, 14:00');
   });
 });
