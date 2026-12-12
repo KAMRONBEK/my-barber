@@ -15,7 +15,6 @@ export const LANDING = {
     soon: 'Tez orada',
     storeNote: "Ilova do'konlarga tez orada chiqadi. Yangiliklar — Instagram sahifamizda.",
     steps: {
-      eyebrow: 'Qanday ishlaydi',
       title: 'Uch qadam',
       items: [
         {
@@ -36,12 +35,10 @@ export const LANDING = {
       ],
     },
     map: {
-      eyebrow: 'Xarita',
       title: 'Yaqin sartarosh xaritada',
       body: "Manzil, ish vaqti va yo'nalish — bir joyda. Joylashuvingiz faqat telefoningizda ishlatiladi va serverga yuborilmaydi.",
     },
     barbers: {
-      eyebrow: 'Barberlar uchun',
       title: 'Sartaroshmisiz?',
       body: "Ilovada sartarosh sifatida ro'yxatdan o'ting va salon manzilini xaritada belgilang. Profilingiz tekshiruvdan so'ng mijozlarga ko'rinadi.",
       items: [
@@ -61,17 +58,7 @@ export const LANDING = {
         { title: 'Daromad', body: "Bajarilgan tashriflar bo'yicha daromad hisobi." },
       ],
     },
-    reviews: {
-      eyebrow: 'Sharhlar',
-      title: 'Faqat haqiqiy mijozlardan',
-      items: [
-        "Sharh yozuvga bog'langan: uni faqat tashrif buyurgan mijoz qoldiradi.",
-        "Sharhlar sartarosh profilidagi «Sharhlar» bo'limida ko'rinadi.",
-        "Birinchi sharhlar tez orada paydo bo'ladi. Soxta baholar yo'q.",
-      ],
-    },
     faq: {
-      eyebrow: 'Savollar',
       title: "Ko'p beriladigan savollar",
       items: [
         {
@@ -115,7 +102,6 @@ export const LANDING = {
     soon: 'Скоро',
     storeNote: 'Приложение скоро появится в магазинах. Новости — в нашем Instagram.',
     steps: {
-      eyebrow: 'Как это работает',
       title: 'Три шага',
       items: [
         {
@@ -136,12 +122,10 @@ export const LANDING = {
       ],
     },
     map: {
-      eyebrow: 'Карта',
       title: 'Барбер рядом на карте',
       body: 'Адрес, часы работы и маршрут — в одном месте. Ваше местоположение используется только на телефоне и не отправляется на сервер.',
     },
     barbers: {
-      eyebrow: 'Для барберов',
       title: 'Вы барбер?',
       body: 'Зарегистрируйтесь в приложении как барбер и отметьте салон на карте. Профиль станет виден клиентам после проверки.',
       items: [
@@ -161,17 +145,7 @@ export const LANDING = {
         { title: 'Доход', body: 'Учёт дохода по выполненным визитам.' },
       ],
     },
-    reviews: {
-      eyebrow: 'Отзывы',
-      title: 'Только от настоящих клиентов',
-      items: [
-        'Отзыв привязан к записи: оставить его может только клиент после визита.',
-        'Отзывы видны в профиле барбера, во вкладке «Отзывы».',
-        'Первые отзывы скоро появятся. Накруток нет.',
-      ],
-    },
     faq: {
-      eyebrow: 'Вопросы',
       title: 'Частые вопросы',
       items: [
         {

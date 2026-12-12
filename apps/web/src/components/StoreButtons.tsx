@@ -17,7 +17,7 @@ export function StoreButtons({ soon }: { soon: string }) {
         const href = STORE_LINKS[s.key];
         const body = (
           <>
-            <span className="text-[11px] uppercase tracking-[0.14em] opacity-70">
+            <span className="text-xs opacity-70">
               {href ? s.platform : `${s.platform} · ${soon}`}
             </span>
             <span className="text-base font-semibold leading-tight">{s.name}</span>
@@ -30,7 +30,7 @@ export function StoreButtons({ soon }: { soon: string }) {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-w-44 flex-col rounded-2xl bg-cream px-5 py-2.5 text-ink transition-colors hover:bg-white"
+                className="flex min-w-44 flex-col rounded-2xl bg-cream px-5 py-2.5 text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97]"
               >
                 {body}
               </a>

@@ -66,7 +66,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
                 {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 className="flex flex-col gap-1 rounded-2xl border border-line bg-panel p-6 transition-colors hover:border-gold"
               >
-                <span className="text-xs uppercase tracking-[0.16em] text-stone">{c.label}</span>
+                <span className="text-sm text-stone">{c.label}</span>
                 <span className="text-lg font-medium">{c.value}</span>
               </a>
             </li>
