@@ -55,16 +55,12 @@ interface AuthState {
   client: ClientProfile | null;
   barber: BarberProfile | null;
   role: UserRole | null;
-  /** Set right after a barber signs up; keeps the short waiting screen up. */
-  welcoming: boolean;
   hydrate: () => Promise<void>;
   signIn: (
     token: string,
     user: ClientProfile | BarberProfile,
     role: UserRole,
-    options?: { welcome?: boolean },
   ) => Promise<void>;
-  finishWelcome: () => void;
   setClient: (client: ClientProfile) => Promise<void>;
   setBarber: (barber: BarberProfile) => Promise<void>;
   signOut: () => Promise<void>;
@@ -77,7 +73,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   client: null,
   barber: null,
   role: null,
-  welcoming: false,
 
   hydrate: async () => {
     const [token, roleRaw, clientRaw, barberRaw] = await Promise.all([
@@ -110,8 +105,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  signIn: async (token, user, role, options) => {
-    const welcoming = options?.welcome ?? false;
+  signIn: async (token, user, role) => {
     await useEntryStore.getState().rememberAccount(role);
     await setItem(STORAGE_KEYS.jwt, token);
     await setItem(STORAGE_KEYS.role, role);
@@ -124,7 +118,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         barber: user as BarberProfile,
         client: null,
         role,
-        welcoming,
       });
     } else {
       await setItem(STORAGE_KEYS.client, JSON.stringify(user));
@@ -135,12 +128,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         client: user as ClientProfile,
         barber: null,
         role,
-        welcoming,
       });
     }
   },
-
-  finishWelcome: () => set({ welcoming: false }),
 
   setClient: async (client) => {
     await setItem(STORAGE_KEYS.client, JSON.stringify(client));
@@ -165,7 +155,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       client: null,
       barber: null,
       role: null,
-      welcoming: false,
     });
     // The QueryClient is a module-level singleton shared across roles — without
     // this, signing in as a different account (or switching barber/client on
@@ -189,7 +178,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       client: null,
       barber: null,
       role: null,
-      welcoming: false,
     });
     queryClient.clear();
     await cancelArrivalCheckinsExcept();

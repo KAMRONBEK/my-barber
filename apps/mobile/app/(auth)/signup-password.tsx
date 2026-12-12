@@ -69,7 +69,7 @@ export default function SignupPasswordScreen() {
           password,
           verificationToken: verification?.token,
         });
-        await signIn(token, barber, 'barber', { welcome: true });
+        await signIn(token, barber, 'barber');
       } else {
         const { token, client } = await registerClient({
           ...draft.body,

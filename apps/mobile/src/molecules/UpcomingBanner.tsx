@@ -1,6 +1,5 @@
-// Home-screen "Upcoming · Today" banner. Stylized warm gradient — matches OD's
-// `.upcoming` card in 07-dashboard.html. Optional: when no upcoming booking
-// is present we render a "browse" prompt instead.
+// Home-screen card with the next booking. When nothing is booked it invites
+// the client to find a barber instead.
 
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -96,42 +95,34 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
     <Pressable
       key="upcoming"
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: '#171717',
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+          opacity: pressed ? 0.85 : 1,
         },
       ]}
       accessibilityRole="button"
       accessibilityLabel={t('home.viewBooking')}
     >
       <View style={styles.topRow}>
-        <View style={[styles.pill, { borderColor: 'rgba(255,255,255,0.2)' }]}>
-          <View
-            style={[styles.pillDot, { backgroundColor: theme.colors.success }]}
-          />
-          <Text
-            style={{
-              color: '#fff',
-              fontSize: 10,
-              fontWeight: '600',
-              letterSpacing: 1,
-              textTransform: 'uppercase',
-            }}
-          >
-            {t('home.upcomingEyebrow')}
-          </Text>
-        </View>
+        <Text style={{ color: theme.colors.muted, fontSize: 13, fontWeight: '500' }}>
+          {t('home.upcomingEyebrow')}
+        </Text>
         {onReschedule ? (
           <Pressable
             onPress={onReschedule}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('clientReschedule.action')}
-            style={[styles.moveButton, { borderColor: 'rgba(255,255,255,0.35)' }]}
+            style={[
+              styles.moveButton,
+              { backgroundColor: theme.colors.surface2, borderColor: theme.colors.border },
+            ]}
             testID="upcoming-move"
           >
-            <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>
+            <Text style={{ color: theme.colors.fg, fontSize: 13, fontWeight: '600' }}>
               {t('clientReschedule.action')}
             </Text>
           </Pressable>
@@ -139,51 +130,26 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
       </View>
 
       <View style={styles.bottom}>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: 'rgba(255,255,255,0.75)',
-              fontSize: 11,
-              fontWeight: '600',
-              letterSpacing: 1,
-              textTransform: 'uppercase',
-            }}
-          >
-            {isToday ? `${t('home.today')} · ${time}` : `${weekday} · ${day} · ${time}`}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: theme.colors.fg, fontSize: 20, fontWeight: '600', letterSpacing: -0.3 }}>
+            {isToday ? `${t('home.today')}, ${time}` : `${weekday}, ${day}, ${time}`}
           </Text>
           <Text
-            style={{
-              marginTop: 6,
-              color: '#fff',
-              fontSize: 22,
-              fontWeight: '600',
-              letterSpacing: -0.4,
-            }}
+            style={{ marginTop: 4, color: theme.colors.fg2, fontSize: 15 }}
             numberOfLines={1}
           >
             {serviceLabel ?? ''}
           </Text>
           {subtitle ? (
             <Text
-              style={{
-                marginTop: 4,
-                color: 'rgba(255,255,255,0.75)',
-                fontSize: 13,
-              }}
+              style={{ marginTop: 2, color: theme.colors.muted, fontSize: 13 }}
               numberOfLines={1}
             >
               {subtitle}
             </Text>
           ) : null}
         </View>
-        <View
-          style={[
-            styles.cta,
-            { backgroundColor: 'rgba(255,255,255,0.96)' },
-          ]}
-        >
-          <Icon name="arrow-right" size={18} color="#0a0a0a" />
-        </View>
+        <Icon name="chevron-right" size={18} color={theme.colors.muted2} />
       </View>
     </Pressable>
   );
@@ -199,11 +165,10 @@ function isSameLocalDay(a: Date, b: Date): boolean {
 
 const styles = StyleSheet.create({
   card: {
-    height: 168,
     padding: 16,
-    borderRadius: 24,
-    justifyContent: 'space-between',
-    overflow: 'hidden',
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 12,
   },
   empty: {
     padding: 16,
@@ -212,39 +177,16 @@ const styles = StyleSheet.create({
   },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   moveButton: {
-    height: 26,
+    height: 30,
     paddingHorizontal: 12,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    height: 26,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  pillDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 999,
-  },
   bottom: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 14,
-  },
-  cta: {
-    width: 44,
-    height: 44,
-    borderRadius: 999,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 12,
   },
 });

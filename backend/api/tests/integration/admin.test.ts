@@ -323,11 +323,11 @@ describe('Admin API', () => {
 
       const [ru] = await inboxOf('n-ru');
       expect(ru.title).toBe('Заявка отклонена');
-      expect(ru.body).toBe('Ваша заявка отклонена. Нужно фото салона');
+      expect(ru.body).toBe('Администратор не одобрил аккаунт. Нужно фото салона');
       expect(ru.recipientType).toBe('barber');
 
       const [uz] = await inboxOf('n-uz');
-      expect(uz.title).toBe('Hisobingiz tasdiqlandi');
+      expect(uz.title).toBe('Akkaunt tasdiqlandi');
     });
 
     it('does not tell anyone when the decision is refused', async () => {

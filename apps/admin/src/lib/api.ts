@@ -141,6 +141,29 @@ export class ApiError extends Error {
   }
 }
 
+/** Server messages are in English; the dashboard speaks Russian. */
+const KNOWN_ERRORS: Record<string, string> = {
+  'Client not found': 'Клиент не найден',
+  'Barber not found': 'Барбер не найден',
+  'Validation failed': 'Проверьте введённые данные',
+  'The title or the text is too long': 'Заголовок или текст слишком длинные',
+  'A title and a text are required': 'Нужны заголовок и текст',
+  'This message was just sent to the same people': 'Такое сообщение только что отправлено этим же людям',
+};
+
+function russianError(status: number, serverText?: string): string {
+  if (serverText && /[а-яё]/i.test(serverText)) return serverText;
+  if (serverText && KNOWN_ERRORS[serverText]) return KNOWN_ERRORS[serverText];
+  if (status === 0) return 'Нет связи с сервером';
+  if (status === 401) return 'Сессия истекла, войдите снова';
+  if (status === 403) return 'Нет доступа';
+  if (status === 404) return 'Не найдено';
+  if (status === 409) return 'Данные уже изменились, обновите страницу';
+  if (status === 429) return 'Слишком много запросов, попробуйте позже';
+  if (status >= 500) return 'Ошибка сервера, попробуйте ещё раз';
+  return 'Проверьте введённые данные';
+}
+
 const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 async function request<T>(path: string, init: RequestInit & { token?: string } = {}): Promise<T> {
@@ -156,11 +179,11 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
       },
     });
   } catch {
-    throw new ApiError('No connection to the server', 0);
+    throw new ApiError(russianError(0), 0);
   }
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; error?: string } | null;
   if (!res.ok || !json || json.ok === false) {
-    throw new ApiError(json?.error ?? `Request failed (${res.status})`, res.status);
+    throw new ApiError(russianError(res.status, json?.error), res.status);
   }
   return json.data as T;
 }

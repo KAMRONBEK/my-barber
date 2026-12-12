@@ -80,7 +80,7 @@ export function useAdminCall() {
   const token = session?.token;
   return useCallback(
     async <T,>(call: (token: string) => Promise<T>): Promise<T> => {
-      if (!token) throw new ApiError('Not signed in', 401);
+      if (!token) throw new ApiError('Сессия истекла, войдите снова', 401);
       try {
         return await call(token);
       } catch (e) {

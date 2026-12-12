@@ -53,7 +53,7 @@ export const DayChip: React.FC<DayChipProps> = ({
         <Text
           style={{
             color: subFg,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: '600',
             letterSpacing: 1,
             textAlign: 'center',
@@ -81,7 +81,7 @@ export const DayChip: React.FC<DayChipProps> = ({
             style={{
               marginTop: 2,
               color: subFg,
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: '600',
               textAlign: 'center',
             }}

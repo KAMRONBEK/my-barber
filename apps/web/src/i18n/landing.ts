@@ -8,19 +8,18 @@ export const LANDING = {
   uz: {
     metaTitle: 'my barber — sartaroshga bir daqiqada yoziling',
     metaDescription:
-      "Sartarosh, xizmat, kun va bo'sh vaqtni tanlang — sartarosh so'rovni tasdiqlaydi. Sartaroshlar uchun: so'rovlar, kalendar va mijozlar bitta ilovada.",
+      "Sartarosh, xizmat, kun va bo'sh vaqtni tanlang. Sartarosh so'rovni tasdiqlaydi. Sartaroshlar ilovada so'rovlarni qabul qiladi va ish jadvalini yuritadi.",
     eyebrow: 'Sartaroshga yozilish ilovasi',
     title: ['Sartaroshga', 'bir daqiqada'],
     lead: "Sartarosh, xizmat, kun va bo'sh vaqtni tanlang. Sartarosh so'rovni tasdiqlaydi.",
     soon: 'Tez orada',
-    storeNote: "Ilova do'konlarga tez orada chiqadi. Yangiliklar — Instagram sahifamizda.",
+    storeNote: "Ilova do'konlarga tez orada chiqadi. Yangiliklarni Instagram sahifamizda e'lon qilamiz.",
     steps: {
-      eyebrow: 'Qanday ishlaydi',
       title: 'Uch qadam',
       items: [
         {
           title: 'Sartaroshni tanlang',
-          body: "Ro'yxatda — masofa va narx, profilda — ishlari rasmlari.",
+          body: "Ro'yxatda masofa va narx ko'rinadi, profilda esa ish rasmlari.",
           shot: '06-barbers',
         },
         {
@@ -36,12 +35,10 @@ export const LANDING = {
       ],
     },
     map: {
-      eyebrow: 'Xarita',
       title: 'Yaqin sartarosh xaritada',
-      body: "Manzil, ish vaqti va yo'nalish — bir joyda. Joylashuvingiz faqat telefoningizda ishlatiladi va serverga yuborilmaydi.",
+      body: "Sartarosh profilida manzil, ish vaqti va yo'nalish bor. Joylashuvingiz faqat telefoningizda ishlatiladi va serverga yuborilmaydi.",
     },
     barbers: {
-      eyebrow: 'Barberlar uchun',
       title: 'Sartaroshmisiz?',
       body: "Ilovada sartarosh sifatida ro'yxatdan o'ting va salon manzilini xaritada belgilang. Profilingiz tekshiruvdan so'ng mijozlarga ko'rinadi.",
       items: [
@@ -52,26 +49,16 @@ export const LANDING = {
         },
         {
           title: 'Dam olish kunlari',
-          body: "Dam olish kunlarini belgilang — bu kunlarga mijozlar yozila olmaydi.",
+          body: "Belgilangan dam olish kunlariga mijozlar yozila olmaydi.",
         },
         {
           title: 'Xizmatlar va portfolio',
-          body: "Xizmatlar va narxlar, ish vaqti hamda ishlaringiz rasmlari — profilingizda.",
+          body: "Profilda xizmatlar va narxlar, ish vaqti va ishlaringiz rasmlari ko'rinadi.",
         },
         { title: 'Daromad', body: "Bajarilgan tashriflar bo'yicha daromad hisobi." },
       ],
     },
-    reviews: {
-      eyebrow: 'Sharhlar',
-      title: 'Faqat haqiqiy mijozlardan',
-      items: [
-        "Sharh yozuvga bog'langan: uni faqat tashrif buyurgan mijoz qoldiradi.",
-        "Sharhlar sartarosh profilidagi «Sharhlar» bo'limida ko'rinadi.",
-        "Birinchi sharhlar tez orada paydo bo'ladi. Soxta baholar yo'q.",
-      ],
-    },
     faq: {
-      eyebrow: 'Savollar',
       title: "Ko'p beriladigan savollar",
       items: [
         {
@@ -80,7 +67,7 @@ export const LANDING = {
         },
         {
           q: "Bekor qilsa bo'ladimi?",
-          a: "Ha, «Buyurtmalar» bo'limida — tashrif boshlanishigacha.",
+          a: "Ha, tashrif boshlanishigacha «Yozuvlar» bo'limida.",
         },
         {
           q: "Vaqtni ko'chirsa bo'ladimi?",
@@ -101,26 +88,25 @@ export const LANDING = {
       ],
     },
     cta: {
-      title: 'Sartaroshingiz bitta ilovada',
+      title: "Tez orada App Store va Google Play'da",
       contacts: 'Aloqa',
     },
   },
   ru: {
     metaTitle: 'my barber — запись к барберу за минуту',
     metaDescription:
-      'Выберите барбера, услугу, день и свободное время — барбер подтвердит заявку. Для барберов: заявки, календарь и клиенты в одном приложении.',
+      'Выберите барбера, услугу, день и свободное время. Барбер подтвердит заявку. Барберы принимают заявки и ведут расписание в приложении.',
     eyebrow: 'Приложение для записи к барберу',
     title: ['К барберу', 'за минуту'],
     lead: 'Выберите барбера, услугу, день и свободное время. Барбер подтвердит заявку.',
     soon: 'Скоро',
-    storeNote: 'Приложение скоро появится в магазинах. Новости — в нашем Instagram.',
+    storeNote: 'Приложение скоро появится в магазинах. Новости публикуем в Instagram.',
     steps: {
-      eyebrow: 'Как это работает',
       title: 'Три шага',
       items: [
         {
           title: 'Выберите барбера',
-          body: 'В списке — расстояние и цены, в профиле — фото работ.',
+          body: 'В списке видны расстояние и цены, в профиле — фото работ.',
           shot: '06-barbers',
         },
         {
@@ -136,12 +122,10 @@ export const LANDING = {
       ],
     },
     map: {
-      eyebrow: 'Карта',
       title: 'Барбер рядом на карте',
-      body: 'Адрес, часы работы и маршрут — в одном месте. Ваше местоположение используется только на телефоне и не отправляется на сервер.',
+      body: 'В профиле барбера есть адрес, часы работы и маршрут. Ваше местоположение используется только на телефоне и не отправляется на сервер.',
     },
     barbers: {
-      eyebrow: 'Для барберов',
       title: 'Вы барбер?',
       body: 'Зарегистрируйтесь в приложении как барбер и отметьте салон на карте. Профиль станет виден клиентам после проверки.',
       items: [
@@ -152,40 +136,30 @@ export const LANDING = {
         },
         {
           title: 'Выходные',
-          body: 'Отметьте выходные — в эти дни к вам не запишутся.',
+          body: 'В отмеченные выходные к вам не запишутся.',
         },
         {
           title: 'Услуги и портфолио',
-          body: 'Услуги с ценами, часы работы и фото ваших работ — в профиле.',
+          body: 'В профиле видны услуги с ценами, часы работы и фото ваших работ.',
         },
         { title: 'Доход', body: 'Учёт дохода по выполненным визитам.' },
       ],
     },
-    reviews: {
-      eyebrow: 'Отзывы',
-      title: 'Только от настоящих клиентов',
-      items: [
-        'Отзыв привязан к записи: оставить его может только клиент после визита.',
-        'Отзывы видны в профиле барбера, во вкладке «Отзывы».',
-        'Первые отзывы скоро появятся. Накруток нет.',
-      ],
-    },
     faq: {
-      eyebrow: 'Вопросы',
       title: 'Частые вопросы',
       items: [
         {
           q: 'Как записаться?',
           a: 'Выберите барбера, услугу, день и время. Барбер подтвердит заявку.',
         },
-        { q: 'Можно отменить?', a: 'Да, в разделе «Записи» — до начала визита.' },
+        { q: 'Можно отменить?', a: 'Да, в разделе «Записи» до начала визита.' },
         {
           q: 'Можно перенести время?',
           a: `Да, один раз и не позже чем за ${CLIENT_RESCHEDULE_CUTOFF_HOURS} часа до начала. Новое время подтверждает барбер.`,
         },
         {
           q: 'Как оплатить?',
-          a: 'Оплата — напрямую барберу. Приложение не принимает платежи.',
+          a: 'Напрямую барберу. Приложение не принимает платежи.',
         },
         {
           q: 'Вы барбер?',
@@ -195,7 +169,7 @@ export const LANDING = {
       ],
     },
     cta: {
-      title: 'Ваш барбер в одном приложении',
+      title: 'Скоро в App Store и Google Play',
       contacts: 'Контакты',
     },
   },

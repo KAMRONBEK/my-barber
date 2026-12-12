@@ -154,8 +154,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 13,
     fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     opacity: 0.6,
   },
   question: {

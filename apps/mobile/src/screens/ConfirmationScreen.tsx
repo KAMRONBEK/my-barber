@@ -1,4 +1,4 @@
-// Booking confirmation. Renders a Reanimated check-ring + ticket. Cancelling
+// Booking confirmation: a status icon, the ticket and a link to the bookings. Cancelling
 // now happens from the bookings list (BookingHistoryScreen's detail sheet),
 // not here.
 //
@@ -24,7 +24,6 @@ import {
   type BookingContract,
   type Booking,
 } from '@my-barber/types';
-import { shadows } from '@my-barber/ui';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
 import { BackButton } from '../atoms/BackButton';
@@ -76,7 +75,7 @@ export const ConfirmationScreen: React.FC = () => {
     ? bookingFromContract(contract)
     : undefined;
 
-  // Animation values for the success ring + ticket.
+  // The status icon and the ticket fade in one after the other.
   const ringOpacity = useSharedValue(0);
   const ticketOpacity = useSharedValue(0);
 
@@ -97,7 +96,7 @@ export const ConfirmationScreen: React.FC = () => {
       <ScreenLayout>
         <View style={styles.center}>
           <Text style={{ color: theme.colors.muted }}>
-            {t('common.empty')}
+            {t('confirmation.notFound')}
           </Text>
           <View style={{ height: 16 }} />
           <BackButton onPress={() => router.replace('/(tabs)')} />
@@ -114,38 +113,15 @@ export const ConfirmationScreen: React.FC = () => {
   return (
     <ScreenLayout>
       <View style={styles.scroll}>
-        <Text
-          style={{
-            color: theme.colors.accent,
-            fontSize: 11,
-            fontWeight: '600',
-            letterSpacing: 1.6,
-            textTransform: 'uppercase',
-            textAlign: 'center',
-            marginTop: 16,
-          }}
+        <Animated.View
+          style={[styles.statusIcon, { backgroundColor: theme.colors.surface2 }, ringStyle]}
         >
-          {t(`confirmation.${stage}.eyebrow`)}
-        </Text>
-
-        <Animated.View style={[styles.ringWrap, ringStyle]}>
-          <View
-            style={[
-              styles.ring,
-              shadows.ring,
-              {
-                backgroundColor: theme.colors.accent,
-                shadowColor: theme.colors.accent,
-              },
-            ]}
-          >
-            <Icon name="check" size={56} color={theme.colors.onAccent} strokeWidth={2.6} />
-          </View>
+          <Icon name={pending ? 'clock' : 'check'} size={26} color={theme.colors.fg} />
         </Animated.View>
 
         <Text
           style={{
-            marginTop: 12,
+            marginTop: 16,
             textAlign: 'center',
             fontSize: 28,
             fontWeight: '700',
@@ -178,7 +154,6 @@ export const ConfirmationScreen: React.FC = () => {
             booking={booking}
             barberDisplay={barberDisplay}
             shopDisplay={shopDisplay}
-            refLabel={`MBR-${booking.id.slice(0, 6).toUpperCase()}`}
           />
         </Animated.View>
 
@@ -219,14 +194,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  ringWrap: {
-    marginTop: 16,
+  statusIcon: {
+    marginTop: 32,
     alignSelf: 'center',
-    width: 120,
-    height: 120,
-  },
-  ring: {
-    flex: 1,
+    width: 56,
+    height: 56,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',

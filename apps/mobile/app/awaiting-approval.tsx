@@ -1,23 +1,19 @@
-// What a barber sees for a few seconds after signing up, while the account is
-// waiting for review, or after it was rejected or suspended. The root layout
-// leaves this screen once the account is approved and the short wait is over.
+// What a barber sees while the account is waiting for review, or after it was
+// rejected or suspended. The root layout leaves this screen once the account
+// is approved.
 
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '../src/atoms/Text';
 import { Button } from '../src/atoms/Button';
 import { Icon } from '../src/atoms/Icon';
-import { WelcomeProgress } from '../src/molecules/WelcomeProgress';
 import { ScreenLayout } from '../src/templates/ScreenLayout';
 import {
   isBarberApproved,
   refreshBarberProfile,
-  useWelcomeTimer,
-  WELCOME_DELAY_MS,
 } from '../src/lib/approval';
 import { useAuthStore } from '../src/lib/auth';
 import { authErrorKey } from '../src/lib/authErrors';
@@ -41,7 +37,6 @@ export default function AwaitingApprovalScreen() {
     barber?.approval_status === 'rejected' || barber?.approval_status === 'suspended'
       ? barber.approval_status
       : 'pending';
-  useWelcomeTimer();
 
   useEffect(() => {
     if (status !== 'pending') return undefined;
@@ -70,27 +65,8 @@ export default function AwaitingApprovalScreen() {
     await signOut();
   }
 
-  if (approved) {
-    return (
-      <ScreenLayout>
-        <Animated.View entering={FadeIn.duration(300)} style={styles.content}>
-          <Animated.View
-            entering={FadeIn.delay(120).duration(240)}
-            style={[styles.badge, { backgroundColor: theme.colors.accent }]}
-          >
-            <Icon name="check" size={32} color={theme.colors.onAccent} strokeWidth={2.4} />
-          </Animated.View>
-          <Text style={[styles.title, { color: theme.colors.fg }]} testID="approval-welcome">
-            {t('approval.welcome.title')}
-          </Text>
-          <Text style={[styles.body, { color: theme.colors.muted }]}>
-            {t('approval.welcome.body')}
-          </Text>
-          <WelcomeProgress durationMs={WELCOME_DELAY_MS} />
-        </Animated.View>
-      </ScreenLayout>
-    );
-  }
+  // The root layout is already on its way to the app.
+  if (approved) return <ScreenLayout>{null}</ScreenLayout>;
 
   return (
     <ScreenLayout>

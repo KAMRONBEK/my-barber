@@ -4,7 +4,6 @@
 
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../atoms/Text';
@@ -17,12 +16,6 @@ import { formatPriceFrom, formatRating } from '../lib/format';
 import { hapticToggle } from '../lib/haptics';
 import type { AppTheme } from '../lib/restyle';
 
-const CARD_GRADIENTS = [
-  ['#2c2c2c', '#1a1a1a'] as const,
-  ['#262626', '#161616'] as const,
-  ['#303030', '#1c1c1c'] as const,
-];
-
 export const BarberListRow: React.FC<{
   barber: ApiBarberFull;
   /** Null or absent when either position is unknown. */
@@ -33,8 +26,6 @@ export const BarberListRow: React.FC<{
 }> = ({ barber, distanceKm, isSaved, onPress, onToggleSave }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
-  const gradients =
-    CARD_GRADIENTS[Math.abs(barber.id.charCodeAt(0)) % CARD_GRADIENTS.length];
 
   const state = openState(barber.workingHours);
   const isOpen = state !== 'closed';
@@ -59,14 +50,7 @@ export const BarberListRow: React.FC<{
       ]}
       accessibilityRole="button"
     >
-      {/* Portrait thumbnail with gradient fill */}
-      <View style={styles.thumb}>
-        <LinearGradient
-          colors={gradients}
-          style={StyleSheet.absoluteFillObject}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-        />
+      <View style={[styles.thumb, { backgroundColor: theme.colors.surface2 }]}>
         <Avatar
           size={44}
           uri={barber.avatar ?? undefined}
@@ -101,7 +85,7 @@ export const BarberListRow: React.FC<{
             },
           ]}
         >
-          <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>
+          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>
             {isOpen ? t('search.open') : t('search.closed')}
           </Text>
         </View>
@@ -124,11 +108,17 @@ export const BarberListRow: React.FC<{
 
         {/* Rating row */}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, gap: 4 }}>
-          <Icon name="star" size={11} color={theme.colors.accent} />
-          <Text style={{ fontSize: 12, color: theme.colors.muted, fontWeight: '600' }}>
-            {barber.ratingAverage ? formatRating(barber.ratingAverage) : '—'}
-          </Text>
-          {barber.ratingCount ? (
+          {barber.ratingAverage ? (
+            <>
+              <Icon name="star" size={11} color={theme.colors.fg} />
+              <Text style={{ fontSize: 12, color: theme.colors.muted, fontWeight: '600' }}>
+                {formatRating(barber.ratingAverage)}
+              </Text>
+            </>
+          ) : (
+            <Text style={{ fontSize: 12, color: theme.colors.muted }}>{t('barber.new')}</Text>
+          )}
+          {barber.ratingAverage && barber.ratingCount ? (
             <Text style={{ fontSize: 12, color: theme.colors.muted2 }}>
               ({barber.ratingCount})
             </Text>
@@ -159,7 +149,7 @@ export const BarberListRow: React.FC<{
         ) : null}
       </View>
 
-      <Icon name="arrow-right" size={16} color={theme.colors.muted2} />
+      <Icon name="chevron-right" size={16} color={theme.colors.muted2} />
     </Pressable>
   );
 };

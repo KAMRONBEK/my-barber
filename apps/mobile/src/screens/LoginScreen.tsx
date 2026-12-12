@@ -6,7 +6,6 @@ import React, { useRef, useState } from 'react';
 import {
   Keyboard,
   Linking,
-  // Platform, // used by the commented-out Apple sign-in button
   Pressable,
   StyleSheet,
   View,
@@ -83,18 +82,6 @@ export const LoginScreen: React.FC = () => {
     router.push('/(auth)/reset' as any);
   }
 
-  // function onAppleSignIn() {
-  //   // TODO: implement with expo-apple-authentication once installed.
-  //   // import * as AppleAuthentication from 'expo-apple-authentication';
-  //   // const credential = await AppleAuthentication.signInAsync({ ... });
-  // }
-  //
-  // function onGoogleSignIn() {
-  //   // TODO: implement with @react-native-google-signin/google-signin once installed.
-  //   // import { GoogleSignin } from '@react-native-google-signin/google-signin';
-  //   // const { idToken } = await GoogleSignin.signIn();
-  // }
-
   function handleQaTap() {
     const next = (qaTapCount + 1) % 3;
     setQaTapCount(next);
@@ -149,20 +136,12 @@ export const LoginScreen: React.FC = () => {
       }
     >
       <Animated.View entering={FadeIn.duration(240)} style={styles.head}>
-        <Text
-          style={{
-            color: theme.colors.muted,
-            fontSize: 11,
-            fontWeight: '600',
-            letterSpacing: 1.6,
-            textTransform: 'uppercase',
-          }}
-        >
-          {t(`profile.role.${role}`)} · {t('auth.welcomeBack')}
+        <Text style={{ color: theme.colors.muted, fontSize: 14, fontWeight: '500' }}>
+          {t(`profile.role.${role}`)}
         </Text>
         <Text
           style={{
-            marginTop: 14,
+            marginTop: 8,
             fontSize: 32,
             lineHeight: 38,
             fontWeight: '700',
@@ -182,93 +161,6 @@ export const LoginScreen: React.FC = () => {
           )}
         </Text>
       </Animated.View>
-
-      {/* Apple and Google sign-in, disabled until we decide we need them.
-          <View style={styles.social}>
-            {Platform.OS === 'ios' ? (
-              <Pressable
-                onPress={onAppleSignIn}
-                style={({ pressed }) => [
-                  styles.socialBtn,
-                  {
-                    backgroundColor: theme.colors.fg,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-                accessibilityRole="button"
-                testID="login-apple"
-              >
-                <Text
-                  style={{ color: theme.colors.bg, fontSize: 18, marginRight: 8 }}
-                >
-
-                </Text>
-                <Text
-                  style={{
-                    color: theme.colors.bg,
-                    fontSize: 15,
-                    fontWeight: '600',
-                  }}
-                >
-                  {t('auth.continueWithApple')}
-                </Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              onPress={onGoogleSignIn}
-              style={({ pressed }) => [
-                styles.socialBtn,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderWidth: 1,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-              accessibilityRole="button"
-              testID="login-google"
-            >
-              <View
-                style={[
-                  styles.googleBadge,
-                  { backgroundColor: '#4285F4' },
-                ]}
-              >
-                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>G</Text>
-              </View>
-              <Text
-                style={{
-                  color: theme.colors.fg,
-                  fontSize: 15,
-                  fontWeight: '600',
-                }}
-              >
-                {t('auth.continueWithGoogle')}
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.dividerRow}>
-            <View
-              style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
-            />
-            <Text
-              style={{
-                color: theme.colors.muted,
-                fontSize: 11,
-                fontWeight: '600',
-                letterSpacing: 1.4,
-                marginHorizontal: 12,
-              }}
-            >
-              {t('auth.orContinueWith')}
-            </Text>
-            <View
-              style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
-            />
-          </View>
-          */}
 
       {usesPhone ? (
         <PhoneInput
@@ -346,37 +238,6 @@ export const LoginScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   head: { paddingTop: 12, paddingBottom: 24 },
-  // social, socialBtn, googleBadge and the divider styles, for the disabled buttons:
-  // social: {
-  //   paddingHorizontal: 24,
-  //   gap: 10,
-  // },
-  // socialBtn: {
-  //   flexDirection: 'row',
-  //   alignItems: 'center',
-  //   justifyContent: 'center',
-  //   height: 50,
-  //   borderRadius: 999,
-  //   paddingHorizontal: 20,
-  //   gap: 8,
-  // },
-  // googleBadge: {
-  //   width: 22,
-  //   height: 22,
-  //   borderRadius: 4,
-  //   alignItems: 'center',
-  //   justifyContent: 'center',
-  // },
-  // dividerRow: {
-  //   flexDirection: 'row',
-  //   alignItems: 'center',
-  //   paddingHorizontal: 24,
-  //   marginVertical: 16,
-  // },
-  // dividerLine: {
-  //   flex: 1,
-  //   height: StyleSheet.hairlineWidth,
-  // },
   switchWrap: {
     alignSelf: 'flex-start',
     paddingVertical: 4,

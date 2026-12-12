@@ -42,7 +42,7 @@ export const BookingScreen: React.FC = () => {
         <ScreenHeader onBack={() => router.back()} title={t('booking.title')} />
         <View style={styles.center}>
           <Text style={{ color: theme.colors.muted }}>
-            {barbersQuery.isLoading ? t('common.loading') : t('common.empty')}
+            {barbersQuery.isLoading ? t('common.loading') : t('barber.notFound')}
           </Text>
         </View>
       </ScreenLayout>

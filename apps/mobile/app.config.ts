@@ -30,7 +30,7 @@ export default ({ config }: ConfigContext) => {
       'expo-image-picker',
       {
         photosPermission:
-          'Allow My Barber Shop to access your photos so you can set a profile picture.',
+          'Photos are used for your profile picture and portfolio.',
         // Photos come from the gallery only; nothing records or films.
         cameraPermission: false,
         microphonePermission: false,
@@ -44,7 +44,7 @@ export default ({ config }: ConfigContext) => {
       'expo-location',
       {
         locationWhenInUsePermission:
-          'Allow My Barber Shop to use your location to show nearby barbers on the map.',
+          'Location is used to show barbers nearby and to place your salon on the map.',
         // Location is read only while the app is open.
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
