@@ -28,6 +28,7 @@ import {
 import type { AppTheme } from '../../lib/restyle';
 import { bookingTitle, repeatLabelKey, useToneColor } from './AgendaList';
 import { useSheetStyle } from './sheet';
+import { askToBlock } from '../../lib/moderation';
 
 export interface BookingSheetProps {
   sheetRef: React.RefObject<React.ElementRef<typeof BottomSheetModal> | null>;
@@ -148,7 +149,22 @@ export const BookingSheet: React.FC<BookingSheetProps> = ({ sheetRef, booking })
         {movable ? (
           <Button fullWidth variant="secondary" label={t('calendar.reschedule')} onPress={() => openReschedule(b)} testID="booking-reschedule" />
         ) : null}
-        <BarberBookingActions bookingId={b.bookingId} status={b.status} timestamp={b.timestamp} onDone={close} />
+        <BarberBookingActions
+          bookingId={b.bookingId}
+          status={b.status}
+          timestamp={b.timestamp}
+          agreedTimestamp={b.agreedTimestamp}
+          onDone={close}
+        />
+        {b.clientId ? (
+          <Button
+            fullWidth
+            variant="ghost"
+            label={t('block.action')}
+            onPress={() => askToBlock('client', b.clientId!)}
+            testID="booking-block-client"
+          />
+        ) : null}
       </>
     );
   }

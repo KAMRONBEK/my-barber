@@ -247,6 +247,7 @@ export default function BarberRequestsScreen() {
                         bookingId={b.bookingId}
                         status={b.status}
                         timestamp={b.timestamp}
+                        agreedTimestamp={b.agreedTimestamp}
                         onDone={() => {}}
                       />
                     </View>

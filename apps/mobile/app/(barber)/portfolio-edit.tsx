@@ -150,11 +150,28 @@ export default function BarberPortfolioEditScreen() {
     onError: onPhotoError,
   });
 
+  // Photos already removed stay hidden until the reread list no longer has them.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const deletePhotoMutation = useMutation({
-    mutationFn: (index: number) => deleteBarberPortfolioImage(index),
-    onSuccess: onProfileChanged,
+    mutationFn: ({ index, uri }: { index: number; uri: string }) =>
+      deleteBarberPortfolioImage(index, uri),
+    onSuccess: (_result, { uri }) => {
+      setRemoved((prev) => new Set(prev).add(uri));
+      onProfileChanged();
+    },
     onError: onPhotoError,
   });
+
+  function confirmDeletePhoto(index: number, uri: string) {
+    popup.confirm(t('portfolioEdit.removePhotoTitle'), undefined, [
+      { text: t('common.back'), style: 'cancel' },
+      {
+        text: t('portfolioEdit.removePhoto'),
+        style: 'destructive',
+        onPress: () => deletePhotoMutation.mutate({ index, uri }),
+      },
+    ]);
+  }
 
   async function onAddPhoto() {
     if (!(await ensurePhotoAccess(t))) return;
@@ -627,10 +644,10 @@ export default function BarberPortfolioEditScreen() {
             </Text>
 
             <View style={styles.photoGrid}>
-              {photos.map((uri, idx) => {
+              {photos.filter((uri) => !removed.has(uri)).map((uri, idx) => {
                 const isDeleting =
                   deletePhotoMutation.isPending &&
-                  deletePhotoMutation.variables === idx;
+                  deletePhotoMutation.variables?.uri === uri;
                 return (
                   <View
                     key={uri}
@@ -657,7 +674,7 @@ export default function BarberPortfolioEditScreen() {
                       </View>
                     ) : (
                       <Pressable
-                        onPress={() => deletePhotoMutation.mutate(idx)}
+                        onPress={() => confirmDeletePhoto(idx, uri)}
                         disabled={deletePhotoMutation.isPending}
                         style={[
                           styles.photoDelete,
