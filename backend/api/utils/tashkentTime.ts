@@ -39,9 +39,20 @@ export function tashkentDayRange(date: string): { start: string; end: string } {
   };
 }
 
-/** `28.11.2026, 14:00` — the format used in both Uzbek and Russian copy. */
-export function formatTashkentDateTime(instant: string | Date): string {
+const MONTHS = {
+  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+  ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+} as const;
+
+/**
+ * Day, month and time as people write them in messages, in Tashkent time:
+ * `28-noyabr, 14:00` in Uzbek, `28 ноября, 14:00` in Russian. No year: pushes
+ * are about the coming days.
+ */
+export function formatTashkentDateTime(instant: string | Date, locale: 'uz' | 'ru' = 'uz'): string {
   const iso = toWallClock(instant).toISOString();
-  const [year, month, day] = iso.slice(0, 10).split('-');
-  return `${day}.${month}.${year}, ${iso.slice(11, 16)}`;
+  const day = Number(iso.slice(8, 10));
+  const month = MONTHS[locale][Number(iso.slice(5, 7)) - 1];
+  const time = iso.slice(11, 16);
+  return locale === 'ru' ? `${day} ${month}, ${time}` : `${day}-${month}, ${time}`;
 }

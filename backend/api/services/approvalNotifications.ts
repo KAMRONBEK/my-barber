@@ -18,26 +18,26 @@ interface Copy {
 const COPY: Record<ApprovalDecision, Record<NotificationLocale, Copy>> = {
   approved: {
     uz: {
-      title: 'Hisobingiz tasdiqlandi',
-      body: "Endi ilovadan to'liq foydalanishingiz mumkin.",
+      title: 'Akkaunt tasdiqlandi',
+      body: 'Endi mijozlar sizga yozila oladi.',
     },
     ru: {
       title: 'Аккаунт одобрен',
-      body: 'Теперь вам доступны все возможности приложения.',
+      body: 'Теперь клиенты могут к вам записываться.',
     },
   },
   rejected: {
-    uz: { title: 'Ariza rad etildi', body: 'Arizangiz rad etildi.' },
-    ru: { title: 'Заявка отклонена', body: 'Ваша заявка отклонена.' },
+    uz: { title: 'Ariza rad etildi', body: 'Administrator akkauntni tasdiqlamadi.' },
+    ru: { title: 'Заявка отклонена', body: 'Администратор не одобрил аккаунт.' },
   },
   suspended: {
     uz: {
-      title: 'Hisob bloklandi',
-      body: 'Hisobingiz vaqtincha bloklandi.',
+      title: 'Akkaunt bloklandi',
+      body: "Akkaunt vaqtincha bloklandi. Savollar bo'lsa, qo'llab-quvvatlashga yozing.",
     },
     ru: {
       title: 'Аккаунт заблокирован',
-      body: 'Ваш аккаунт заблокирован.',
+      body: 'Аккаунт временно заблокирован. Если есть вопросы, напишите в поддержку.',
     },
   },
 };

@@ -67,40 +67,40 @@ interface LocalizedCopy {
 }
 
 /** Some bodies interpolate the formatted booking time — a function instead of a fixed string. */
-type CopyOrBuilder = LocalizedCopy | ((timeLocale: string) => LocalizedCopy);
+type CopyOrBuilder = LocalizedCopy | ((time: string) => LocalizedCopy);
 
 type LocalizedCopyByLocale = Record<NotificationLocale, CopyOrBuilder>;
 
 function resolveCopy(
   byLocale: LocalizedCopyByLocale,
   locale: NotificationLocale,
-  timeLocale: string
+  timestamp: string
 ): LocalizedCopy {
   const copy = byLocale[locale];
-  return typeof copy === 'function' ? copy(timeLocale) : copy;
+  return typeof copy === 'function' ? copy(formatTashkentDateTime(timestamp, locale)) : copy;
 }
 
 // cancelled_by 'client' -> notify barber; cancelled_by 'barber' -> notify client.
 const CANCELLED_COPY: Record<'client' | 'barber', LocalizedCopyByLocale> = {
   client: {
-    uz: {
-      title: 'Buyurtma bekor qilindi',
-      body: 'Mijoz buyurtmani bekor qildi.',
-    },
-    ru: {
-      title: 'Бронирование отменено',
-      body: 'Клиент отменил бронирование.',
-    },
+    uz: time => ({
+      title: 'Yozuv bekor qilindi',
+      body: `Mijoz yozuvni bekor qildi: ${time}.`,
+    }),
+    ru: time => ({
+      title: 'Запись отменена',
+      body: `Клиент отменил запись на ${time}.`,
+    }),
   },
   barber: {
-    uz: {
-      title: 'Buyurtma bekor qilindi',
-      body: 'Buyurtmangiz sartarosh tomonidan bekor qilindi.',
-    },
-    ru: {
-      title: 'Бронирование отменено',
-      body: 'Ваше бронирование отменено барбером.',
-    },
+    uz: time => ({
+      title: 'Yozuv bekor qilindi',
+      body: `Sartarosh yozuvingizni bekor qildi: ${time}.`,
+    }),
+    ru: time => ({
+      title: 'Запись отменена',
+      body: `Барбер отменил вашу запись на ${time}.`,
+    }),
   },
 };
 
@@ -109,6 +109,8 @@ interface RoleTemplate {
   copy: LocalizedCopyByLocale;
 }
 
+// The same words as the app: "yozuv" / "запись" for a booking, "so'rov" /
+// "заявка" for one the barber has not answered yet.
 const TEMPLATES: Record<
   string,
   Partial<Record<LifecycleRecipientRole, RoleTemplate>>
@@ -117,14 +119,14 @@ const TEMPLATES: Record<
     barber: {
       notificationType: 'booking_request',
       copy: {
-        uz: {
-          title: 'Yangi buyurtma',
-          body: "Sizda yangi buyurtma so'rovi bor.",
-        },
-        ru: {
+        uz: time => ({
+          title: "Yangi so'rov",
+          body: `Yozilish so'rovi: ${time}.`,
+        }),
+        ru: time => ({
           title: 'Новая заявка',
-          body: 'У вас новая заявка на бронирование.',
-        },
+          body: `Заявка на ${time}.`,
+        }),
       },
     },
   },
@@ -135,11 +137,11 @@ const TEMPLATES: Record<
       copy: {
         uz: time => ({
           title: "Ko'chirish so'rovi",
-          body: `Mijoz uchrashuvni ${time} ga ko'chirishni so'radi`,
+          body: `Mijoz yozuvni ko'chirishni so'radi. Yangi vaqt: ${time}.`,
         }),
         ru: time => ({
           title: 'Просьба о переносе',
-          body: `Клиент просит перенести запись на ${time}`,
+          body: `Клиент просит перенести запись на ${time}.`,
         }),
       },
     },
@@ -149,12 +151,12 @@ const TEMPLATES: Record<
       notificationType: 'booking_confirmed',
       copy: {
         uz: time => ({
-          title: 'Buyurtma tasdiqlandi',
-          body: `Uchrashuvingiz ${time} vaqtiga tasdiqlandi`,
+          title: 'Yozuv tasdiqlandi',
+          body: `Sartarosh yozuvingizni tasdiqladi: ${time}.`,
         }),
         ru: time => ({
-          title: 'Бронирование подтверждено',
-          body: `Ваша запись подтверждена на ${time}`,
+          title: 'Запись подтверждена',
+          body: `Барбер подтвердил вашу запись на ${time}.`,
         }),
       },
     },
@@ -163,14 +165,14 @@ const TEMPLATES: Record<
     client: {
       notificationType: 'booking_declined',
       copy: {
-        uz: {
-          title: 'Buyurtma rad etildi',
-          body: "Sartarosh buyurtma so'rovingizni rad etdi.",
-        },
-        ru: {
-          title: 'Бронирование отклонено',
-          body: 'Барбер отклонил вашу заявку.',
-        },
+        uz: time => ({
+          title: "So'rov rad etildi",
+          body: `Sartarosh so'rovingizni rad etdi: ${time}.`,
+        }),
+        ru: time => ({
+          title: 'Заявка отклонена',
+          body: `Барбер отклонил заявку на ${time}.`,
+        }),
       },
     },
   },
@@ -178,27 +180,15 @@ const TEMPLATES: Record<
     barber: {
       notificationType: 'booking_rescheduled',
       copy: {
-        uz: {
-          title: "Buyurtma vaqti o'zgartirildi",
-          body: "Buyurtma vaqti o'zgartirildi.",
-        },
-        ru: {
-          title: 'Время бронирования перенесено',
-          body: 'Время бронирования было изменено.',
-        },
+        uz: time => ({ title: "Yozuv ko'chirildi", body: `Yangi vaqt: ${time}.` }),
+        ru: time => ({ title: 'Запись перенесена', body: `Новое время: ${time}.` }),
       },
     },
     client: {
       notificationType: 'booking_rescheduled',
       copy: {
-        uz: time => ({
-          title: "Buyurtma vaqti o'zgartirildi",
-          body: `Uchrashuvingiz ${time} ga ko'chirildi`,
-        }),
-        ru: time => ({
-          title: 'Время записи перенесено',
-          body: `Ваша запись перенесена на ${time}`,
-        }),
+        uz: time => ({ title: "Yozuv ko'chirildi", body: `Yangi vaqt: ${time}.` }),
+        ru: time => ({ title: 'Запись перенесена', body: `Новое время: ${time}.` }),
       },
     },
   },
@@ -206,14 +196,14 @@ const TEMPLATES: Record<
     client: {
       notificationType: 'no_show',
       copy: {
-        uz: {
-          title: 'Kelmagan deb belgilandi',
-          body: 'Uchrashuvingiz kelmagan deb belgilandi.',
-        },
-        ru: {
-          title: 'Отмечено как неявка',
-          body: 'Ваша запись отмечена как неявка.',
-        },
+        uz: time => ({
+          title: 'Kelmadi deb belgilandi',
+          body: `Sartarosh sizni yozuvga kelmadi deb belgiladi: ${time}.`,
+        }),
+        ru: time => ({
+          title: 'Отмечена неявка',
+          body: `Барбер отметил, что вы не пришли на запись ${time}.`,
+        }),
       },
     },
   },
@@ -222,11 +212,11 @@ const TEMPLATES: Record<
       notificationType: 'booking_completed',
       copy: {
         uz: {
-          title: 'Uchrashuv yakunlandi',
+          title: 'Tashrif yakunlandi',
           body: 'Tashrifingiz uchun rahmat.',
         },
         ru: {
-          title: 'Запись завершена',
+          title: 'Визит завершён',
           body: 'Спасибо за визит.',
         },
       },
@@ -255,7 +245,6 @@ export function getBookingLifecycleDeliveries(
   extra?: Record<string, unknown>,
   locales?: LifecycleLocales
 ): BookingLifecycleDelivery[] {
-  const timeLocale = formatTashkentDateTime(booking.timestamp);
 
   if (kind === 'booking_cancelled') {
     const by = extra?.cancelled_by as string | undefined;
@@ -265,7 +254,7 @@ export function getBookingLifecycleDeliveries(
         {
           recipientType: 'barber',
           notificationType: 'booking_cancelled',
-          ...resolveCopy(CANCELLED_COPY.client, locale, timeLocale),
+          ...resolveCopy(CANCELLED_COPY.client, locale, booking.timestamp),
         },
       ];
     }
@@ -275,7 +264,7 @@ export function getBookingLifecycleDeliveries(
         {
           recipientType: 'client',
           notificationType: 'booking_cancelled',
-          ...resolveCopy(CANCELLED_COPY.barber, locale, timeLocale),
+          ...resolveCopy(CANCELLED_COPY.barber, locale, booking.timestamp),
         },
       ];
     }
@@ -291,7 +280,7 @@ export function getBookingLifecycleDeliveries(
     out.push({
       recipientType: 'barber',
       notificationType: t.barber.notificationType,
-      ...resolveCopy(t.barber.copy, locale, timeLocale),
+      ...resolveCopy(t.barber.copy, locale, booking.timestamp),
     });
   }
   if (t.client) {
@@ -299,7 +288,7 @@ export function getBookingLifecycleDeliveries(
     out.push({
       recipientType: 'client',
       notificationType: t.client.notificationType,
-      ...resolveCopy(t.client.copy, locale, timeLocale),
+      ...resolveCopy(t.client.copy, locale, booking.timestamp),
     });
   }
   return out;

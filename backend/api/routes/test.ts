@@ -17,9 +17,9 @@ router.post('/send-notification', async (req: Request, res: Response) => {
     }
 
     // Use custom title/body if provided, otherwise use defaults
-    const notificationTitle = title || 'Test Notification 🧪';
+    const notificationTitle = title || 'Test';
     const notificationBody =
-      body || 'This is a test notification from My Barber API! 📱';
+      body || 'Sinov bildirishnomasi.';
     const notificationData = data || {
       type: 'test',
       timestamp: new Date().toISOString(),
