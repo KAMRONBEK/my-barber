@@ -5,6 +5,7 @@
 import { calculateTotalDuration, parseWorkingWindow } from '@my-barber/types';
 import { occupiesTime } from './bookingActions';
 import { DEFAULT_SERVICE_MINUTES, serviceMinutes } from './duration';
+import { tz, tzDate } from './tashkent';
 
 export const STEP_MINUTES = 30;
 const MIN = 60_000;
@@ -27,6 +28,10 @@ export interface CalendarBooking {
   durationMinutes?: number;
   seriesId?: string;
   repeat?: 'none' | 'daily' | 'weekdays' | 'weekly';
+  /** A client asked to move an agreed visit: declining keeps them at this time. */
+  agreedTimestamp?: string;
+  /** The client's account, for a client's own booking. */
+  clientId?: string;
 }
 
 export const kindOf = (b: Pick<CalendarBooking, 'kind'>): CalendarKind => b.kind ?? 'booking';
@@ -49,32 +54,32 @@ export function occupiedMinutes(b: CalendarBooking): number {
 }
 
 export function localDayStart(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return tzDate(tz.year(d), tz.month(d), tz.date(d));
 }
 
 export const isSameLocalDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  tz.year(a) === tz.year(b) && tz.month(a) === tz.month(b) && tz.date(a) === tz.date(b);
 
 /** Local `YYYY-MM-DD`. Not `toISOString`: that goes through UTC and shifts the day. */
 export function dayKey(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${tz.year(d)}-${p(tz.month(d) + 1)}-${p(tz.date(d))}`;
 }
 
 export function addLocalDays(d: Date, days: number): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+  return tzDate(tz.year(d), tz.month(d), tz.date(d) + days);
 }
 
 /** A month ahead or back that stays inside the target month (Jan 31 + 1 → Feb 28). */
 export function addMonthsClamped(d: Date, months: number): Date {
-  const target = new Date(d.getFullYear(), d.getMonth() + months, 1);
-  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-  return new Date(target.getFullYear(), target.getMonth(), Math.min(d.getDate(), last));
+  const target = tzDate(tz.year(d), tz.month(d) + months, 1);
+  const last = tz.date(tzDate(tz.year(target), tz.month(target) + 1, 0));
+  return tzDate(tz.year(target), tz.month(target), Math.min(tz.date(d), last));
 }
 
 /** Monday of the week the date falls in. */
 export function weekStart(d: Date): Date {
-  const day = d.getDay();
+  const day = tz.day(d);
   return addLocalDays(localDayStart(d), day === 0 ? -6 : 1 - day);
 }
 
@@ -92,10 +97,10 @@ export interface MonthWindow {
  * while the next window loads. At most 62 days, the API's limit.
  */
 export function monthWindow(d: Date): MonthWindow {
-  const first = new Date(d.getFullYear(), d.getMonth(), 1);
-  const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  const first = tzDate(tz.year(d), tz.month(d), 1);
+  const next = tzDate(tz.year(d), tz.month(d) + 1, 1);
   return {
-    key: `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}`,
+    key: `${tz.year(first)}-${String(tz.month(first) + 1).padStart(2, '0')}`,
     from: dayKey(addLocalDays(weekStart(first), -7)),
     to: dayKey(addLocalDays(weekStart(addLocalDays(next, -1)), 14)),
   };
@@ -291,11 +296,9 @@ export function stepTimes(fromMinutes: number, toMinutes: number): number[] {
   return out;
 }
 
-/** The instant of `minutes` after local midnight of `day`. */
+/** The instant of `minutes` after Tashkent midnight of `day`. */
 export function atMinutes(day: Date, minutes: number): Date {
-  const d = localDayStart(day);
-  d.setMinutes(minutes);
-  return d;
+  return new Date(localDayStart(day).getTime() + minutes * MIN);
 }
 
 /** The next free half hour from now on today, otherwise the day's opening time. */
@@ -348,15 +351,14 @@ export function firstFreeStart(agenda: ReadonlyArray<AgendaItem>, day: Date): Da
   return null;
 }
 
-/** Days since 1 Jan 1970 by the local calendar: one whole number for each day, in order. */
+/** Days since 1 Jan 1970 by the Tashkent calendar: one whole number for each day, in order. */
 export function dayNumber(d: Date): number {
-  const from = new Date(1970, 0, 1).getTime();
-  const to = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  // Rounding absorbs the hour a clock change adds or takes away.
+  const from = tzDate(1970, 0, 1).getTime();
+  const to = tzDate(tz.year(d), tz.month(d), tz.date(d)).getTime();
   return Math.round((to - from) / 86_400_000);
 }
 
-/** The local day at midnight for a number from `dayNumber`. */
+/** The Tashkent day at midnight for a number from `dayNumber`. */
 export function fromDayNumber(n: number): Date {
-  return new Date(1970, 0, 1 + n);
+  return tzDate(1970, 0, 1 + n);
 }

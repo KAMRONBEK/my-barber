@@ -58,6 +58,7 @@ import {
 } from '../lib/format';
 import type { AppTheme } from '../lib/restyle';
 import { serviceMinutes } from '../lib/duration';
+import { tz } from '../lib/tashkent';
 
 // Statuses the client can still back out of. Declined/cancelled/completed/
 // no-show are terminal; a booking whose time already passed can't be
@@ -341,7 +342,7 @@ export const BookingHistoryScreen: React.FC = () => {
               fontVariant: ['tabular-nums'],
             }}
           >
-            {start.getDate().toString().padStart(2, '0')}
+            {tz.date(start).toString().padStart(2, '0')}
           </Text>
           <Text
             style={{
@@ -383,13 +384,7 @@ export const BookingHistoryScreen: React.FC = () => {
               marginTop: 2,
             }}
           >
-            {`${formatDayMonth(start)} · ${start
-              .getHours()
-              .toString()
-              .padStart(2, '0')}:${start
-              .getMinutes()
-              .toString()
-              .padStart(2, '0')}`}
+            {`${formatDayMonth(start)} · ${formatTimeOfDay(start)}`}
           </Text>
           {total > 0 ? (
             <Text

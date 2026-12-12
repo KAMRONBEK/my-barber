@@ -1,3 +1,4 @@
+import { tz } from './tashkent';
 // Which bookings a barber view covers.
 
 const FIRST_HOUR = 9;
@@ -11,5 +12,5 @@ export function timelineHours(bookingHours: number[]): number[] {
 }
 
 export function isSameMonth(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+  return tz.year(a) === tz.year(b) && tz.month(a) === tz.month(b);
 }

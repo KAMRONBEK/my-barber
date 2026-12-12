@@ -8,14 +8,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getBarberBookingsRange } from '../lib/api';
 import { monthWindow, type CalendarBooking } from '../lib/calendarDay';
 import { useAuthStore } from '../lib/auth';
+import { tz, tzDate } from '../lib/tashkent';
 
 const NONE: CalendarBooking[] = [];
 
 export function useCalendarData(day: Date) {
   const enabled = !!useAuthStore((s) => s.token);
-  const year = day.getFullYear();
-  const month = day.getMonth();
-  const window = useMemo(() => monthWindow(new Date(year, month, 15)), [year, month]);
+  const year = tz.year(day);
+  const month = tz.month(day);
+  const window = useMemo(() => monthWindow(tzDate(year, month, 15)), [year, month]);
 
   const query = useQuery({
     // Starts with 'barber-bookings', so every existing invalidation reaches it.

@@ -10,6 +10,7 @@ import {
   formatDurationMinutes,
   toDateKey,
 } from '../lib/format';
+import { tzDate } from '../lib/tashkent';
 
 describe('format', () => {
   it('pads single-digit numbers', () => {
@@ -31,12 +32,12 @@ describe('format', () => {
   });
 
   it('renders time of day in 24-hour zero-padded form', () => {
-    const d = new Date(2026, 4, 13, 9, 5, 0);
+    const d = tzDate(2026, 4, 13, 9, 5, 0);
     expect(formatTimeOfDay(d)).toBe('09:05');
   });
 
   it('renders a slot end time exactly N minutes after start', () => {
-    const d = new Date(2026, 4, 13, 16, 30, 0);
+    const d = tzDate(2026, 4, 13, 16, 30, 0);
     expect(formatTimeRange(d, 75)).toBe('16:30 – 17:45');
   });
 
@@ -47,6 +48,6 @@ describe('format', () => {
   });
 
   it('emits ISO date keys in local time', () => {
-    expect(toDateKey(new Date(2026, 4, 13))).toBe('2026-05-13');
+    expect(toDateKey(tzDate(2026, 4, 13))).toBe('2026-05-13');
   });
 });

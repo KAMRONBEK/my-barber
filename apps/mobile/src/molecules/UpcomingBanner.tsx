@@ -14,6 +14,7 @@ import {
   formatWeekdayLong,
   formatDayMonth,
 } from '../lib/format';
+import { tz } from '../lib/tashkent';
 
 export interface UpcomingBannerProps {
   bookingTimestamp?: string | null;
@@ -157,9 +158,9 @@ export const UpcomingBanner: React.FC<UpcomingBannerProps> = ({
 
 function isSameLocalDay(a: Date, b: Date): boolean {
   return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
+    tz.year(a) === tz.year(b) &&
+    tz.month(a) === tz.month(b) &&
+    tz.date(a) === tz.date(b)
   );
 }
 

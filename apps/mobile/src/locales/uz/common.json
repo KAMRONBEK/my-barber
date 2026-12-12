@@ -130,7 +130,7 @@
     "pickSeveral": "Bir nechtasini tanlash mumkin",
     "pickDay": "Kunni tanlang",
     "pickTime": "Vaqtni tanlang",
-    "timesLocal": "{{dayLong}}, {{date}} · barcha vaqtlar mahalliy vaqtda.",
+    "timesTashkent": "{{dayLong}}, {{date}} · Toshkent vaqti bilan.",
     "summary": "Xulosa",
     "service": "Xizmat",
     "date": "Sana",
@@ -439,6 +439,7 @@
     "photos": "Portfolio rasmlari",
     "addPhoto": "Rasm qo'shish",
     "removePhoto": "Rasmni o'chirish",
+    "removePhotoTitle": "Bu rasmni o'chirasizmi?",
     "newService": "Yangi xizmat",
     "removeServiceTitle": "Xizmat o'chirilsinmi?",
     "removeServiceBody": "Saqlangandan so'ng xizmat profilingizdan yo'qoladi.",
@@ -567,6 +568,10 @@
       "title": "So'rovni rad etasizmi?",
       "body": "Mijoz xabar oladi, vaqt bo'shaydi."
     },
+    "declineMove": {
+      "title": "Ko'chirishni rad etasizmi?",
+      "body": "Mijoz xabar oladi. Yozuv avvalgi vaqtda qoladi: {{when}}."
+    },
     "cancel": {
       "label": "Yozuvni bekor qilish",
       "title": "Yozuvni bekor qilasizmi?",
@@ -628,6 +633,7 @@
   "otp": {
     "title": "Raqamni tasdiqlang",
     "body": "{{phone}} raqamiga kod yubordik.",
+    "bodyUnsent": "{{phone}} raqami uchun kod.",
     "label": "Xabardagi kod",
     "confirm": "Tasdiqlash",
     "resendIn": "Kodni qayta yuborish: {{seconds}} soniyadan keyin",
@@ -730,5 +736,32 @@
     "waiting": "Yangi vaqt tasdiqlanishini kutmoqda",
     "was": "Avval: {{when}}",
     "notFound": "Yozuv topilmadi yoki uni endi ko'chirib bo'lmaydi."
+  },
+  "report": {
+    "action": "Shikoyat qilish",
+    "profile": "Profil ustidan shikoyat",
+    "title": "Nima noto'g'ri?",
+    "body": "Shikoyatni moderator ko'rib chiqadi.",
+    "reason": {
+      "offensive": "Haqorat yoki qo'pollik",
+      "spam": "Spam yoki reklama",
+      "other": "Boshqa"
+    },
+    "sent": "Shikoyat yuborildi",
+    "failed": "Shikoyatni yuborib bo'lmadi"
+  },
+  "block": {
+    "action": "Bloklash",
+    "confirm": "Bloklash",
+    "done": "Bloklandi",
+    "failed": "Bloklab bo'lmadi",
+    "barber": {
+      "title": "Sartaroshni bloklaysizmi?",
+      "body": "Profil ro'yxatingizdan yo'qoladi, bu sartaroshga yozilib bo'lmaydi."
+    },
+    "client": {
+      "title": "Mijozni bloklaysizmi?",
+      "body": "Mijoz endi sizga yozila olmaydi. Hozirgi yozuvlar qoladi."
+    }
   }
 }

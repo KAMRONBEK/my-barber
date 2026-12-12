@@ -21,6 +21,7 @@ import { formatMonthYear } from '../../lib/format';
 import { hapticSelection } from '../../lib/haptics';
 import type { AppTheme } from '../../lib/restyle';
 import { useSheetStyle } from './sheet';
+import { tz, tzDate } from '../../lib/tashkent';
 
 export interface MonthSheetProps {
   sheetRef: React.RefObject<React.ElementRef<typeof BottomSheetModal> | null>;
@@ -37,20 +38,20 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
   const sheet = useSheetStyle();
-  const [shown, setShown] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1));
+  const [shown, setShown] = useState(() => tzDate(tz.year(selected), tz.month(selected), 1));
   const { bookings } = useCalendarData(shown);
   const counts = useMemo(() => countsByDay(bookings), [bookings]);
 
-  const first = new Date(shown.getFullYear(), shown.getMonth(), 1);
+  const first = tzDate(tz.year(shown), tz.month(shown), 1);
   const start = weekStart(first);
-  const lastOfMonth = new Date(shown.getFullYear(), shown.getMonth() + 1, 0);
+  const lastOfMonth = tzDate(tz.year(shown), tz.month(shown) + 1, 0);
   const weeks = Math.ceil(((weekStart(lastOfMonth).getTime() - start.getTime()) / 86_400_000 + 7) / 7);
 
   function move(delta: number) {
     hapticSelection();
     setShown((s) => {
       const next = addMonthsClamped(s, delta);
-      return new Date(next.getFullYear(), next.getMonth(), 1);
+      return tzDate(tz.year(next), tz.month(next), 1);
     });
   }
 
@@ -60,7 +61,7 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
       enableDynamicSizing
       enablePanDownToClose
       onChange={(index) => {
-        if (index >= 0) setShown(new Date(selected.getFullYear(), selected.getMonth(), 1));
+        if (index >= 0) setShown(tzDate(tz.year(selected), tz.month(selected), 1));
       }}
       {...sheet}
     >
@@ -87,11 +88,11 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
           <View key={w} style={styles.weekRow}>
             {Array.from({ length: 7 }, (_, i) => {
               const date = addLocalDays(start, w * 7 + i);
-              const inMonth = date.getMonth() === shown.getMonth();
+              const inMonth = tz.month(date) === tz.month(shown);
               const isSelected = isSameLocalDay(date, selected);
               const dayCounts = counts.get(dayKey(date));
               const dots = dotsFor(dayCounts);
-              const dayOff = !!daysOff?.includes(date.getDay());
+              const dayOff = !!daysOff?.includes(tz.day(date));
               const blockOnly = dots === 0 && (dayCounts?.blocks ?? 0) > 0;
               return (
                 <Pressable
@@ -120,7 +121,7 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
                       fontVariant: ['tabular-nums'],
                     }}
                   >
-                    {date.getDate()}
+                    {tz.date(date)}
                   </Text>
                   <View style={styles.dots}>
                     {Array.from({ length: dots }).map((_, n) => (

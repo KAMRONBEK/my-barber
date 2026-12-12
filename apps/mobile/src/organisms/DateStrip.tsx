@@ -5,6 +5,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { DayChip } from '../molecules/DayChip';
 import { addDays, startOfDay } from '../lib/format';
+import { tz } from '../lib/tashkent';
 
 export const DATE_STRIP_DAYS = 7;
 
@@ -43,9 +44,9 @@ export const DateStrip: React.FC<DateStripProps> = ({
           key={d.toISOString()}
           date={d}
           selected={
-            d.getFullYear() === selected.getFullYear() &&
-            d.getMonth() === selected.getMonth() &&
-            d.getDate() === selected.getDate()
+            tz.year(d) === tz.year(selected) &&
+            tz.month(d) === tz.month(selected) &&
+            tz.date(d) === tz.date(selected)
           }
           disabled={isDisabled?.(d)}
           caption={isDisabled?.(d) ? disabledCaption : undefined}

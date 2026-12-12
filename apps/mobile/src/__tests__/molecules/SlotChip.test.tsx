@@ -4,8 +4,9 @@ import React from 'react';
 import { fireEvent } from '@testing-library/react-native';
 import { renderWithProviders } from '../../../tests/render-utils';
 import { SlotChip } from '../../molecules/SlotChip';
+import { tzDate } from '../../lib/tashkent';
 
-const SLOT_TIME = new Date(2026, 4, 16, 10, 0, 0); // 10:00
+const SLOT_TIME = tzDate(2026, 4, 16, 10, 0, 0); // 10:00
 
 describe('SlotChip', () => {
   describe('rendering', () => {

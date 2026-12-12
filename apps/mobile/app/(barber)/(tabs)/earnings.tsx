@@ -31,19 +31,20 @@ import {
   formatTimeOfDay,
   formatUZS,
 } from '../../../src/lib/format';
+import { tz, tzDate } from '../../../src/lib/tashkent';
 
 function startOfMonth(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
+  return tzDate(tz.year(d), tz.month(d), 1);
 }
 
 function endOfMonth(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  return tzDate(tz.year(d), tz.month(d) + 1, 0);
 }
 
 function formatISODate(d: Date) {
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
+  const yyyy = tz.year(d);
+  const mm = String(tz.month(d) + 1).padStart(2, '0');
+  const dd = String(tz.date(d)).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}`;
 }
 
@@ -72,10 +73,10 @@ export default function BarberEarningsScreen() {
     8;
 
   function prevMonth() {
-    setCursor((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1));
+    setCursor((d) => tzDate(tz.year(d), tz.month(d) - 1, 1));
   }
   function nextMonth() {
-    setCursor((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1));
+    setCursor((d) => tzDate(tz.year(d), tz.month(d) + 1, 1));
   }
 
   const maxDaily = useMemo(() => {
@@ -228,8 +229,8 @@ export default function BarberEarningsScreen() {
                         ? Math.max(8, (day.gross_total / maxDaily) * 100)
                         : 8;
                     const dateObj = new Date(day.date);
-                    const dayNum = dateObj.getDate();
-                    const weekday = t(`weekday.short.${dateObj.getDay()}`);
+                    const dayNum = tz.date(dateObj);
+                    const weekday = t(`weekday.short.${tz.day(dateObj)}`);
                     return (
                       <View key={idx} style={styles.barCol}>
                         <View style={styles.barTrack}>
