@@ -1,3 +1,4 @@
+import { snapshotOf } from '../utils/bookedService';
 import { v4 as uuidv4 } from 'uuid';
 import { Transaction } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
@@ -147,11 +148,11 @@ export class CalendarService {
         this.firestore.collection(COLLECTIONS.BOOKINGS).doc(bookingId),
         booking
       );
-      for (const serviceId of input.serviceIds) {
+      for (const [index, serviceId] of input.serviceIds.entries()) {
         const joinId = uuidv4();
         tx.set(
           this.firestore.collection(COLLECTIONS.BOOKING_SERVICES).doc(joinId),
-          { id: joinId, bookingId, serviceId }
+          { id: joinId, bookingId, serviceId, ...snapshotOf(services[index]) }
         );
       }
       tx.set(lockRef, { updatedAt: new Date() });

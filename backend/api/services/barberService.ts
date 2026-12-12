@@ -1,3 +1,4 @@
+import { bookedService } from '../utils/bookedService';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
 import {
@@ -824,7 +825,9 @@ export class BarberServiceClass {
             .where('bookingId', '==', doc.id)
             .get();
           const rows = await Promise.all(
-            links.docs.map((link: any) => serviceOf(link.data().serviceId))
+            links.docs.map(async (link: any) =>
+              bookedService(link.data(), await serviceOf(link.data().serviceId))
+            )
           );
           const bookedServices = rows
             .filter((service: any) => !!service)

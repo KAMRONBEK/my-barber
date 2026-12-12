@@ -1,3 +1,4 @@
+import { bookedService, snapshotOf } from '../utils/bookedService';
 import {
   FieldValue,
   QueryDocumentSnapshot,
@@ -87,10 +88,7 @@ export class BookingServiceClass {
         .collection(COLLECTIONS.BARBER_SERVICES)
         .doc(row.serviceId)
         .get();
-      if (serviceDetails.exists) {
-        const p = serviceDetails.data()?.price;
-        if (typeof p === 'number') total += p;
-      }
+      total += bookedService(row, serviceDetails.data())?.price ?? 0;
     }
     return total;
   }
@@ -111,7 +109,7 @@ export class BookingServiceClass {
           .collection(COLLECTIONS.BARBER_SERVICES)
           .doc(link.data().serviceId)
       );
-      rows.push((service.data() as { durationMinutes?: number }) ?? {});
+      rows.push(bookedService(link.data(), service.data()) ?? {});
     }
     return rows;
   }
@@ -286,11 +284,11 @@ export class BookingServiceClass {
           this.firestore.collection(COLLECTIONS.BOOKINGS).doc(bookingId),
           booking
         );
-        for (const serviceId of serviceIds) {
+        for (const [index, serviceId] of serviceIds.entries()) {
           const joinId = uuidv4();
           tx.set(
             this.firestore.collection(COLLECTIONS.BOOKING_SERVICES).doc(joinId),
-            { id: joinId, bookingId, serviceId }
+            { id: joinId, bookingId, serviceId, ...snapshotOf(services[index]) }
           );
         }
         tx.set(lockRef, { updatedAt: new Date() });
@@ -400,14 +398,15 @@ export class BookingServiceClass {
           .doc(row.serviceId)
           .get();
 
-        if (serviceDetails.exists) {
-          const service = serviceDetails.data();
+        const service = serviceDetails.data();
+        const booked = bookedService(row, service);
+        if (booked) {
           services.push({
-            id: service?.id,
-            barberId: service?.barberId,
-            name: service?.name,
-            price: service?.price,
-            durationMinutes: service?.durationMinutes,
+            id: service?.id ?? row.serviceId,
+            barberId: service?.barberId ?? bookingData.barberId,
+            name: booked.name ?? '',
+            price: booked.price ?? 0,
+            durationMinutes: booked.durationMinutes,
           });
         }
       }

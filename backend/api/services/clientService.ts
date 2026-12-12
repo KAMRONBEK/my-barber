@@ -1,3 +1,4 @@
+import { bookedService } from '../utils/bookedService';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
 import {
@@ -347,12 +348,12 @@ export class ClientServiceClass {
             .doc(joinRow.serviceId)
             .get();
 
-          if (serviceDetails.exists) {
-            const service = serviceDetails.data();
+          const service = bookedService(joinRow, serviceDetails.data());
+          if (service) {
             services.push({
-              name: service?.name,
-              price: service?.price,
-              durationMinutes: service?.durationMinutes,
+              name: service.name ?? '',
+              price: service.price ?? 0,
+              durationMinutes: service.durationMinutes,
             });
           }
         }
