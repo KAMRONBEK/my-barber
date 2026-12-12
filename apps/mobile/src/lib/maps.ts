@@ -24,64 +24,51 @@ export function zoomForDelta(delta: number): number {
 }
 
 /**
- * Warm-copper dark map theme matching the app's dark palette (see
- * `@my-barber/ui` tokens: bg #14110d, surface #1d1813, accent #d8854a). Ported
- * from the app's original Google "warm-brown" style to Yandex MapKit's JSON
- * style schema (array of {tags, elements, stylers} rules), consumed via the
- * `<YandexMapView mapStyle={...} />` prop (expo-yandex-mapkit ≥ 0.0.5). Only the
- * vector layer honours this; pass it alongside a dark base and it recolours land,
- * water, roads, parks, buildings and labels to the app's tones. Unknown tags are
- * skipped by MapKit, so the set stays intentionally broad.
+ * Dark map theme in the neutral greys of the app's dark palette (bg #0a0a0a).
+ * Yandex MapKit's JSON style schema (array of {tags, elements, stylers} rules),
+ * consumed via the `<YandexMapView mapStyle={...} />` prop. Only the vector layer
+ * honours it. Unknown tags are skipped by MapKit, so the set stays broad.
  */
-const WARM_DARK_MAP_RULES = [
-  // Base landmass / land use — deep warm ink.
-  { tags: 'land', elements: 'geometry', stylers: { color: '#17120c' } },
-  { tags: 'landcover', elements: 'geometry', stylers: { color: '#17120c' } },
-  { tags: 'urban_area', elements: 'geometry', stylers: { color: '#1b150e' } },
-  // Water — dark desaturated blue that still reads warm next to the land.
-  { tags: 'water', elements: 'geometry', stylers: { color: '#12212e' } },
-  // Big parks pop as green (a useful landmark), but generic greenery / residential
-  // yards stay subdued so dense blocks don't turn solid green at high zoom.
+const DARK_MAP_RULES = [
+  { tags: 'land', elements: 'geometry', stylers: { color: '#141414' } },
+  { tags: 'landcover', elements: 'geometry', stylers: { color: '#141414' } },
+  { tags: 'urban_area', elements: 'geometry', stylers: { color: '#171717' } },
+  // Water keeps a hint of blue so it still reads as water.
+  { tags: 'water', elements: 'geometry', stylers: { color: '#131c24' } },
+  // Big parks stay a muted green (a useful landmark); yards and greenery stay
+  // subdued so dense blocks don't turn solid green at high zoom.
   {
     tags: { any: ['park', 'national_park'] },
     elements: 'geometry',
-    stylers: { color: '#2a4a2e' },
+    stylers: { color: '#1d2b20' },
   },
   {
     tags: { any: ['vegetation', 'cemetery'] },
     elements: 'geometry',
-    stylers: { color: '#1f3320' },
+    stylers: { color: '#18211a' },
   },
-  // Buildings / structures — a touch above the land, subtle warm outline.
   {
     tags: { any: ['building', 'structure'] },
     elements: 'geometry.fill',
-    stylers: { color: '#1f1913' },
+    stylers: { color: '#1c1c1c' },
   },
   {
     tags: { any: ['building', 'structure'] },
     elements: 'geometry.outline',
-    stylers: { color: '#2c251f' },
+    stylers: { color: '#272727' },
   },
-  // Roads — warm tan, kept clearly lighter than the land so the whole network stays
-  // legible at every zoom (the plain map's light-grey roads were the main thing lost
-  // when the first pass made roads too dark). Near-black casing for definition.
-  { tags: 'road', elements: 'geometry.fill', stylers: { color: '#7a6144' } },
-  { tags: 'road', elements: 'geometry.outline', stylers: { color: '#120d08' } },
-  { tags: 'road_minor', elements: 'geometry.fill', stylers: { color: '#4a3a28' } },
-  // Transit / metro lines left at the base scheme's own colour on purpose — the
-  // Tashkent metro network is a useful landmark, so we don't recolour it away.
-  // Admin borders — faint warm grey.
-  { tags: 'admin', elements: 'geometry', stylers: { color: '#3d362d' } },
-  // Labels — warm off-white text with a dark halo for legibility.
-  { elements: 'label.text.fill', stylers: { color: '#c2b3a2' } },
-  { elements: 'label.text.outline', stylers: { color: '#100c08' } },
-  // POI icons kept (metro, cafés, pharmacies, bazaars… are useful landmarks); the
-  // barber markers sit on their own overlay above the map, so they still read.
+  // Roads clearly lighter than the land so the network stays legible at every zoom.
+  { tags: 'road', elements: 'geometry.fill', stylers: { color: '#5a5a5a' } },
+  { tags: 'road', elements: 'geometry.outline', stylers: { color: '#0a0a0a' } },
+  { tags: 'road_minor', elements: 'geometry.fill', stylers: { color: '#363636' } },
+  // Transit / metro lines keep the base colour: the Tashkent metro is a useful landmark.
+  { tags: 'admin', elements: 'geometry', stylers: { color: '#333333' } },
+  { elements: 'label.text.fill', stylers: { color: '#b3b3b3' } },
+  { elements: 'label.text.outline', stylers: { color: '#0a0a0a' } },
 ];
 
 /** The theme above serialised for the `mapStyle` prop (a Yandex JSON string). */
-export const WARM_DARK_MAP_STYLE = JSON.stringify(WARM_DARK_MAP_RULES);
+export const DARK_MAP_STYLE = JSON.stringify(DARK_MAP_RULES);
 
 /** Tashkent area fallbacks when API location has no coordinates. */
 export const BARBER_FALLBACK_COORDINATES: Array<{ latitude: number; longitude: number }> = [

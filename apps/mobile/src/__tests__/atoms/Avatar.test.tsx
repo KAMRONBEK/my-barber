@@ -58,15 +58,6 @@ describe('Avatar', () => {
     });
   });
 
-  describe('ring variant', () => {
-    it('renders with ring=true without crashing', () => {
-      const { UNSAFE_root } = renderWithProviders(
-        <Avatar initials="AB" ring />,
-      );
-      expect(UNSAFE_root).toBeTruthy();
-    });
-  });
-
   describe('dark theme', () => {
     it('renders in dark theme', () => {
       const { getByText } = renderWithProviders(

@@ -21,10 +21,11 @@ describe('BarberCard', () => {
     expect(getByText('4,9')).toBeTruthy();
   });
 
-  it('renders — instead of rating when ratingAverage is 0', () => {
+  it('calls a barber without ratings new instead of showing an empty star', () => {
     const barber = makeApiBarber({ ratingAverage: 0 });
-    const { getByText } = renderWithProviders(<BarberCard barber={barber} />);
-    expect(getByText('—')).toBeTruthy();
+    const { getByText, queryByText } = renderWithProviders(<BarberCard barber={barber} />);
+    expect(getByText(/^(Yangi|Новый|barber\.new)$/)).toBeTruthy();
+    expect(queryByText('—')).toBeNull();
   });
 
   it('renders min price from services list', () => {

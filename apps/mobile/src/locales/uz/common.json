@@ -19,7 +19,7 @@
     "daysAgo": "{{count}} kun oldin"
   },
   "app": {
-    "name": "My Barber"
+    "name": "my barber"
   },
   "common": {
     "saveFailed": "Saqlab bo'lmadi. Qayta urinib ko'ring.",
@@ -40,28 +40,23 @@
     "from": "{{value}} so'mdan"
   },
   "auth": {
-    "welcomeBack": "Xush kelibsiz",
     "signIn": "Kirish",
     "signInTitle": "Kirish.",
-    "signInBody": "Telefon yoki login va parolni kiriting. Sizni shu qurilmada saqlab qolamiz.",
-    "username": "Foydalanuvchi nomi",
+    "signInBody": "Telefon yoki login va parolni kiriting.",
+    "username": "Login",
     "password": "Parol",
     "forgotPassword": "Parolni unutdingizmi?",
     "signOut": "Chiqish",
-    "newHere": "Yangimisiz?",
     "createAccount": "Akkaunt yaratish",
-    "loginFailed": "Kirish amalga oshmadi. Foydalanuvchi nomi yoki parol noto'g'ri.",
-    "orContinueWith": "YOKI EMAIL ORQALI DAVOM ETING",
-    "continueWithGoogle": "Google orqali kirish",
-    "continueWithApple": "Apple orqali kirish",
+    "loginFailed": "Kirish amalga oshmadi. Login yoki parol noto'g'ri.",
     "switchRole": "Rolni o'zgartirish",
-    "signInBodyBarber": "Sartarosh telefoni yoki logini va parolini kiriting. Sizni shu qurilmada eslab qolamiz.",
+    "signInBodyBarber": "Telefon yoki login va parolni kiriting.",
     "forgotPasswordHelp": "Kirishni tiklash uchun qo'llab-quvvatlashga qo'ng'iroq qiling: {{phone}}.",
     "callSupport": "Qo'ng'iroq qilish",
     "networkError": "Server bilan aloqa yo'q. Internetni tekshiring.",
     "tooManyAttempts": "Urinishlar juda ko'p. 15 daqiqadan keyin qayta urining.",
-    "accountBlocked": "Hisob bloklangan. Agar bu xato bo'lsa, qo'llab-quvvatlash xizmatiga murojaat qiling.",
-    "signInBodyPhone": "Telefon raqami va parolni kiriting. Sizni shu qurilmada saqlab qolamiz.",
+    "accountBlocked": "Akkaunt bloklangan. Agar bu xato bo'lsa, qo'llab-quvvatlash xizmatiga yozing.",
+    "signInBodyPhone": "Telefon raqami va parolni kiriting.",
     "signInByUsername": "Login orqali kirish",
     "signInByPhone": "Telefon raqami orqali kirish",
     "showPassword": "Parolni ko'rsatish",
@@ -69,25 +64,27 @@
     "phoneOrUsername": "Telefon yoki login"
   },
   "home": {
-    "greeting": "Salom, {{name}} —",
-    "greetingPrefix": "Salom, ",
+    "greeting": "Salom, {{name}}",
     "dateLine": "{{weekday}} · {{date}}",
-    "upcomingEyebrow": "Bo'lajak",
+    "upcomingEyebrow": "Keyingi yozuv",
     "today": "Bugun",
-    "viewBooking": "Buyurtmani ko'rish",
+    "viewBooking": "Yozuvni ko'rish",
     "bookAgain": "Yana band qilish",
     "seeAll": "Hammasi",
     "seeAllCount": "Barchasi {{count}} ta",
-    "featuredTitle": "Eng yaxshi sartaroshlar",
+    "featuredTitle": "Sartaroshlar",
     "notifications": "Bildirishnomalar",
-    "noUpcoming": "Hozircha buyurtmangiz yo'q.",
-    "browse": "Sartaroshlarni ko'rish"
+    "noUpcoming": "Hozircha yozuvingiz yo'q.",
+    "browse": "Sartaroshlarni ko'rish",
+    "greetingNoName": "Salom",
+    "visits": "{{count}} marta",
+    "noBarbers": "Hozircha sartaroshlar yo'q."
   },
   "tabs": {
     "home": "Bosh sahifa",
     "search": "Qidiruv",
     "calendar": "Kalendar",
-    "bookings": "Buyurtmalar",
+    "bookings": "Yozuvlar",
     "profile": "Profil",
     "requests": "So'rovlar",
     "earnings": "Daromad"
@@ -103,28 +100,32 @@
     "bookSeat": "Yozilish",
     "priceFrom": "Narx",
     "openUntil": "{{time}} gacha ochiq",
-    "experienceYears": "{{years}} yil",
     "experienceLabel": "Tajriba",
     "distance": "Masofa",
     "rating": "Reyting",
     "ratingReviews": "{{count}} sharh",
-    "priceLabel": "Narx (dan)",
+    "priceLabel": "Boshlang'ich narx",
     "saveToggle": "Saqlash",
     "share": "Ulashish",
     "aboutMe": "O'zim haqimda",
     "schedule": "Ish jadvali",
-    "bio": "Sakkiz yildan beri bosqichli soch olish, soqol shakllari va erkaklar uchun editorial uslubdagi grooming bo'yicha ixtisoslashgan.",
     "more": "Batafsil",
     "directions": "Yo'nalish",
     "kmAway": "{{distance}} km uzoqlikda",
     "allServices": "Barchasi {{count}} ta",
-    "shareText": "My Barber barberi",
+    "shareText": "my barber orqali sartarosh {{name}}ga yoziling: {{url}}",
     "call": "Qo'ng'iroq qilish",
     "everyDay": "Har kuni",
-    "daysOffLabel": "Dam olish: {{days}}"
+    "daysOffLabel": "Dam olish: {{days}}",
+    "experienceYears_one": "{{count}} yil",
+    "experienceYears_other": "{{count}} yil",
+    "notFound": "Sartarosh topilmadi",
+    "noPortfolio": "Hali ish rasmlari yo'q",
+    "noReviews": "Hali sharhlar yo'q",
+    "new": "Yangi"
   },
   "booking": {
-    "title": "Uchrashuv band qilish",
+    "title": "Yozilish",
     "pickService": "Xizmatni tanlang",
     "pickSeveral": "Bir nechtasini tanlash mumkin",
     "pickDay": "Kunni tanlang",
@@ -135,12 +136,12 @@
     "date": "Sana",
     "time": "Vaqt",
     "total": "Xizmat narxi",
-    "summaryNote": "Sartaroshda joyda to'lanadi · platforma to'lovni qabul qilmaydi",
-    "confirmCta": "Buyurtmani tasdiqlash",
+    "summaryNote": "To'lov sartaroshga joyida qilinadi. Ilova to'lov qabul qilmaydi.",
+    "confirmCta": "So'rov yuborish",
     "noServiceSelected": "Avval xizmat tanlang",
     "noSlotsToday": "Bu kunda bo'sh vaqt yo'q.",
     "creating": "Yaratilmoqda…",
-    "createError": "Buyurtmani yaratib bo'lmadi.",
+    "createError": "Yozuvni yaratib bo'lmadi.",
     "duration": "{{minutes}} min",
     "durationHrMin": "{{hours}} soat {{minutes}} min",
     "dayOffNote": "Bu kuni sartarosh ishlamaydi. Boshqa kunni tanlang.",
@@ -148,31 +149,29 @@
   },
   "confirmation": {
     "addCalendar": "Kalendarga qo'shish",
-    "viewBooking": "Buyurtmani ko'rish",
-    "viewBookings": "Buyurtmalarim",
-    "cancelBooking": "Buyurtmani bekor qilish",
+    "viewBooking": "Yozuvni ko'rish",
+    "viewBookings": "Yozuvlarim",
+    "cancelBooking": "Yozuvni bekor qilish",
     "keepBooking": "Yo'q, qoldirish",
     "cancelling": "Bekor qilinmoqda…",
     "cancelConfirmTitle": "Bekor qilishni tasdiqlaysizmi?",
-    "cancelConfirmBody": "Buyurtmani bekor qilsangiz, bu vaqt boshqalar uchun ochiladi.",
-    "cancelledNote": "Buyurtma bekor qilindi.",
-    "ref": "Buyurtma raqami",
+    "cancelConfirmBody": "Yozuvni bekor qilsangiz, bu vaqt boshqalar uchun ochiladi.",
+    "cancelledNote": "Yozuv bekor qilindi.",
     "pending": {
-      "eyebrow": "Ariza yuborildi",
-      "title": "Javobni kutamiz.",
-      "body": "{{name}}: {{dayLong}}, {{date}}, soat {{time}}. Sartarosh yozuvni tasdiqlashi kerak."
+      "title": "So'rov yuborildi",
+      "body": "{{name}}: {{dayLong}}, {{date}}, soat {{time}}. Sartarosh javob berganda bildirishnoma yuboramiz."
     },
     "confirmed": {
-      "eyebrow": "Buyurtma tasdiqlandi",
-      "title": "Siz o'rindiqdasiz.",
+      "title": "Yozuv tasdiqlandi",
       "body": "{{name}} sizni {{dayLong}}, {{date}}, soat {{time}} da kutadi."
     },
-    "footnote": "Yozuvni boshlanishigacha «Buyurtmalar» bo'limida bekor qilish mumkin."
+    "footnote": "Yozuvni boshlanishigacha «Yozuvlar» bo'limida bekor qilish mumkin.",
+    "notFound": "Yozuv topilmadi"
   },
   "arrivalCheck": {
-    "titleClient": "Uchrashuvingiz boshlanmoqda",
+    "titleClient": "Yozuvingiz boshlanmoqda",
     "questionClient": "Siz sartaroshdamisiz?",
-    "titleBarber": "Uchrashuv boshlanmoqda",
+    "titleBarber": "Yozuv boshlanmoqda",
     "questionBarber": "Mijoz keldimi?",
     "yes": "Ha",
     "no": "Yo'q",
@@ -186,16 +185,16 @@
     "start": "Boshlash",
     "client": {
       "find": {
-        "title": "Yaqinidagi sartaroshlarni toping",
-        "body": "Mahallangizdagi eng yaxshi baholangan sartaroshlarni kashf eting."
+        "title": "Yaqin atrofdagi sartaroshlar",
+        "body": "Narx, masofa va ish rasmlarini solishtiring."
       },
       "book": {
-        "title": "Bir zumda band qiling",
-        "body": "Xizmatni tanlang, vaqtni belgilang, soniyalarda tasdiqlang."
+        "title": "Vaqtni o'zingiz tanlang",
+        "body": "Xizmat va bo'sh vaqtni tanlang. Sartarosh yozuvni tasdiqlaydi."
       },
       "manage": {
-        "title": "Buyurtmalaringizni boshqaring",
-        "body": "Kelgusi va o'tgan uchrashuvlarni bir joyda ko'ring."
+        "title": "Ko'chiring yoki bekor qiling",
+        "body": "Yozuvni ilovaning o'zida ko'chirish yoki bekor qilish mumkin."
       }
     },
     "barber": {
@@ -204,27 +203,26 @@
         "body": "Saloningiz xaritada, xizmat va narxlaringiz mijozlarga ko'rinadi."
       },
       "requests": {
-        "title": "Arizalarni qabul qiling",
-        "body": "Buyurtmalarni bir necha bosishda tasdiqlang yoki rad eting."
+        "title": "So'rovlarni qabul qiling",
+        "body": "Yangi so'rovlar bildirishnoma bilan keladi. Qabul qiling yoki rad eting."
       },
       "income": {
         "title": "Jadval va daromad",
-        "body": "Kunlik buyurtmalar va daromad bitta ilovada."
+        "body": "Kunlar bo'yicha yozuvlar va daromad."
       }
     }
   },
   "selectRole": {
-    "eyebrow": "Xush kelibsiz",
-    "title": "Men…",
-    "clientDesc": "Yaqinidagi eng yaxshi sartaroshlar bilan uchrashuvlarni band qiling.",
-    "barberDesc": "Taqvimingizni, mijozlaringizni va daromadingizni boshqaring."
+    "title": "Siz mijozmisiz yoki sartaroshmisiz?",
+    "clientDesc": "Sartaroshga onlayn yoziling.",
+    "barberDesc": "Yozuvlarni qabul qiling va ish jadvalini yuriting."
   },
   "bookings": {
-    "title": "Buyurtmalar",
-    "upcoming": "Bo'lajak",
+    "title": "Yozuvlar",
+    "upcoming": "Kelgusi",
     "past": "O'tgan",
-    "emptyUpcoming": "Hozircha kelgusi buyurtmangiz yo'q.",
-    "emptyPast": "O'tgan buyurtmalaringiz yo'q.",
+    "emptyUpcoming": "Hozircha kelgusi yozuvingiz yo'q.",
+    "emptyPast": "O'tgan yozuvlaringiz yo'q.",
     "thisWeek": "Shu hafta",
     "nextWeek": "Keyingi hafta",
     "earlier": "Ilgari"
@@ -237,7 +235,7 @@
     "cancelled": "Bekor qilingan",
     "declined": "Rad etilgan",
     "no_show": "Kelmadi",
-    "expired": "Muddati o'tgan"
+    "expired": "Javobsiz qoldi"
   },
   "cutsHistory": {
     "title": "Soch olish tarixi",
@@ -260,14 +258,14 @@
     "title": "Profilni tahrirlash",
     "firstName": "Ism",
     "lastName": "Familiya",
-    "username": "Foydalanuvchi nomi",
+    "username": "Login",
     "phone": "Telefon raqami",
     "changePhoto": "Rasmni o'zgartirish",
     "saveSuccess": "Profil saqlandi"
   },
   "search": {
     "title": "Barcha sartaroshlar",
-    "subtitle": "Yaqinidagi ustalarni toping",
+    "subtitle": "Yaqin atrofdagi sartaroshlar",
     "filterLabel": "Filtrlar",
     "filterRating": "Reyting bo'yicha",
     "filterDistance": "Avval yaqinlar",
@@ -278,19 +276,19 @@
     "mapView": "Xarita ko'rinishi",
     "listView": "Ro'yxat ko'rinishi",
     "filterAll": "Barchasi",
-    "locationNeeded": "Masofa bo'yicha saralash uchun joylashuvga ruxsat bering."
+    "locationNeeded": "Masofa bo'yicha saralash uchun joylashuvga ruxsat bering.",
+    "noResults": "Hech narsa topilmadi"
   },
   "map": {
     "title": "Xarita",
     "nearby": "Yaqin atrofda",
     "barberCount": "{{count}} ta sartarosh",
     "directions": "Yo'nalish",
-    "searchPlaceholder": "Sartarosh, stil, xizmat qidiring",
+    "searchPlaceholder": "Sartarosh yoki xizmat",
     "locateMe": "Mening joylashuvim",
     "filters": "Filtrlar",
     "filterRating": "Reyting",
     "filterDistance": "Masofa",
-    "filterStyle": "Stil",
     "openNow": "Hozir ochiq",
     "closingSoon": "Tez orada yopiladi",
     "closed": "Yopiq",
@@ -307,7 +305,6 @@
     "phoneSecurity": "Telefon va xavfsizlik",
     "primaryLocation": "Asosiy manzil",
     "notifications": "Push bildirishnomalar",
-    "marketing": "Reklama xabarlari",
     "appearance": "Ko'rinish",
     "appearanceSystem": "Tizim",
     "appearanceLight": "Yorug'",
@@ -337,7 +334,7 @@
     "signOutConfirmBarberBody": "Yana yozuvlarni qabul qilish uchun qayta kirishingiz kerak."
   },
   "calendar": {
-    "now": "HOZIR",
+    "now": "Hozir",
     "today": "Bugun",
     "todayBookings": "Bugun",
     "hoursBooked": "Band",
@@ -408,7 +405,7 @@
     "totalEarnings": "Jami daromad",
     "completed": "bajarilgan",
     "cancelled": "bekor qilingan",
-    "dailyBreakdown": "Kunlik tahlil",
+    "dailyBreakdown": "Kunlar bo'yicha",
     "recentWork": "So'nggi ishlar",
     "empty": "Bu davrda ishlar yo'q"
   },
@@ -426,12 +423,12 @@
     "publicProfile": "Ommaviy profil",
     "displayName": "Ko'rsatiladigan ism",
     "displayNamePlaceholder": "Ism Familiya",
-    "title": "Lavozim",
-    "titlePlaceholder": "Masalan, Senior Barber",
+    "title": "Mutaxassislik",
+    "titlePlaceholder": "Masalan, sartarosh-stilist",
     "experienceYears": "Tajriba (yil)",
     "experienceYearsPlaceholder": "Masalan, 8",
-    "bio": "Bio",
-    "bioPlaceholder": "O'zingiz haqingizda qisqacha yozing...",
+    "bio": "O'zim haqimda",
+    "bioPlaceholder": "Masalan: fade, soqol, bolalar soch turmagi",
     "service": "Xizmat",
     "serviceName": "Xizmat nomi",
     "serviceNamePlaceholder": "Masalan, Soch olish",
@@ -500,7 +497,7 @@
     "11": "dekabr"
   },
   "signup": {
-    "clientTitle": "Mijoz ro'yxatdan o'tishi.",
+    "clientTitle": "Ro'yxatdan o'tish",
     "clientBody": "Ism va telefon raqami, so'ng parol.",
     "firstName": "Ism",
     "lastName": "Familiya",
@@ -515,8 +512,8 @@
     "haveAccount": "Akkauntim bor",
     "errors": {
       "required": "Bu maydonni to'ldiring",
-      "phone": "Raqamning barcha 9 ta raqamini kiriting",
-      "password": "Parol kamida 8 ta belgi",
+      "phone": "Raqamni to'liq kiriting (9 ta raqam)",
+      "password": "Parol kamida 8 ta belgidan iborat bo'lsin",
       "username": "Login kamida 3 ta belgi",
       "birthDate": "Sanani KK.OO.YYYY shaklida kiriting",
       "time": "Vaqtni tekshiring (SS:DD)",
@@ -542,10 +539,6 @@
     "ruleMatch": "Parollar mos"
   },
   "approval": {
-    "welcome": {
-      "title": "Kabinetingiz tayyorlanmoqda",
-      "body": "Bu bir necha soniya davom etadi."
-    },
     "pending": {
       "title": "Ariza tekshirilmoqda",
       "body": "Administrator ma'lumotlaringizni tekshirmoqda. Tasdiqlangach, kirish darhol ochiladi."
@@ -566,12 +559,12 @@
     "call": "Mijozga qo'ng'iroq qilish",
     "confirm": {
       "label": "Qabul qilish",
-      "title": "Arizani qabul qilasizmi?",
+      "title": "So'rovni qabul qilasizmi?",
       "body": "Mijoz tasdiq oladi."
     },
     "decline": {
       "label": "Rad etish",
-      "title": "Arizani rad etasizmi?",
+      "title": "So'rovni rad etasizmi?",
       "body": "Mijoz xabar oladi, vaqt bo'shaydi."
     },
     "cancel": {
@@ -591,7 +584,7 @@
     }
   },
   "bookingErrors": {
-    "accountBlocked": "Hisob bloklangan, yozilib bo'lmaydi. Qo'llab-quvvatlash xizmatiga murojaat qiling.",
+    "accountBlocked": "Akkaunt bloklangan, yozilib bo'lmaydi. Qo'llab-quvvatlash xizmatiga yozing.",
     "slotTaken": "Bu vaqt band. Boshqasini tanlang.",
     "pastTime": "Bu vaqt o'tib ketgan.",
     "outsideHours": "Sartarosh bu vaqtda ishlamaydi.",
@@ -605,8 +598,7 @@
   },
   "review": {
     "title": "Sharh",
-    "question": "Tashrif qanday o'tdi? Baholang: {{name}}",
-    "barber": "sartarosh",
+    "question": "Tashrif qanday o'tdi?",
     "comment": "Izoh (ixtiyoriy)",
     "submit": "Yuborish",
     "duplicate": "Siz bu tashrifni baholagansiz.",
@@ -626,13 +618,12 @@
   },
   "help": {
     "writeSupport": "Qo'llab-quvvatlashga yozish",
-    "supportSubject": "My Barber: savol",
+    "supportSubject": "my barber: savol",
     "privacy": "Maxfiylik siyosati",
     "terms": "Foydalanish shartlari",
     "forgot": "Parolni unutdingizmi?",
-    "forgotSubject": "My Barber: kirishni tiklash",
-    "consent": "Tugmani bosib, siz quyidagilarga rozilik bildirasiz",
-    "and": "va"
+    "forgotSubject": "my barber: kirishni tiklash",
+    "consent": "Tugmani bosib, siz <terms>Foydalanish shartlari</terms> va <privacy>Maxfiylik siyosati</privacy>ga rozilik bildirasiz."
   },
   "otp": {
     "title": "Raqamni tasdiqlang",
@@ -673,7 +664,7 @@
     "services": "Xizmatlar",
     "noServices": "Avval profilda xizmat qo'shing.",
     "name": "Mijoz ismi",
-    "namePlaceholder": "Ismi nima",
+    "namePlaceholder": "Masalan, Aziz",
     "phone": "Telefon (ixtiyoriy)",
     "note": "Eslatma (ixtiyoriy)",
     "nameRequired": "Ismni kiriting",
@@ -681,7 +672,7 @@
     "phoneInvalid": "Raqamni to'liq kiriting yoki bo'sh qoldiring"
   },
   "timeBlock": {
-    "duration": "Qancha",
+    "duration": "Davomiyligi",
     "allDay": "Butun kun",
     "note": "Nomi",
     "notePlaceholder": "Masalan, tushlik",

@@ -27,14 +27,12 @@ export interface BookingTicketProps {
   booking: Booking;
   barberDisplay: string;
   shopDisplay?: string;
-  refLabel?: string;
 }
 
 export const BookingTicket: React.FC<BookingTicketProps> = ({
   booking,
   barberDisplay,
   shopDisplay,
-  refLabel,
 }) => {
   const theme = useTheme<AppTheme>();
   const { t } = useTranslation();
@@ -97,24 +95,6 @@ export const BookingTicket: React.FC<BookingTicketProps> = ({
         />
       </View>
 
-      {refLabel ? (
-        <View
-          style={[styles.foot, { borderColor: theme.colors.border }]}
-        >
-          <Text style={{ color: theme.colors.muted, fontSize: 12, letterSpacing: 1 }}>
-            {t('confirmation.ref')}
-          </Text>
-          <Text
-            style={{
-              color: theme.colors.fg,
-              fontSize: 12,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {refLabel}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 };
@@ -164,13 +144,5 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     paddingVertical: 8,
-  },
-  foot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

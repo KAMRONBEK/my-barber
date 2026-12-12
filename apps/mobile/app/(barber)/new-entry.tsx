@@ -602,10 +602,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   rowLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
     marginBottom: 2,
   },
   rowBody: { paddingBottom: 14 },
@@ -613,10 +611,8 @@ const styles = StyleSheet.create({
   subLabel: {
     marginTop: 16,
     marginBottom: 8,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
   },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   pill: {

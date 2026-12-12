@@ -65,7 +65,7 @@ export const NextUpCard: React.FC<NextUpCardProps> = ({ item, now, onOpen }) => 
       style={[styles.card, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}
       testID="next-up"
     >
-      <Text style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', color: theme.colors.muted }}>
+      <Text style={{ fontSize: 12, fontWeight: '600', color: theme.colors.muted }}>
         {label}
       </Text>
       <Text style={{ fontSize: 18, fontWeight: '700', color: theme.colors.fg, marginTop: 3 }} numberOfLines={1}>

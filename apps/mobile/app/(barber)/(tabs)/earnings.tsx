@@ -217,8 +217,6 @@ export default function BarberEarningsScreen() {
                     fontWeight: '600',
                     color: theme.colors.muted,
                     marginBottom: 14,
-                    textTransform: 'uppercase',
-                    letterSpacing: 1,
                   }}
                 >
                   {t('earnings.dailyBreakdown')}
@@ -248,7 +246,7 @@ export default function BarberEarningsScreen() {
                         <Text
                           style={{
                             marginTop: 6,
-                            fontSize: 10,
+                            fontSize: 11,
                             color: theme.colors.muted2,
                             fontWeight: '500',
                           }}
@@ -257,7 +255,7 @@ export default function BarberEarningsScreen() {
                         </Text>
                         <Text
                           style={{
-                            fontSize: 10,
+                            fontSize: 11,
                             color: theme.colors.muted,
                             fontWeight: '600',
                           }}
@@ -278,8 +276,6 @@ export default function BarberEarningsScreen() {
                   fontSize: 13,
                   fontWeight: '600',
                   color: theme.colors.muted,
-                  textTransform: 'uppercase',
-                  letterSpacing: 1,
                 }}
               >
                 {t('earnings.recentWork')}

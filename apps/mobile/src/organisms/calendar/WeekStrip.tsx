@@ -76,7 +76,7 @@ const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, c
     >
       <Text
         style={{
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: '500',
           color: selected ? theme.colors.onAccent : theme.colors.muted,
           textTransform: 'uppercase',

@@ -85,7 +85,7 @@ export const BarberListRow: React.FC<{
             },
           ]}
         >
-          <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>
+          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>
             {isOpen ? t('search.open') : t('search.closed')}
           </Text>
         </View>
@@ -108,11 +108,17 @@ export const BarberListRow: React.FC<{
 
         {/* Rating row */}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, gap: 4 }}>
-          <Icon name="star" size={11} color={theme.colors.accent} />
-          <Text style={{ fontSize: 12, color: theme.colors.muted, fontWeight: '600' }}>
-            {barber.ratingAverage ? formatRating(barber.ratingAverage) : '—'}
-          </Text>
-          {barber.ratingCount ? (
+          {barber.ratingAverage ? (
+            <>
+              <Icon name="star" size={11} color={theme.colors.fg} />
+              <Text style={{ fontSize: 12, color: theme.colors.muted, fontWeight: '600' }}>
+                {formatRating(barber.ratingAverage)}
+              </Text>
+            </>
+          ) : (
+            <Text style={{ fontSize: 12, color: theme.colors.muted }}>{t('barber.new')}</Text>
+          )}
+          {barber.ratingAverage && barber.ratingCount ? (
             <Text style={{ fontSize: 12, color: theme.colors.muted2 }}>
               ({barber.ratingCount})
             </Text>

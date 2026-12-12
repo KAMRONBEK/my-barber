@@ -19,7 +19,7 @@
     "daysAgo": "{{count}} дн. назад"
   },
   "app": {
-    "name": "My Barber"
+    "name": "my barber"
   },
   "common": {
     "saveFailed": "Не удалось сохранить. Попробуйте ещё раз.",
@@ -40,28 +40,23 @@
     "from": "от {{value}} сум"
   },
   "auth": {
-    "welcomeBack": "С возвращением",
     "signIn": "Войти",
     "signInTitle": "Вход.",
-    "signInBody": "Введите телефон или логин и пароль. Мы запомним вас на этом устройстве.",
-    "username": "Имя пользователя",
+    "signInBody": "Введите телефон или логин и пароль.",
+    "username": "Логин",
     "password": "Пароль",
     "forgotPassword": "Забыли пароль?",
     "signOut": "Выйти",
-    "newHere": "Новенький?",
     "createAccount": "Создать аккаунт",
     "loginFailed": "Не удалось войти. Неверный логин или пароль.",
-    "orContinueWith": "ИЛИ ПРОДОЛЖИТЬ С ПОЧТОЙ",
-    "continueWithGoogle": "Войти через Google",
-    "continueWithApple": "Войти через Apple",
     "switchRole": "Сменить роль",
-    "signInBodyBarber": "Введите телефон или логин и пароль барбера. Мы запомним вас на этом устройстве.",
+    "signInBodyBarber": "Введите телефон или логин и пароль.",
     "forgotPasswordHelp": "Позвоните в поддержку {{phone}}, чтобы восстановить доступ.",
     "callSupport": "Позвонить",
     "networkError": "Нет связи с сервером. Проверьте интернет.",
     "tooManyAttempts": "Слишком много попыток. Повторите через 15 минут.",
     "accountBlocked": "Аккаунт заблокирован. Если это ошибка, свяжитесь с поддержкой.",
-    "signInBodyPhone": "Введите номер телефона и пароль. Мы запомним вас на этом устройстве.",
+    "signInBodyPhone": "Введите номер телефона и пароль.",
     "signInByUsername": "Войти по логину",
     "signInByPhone": "Войти по номеру телефона",
     "showPassword": "Показать пароль",
@@ -69,19 +64,21 @@
     "phoneOrUsername": "Телефон или логин"
   },
   "home": {
-    "greeting": "Привет, {{name}} —",
-    "greetingPrefix": "Привет, ",
+    "greeting": "Здравствуйте, {{name}}",
     "dateLine": "{{weekday}} · {{date}}",
-    "upcomingEyebrow": "Скоро",
+    "upcomingEyebrow": "Следующая запись",
     "today": "Сегодня",
     "viewBooking": "Открыть запись",
     "bookAgain": "Записаться снова",
     "seeAll": "Все",
     "seeAllCount": "Все {{count}}",
-    "featuredTitle": "Лучшие барберы",
+    "featuredTitle": "Барберы",
     "notifications": "Уведомления",
     "noUpcoming": "Пока нет записей.",
-    "browse": "Найти барбера"
+    "browse": "Найти барбера",
+    "greetingNoName": "Здравствуйте",
+    "visits": "Визитов: {{count}}",
+    "noBarbers": "Пока нет барберов."
   },
   "tabs": {
     "home": "Главная",
@@ -103,7 +100,6 @@
     "bookSeat": "Записаться",
     "priceFrom": "Цена",
     "openUntil": "Открыт до {{time}}",
-    "experienceYears": "{{years}} лет",
     "experienceLabel": "Опыт",
     "distance": "Расстояние",
     "rating": "Рейтинг",
@@ -113,15 +109,22 @@
     "share": "Поделиться",
     "aboutMe": "О себе",
     "schedule": "График работы",
-    "bio": "Восемь лет специализируется на градиентных стрижках, оформлении бороды и редакторском мужском груминге.",
     "allServices": "Все {{count}}",
     "directions": "Маршрут",
     "kmAway": "{{distance}} км от вас",
     "more": "Подробнее",
-    "shareText": "барбер в My Barber",
+    "shareText": "Запишитесь к барберу {{name}} через my barber: {{url}}",
     "call": "Позвонить",
     "everyDay": "Ежедневно",
-    "daysOffLabel": "Выходной: {{days}}"
+    "daysOffLabel": "Выходной: {{days}}",
+    "experienceYears_one": "{{count}} год",
+    "experienceYears_other": "{{count}} года",
+    "experienceYears_few": "{{count}} года",
+    "experienceYears_many": "{{count}} лет",
+    "notFound": "Барбер не найден",
+    "noPortfolio": "Фото работ пока нет",
+    "noReviews": "Отзывов пока нет",
+    "new": "Новый"
   },
   "booking": {
     "title": "Записаться",
@@ -135,8 +138,8 @@
     "date": "Дата",
     "time": "Время",
     "total": "Стоимость услуги",
-    "summaryNote": "Оплата у барбера на месте. Платформа не принимает оплату.",
-    "confirmCta": "Подтвердить запись",
+    "summaryNote": "Оплата у барбера на месте. Приложение не принимает оплату.",
+    "confirmCta": "Отправить заявку",
     "noServiceSelected": "Сначала выберите услугу",
     "noSlotsToday": "На этот день нет свободных слотов.",
     "creating": "Создание…",
@@ -156,18 +159,16 @@
     "cancelConfirmTitle": "Подтвердить отмену?",
     "cancelConfirmBody": "Если вы отмените запись, время освободится для других.",
     "cancelledNote": "Запись отменена.",
-    "ref": "Номер записи",
     "pending": {
-      "eyebrow": "Заявка отправлена",
-      "title": "Ждём ответа.",
-      "body": "{{name}}: {{dayLong}}, {{date}} в {{time}}. Барбер должен подтвердить запись."
+      "title": "Заявка отправлена",
+      "body": "{{name}}: {{dayLong}}, {{date}} в {{time}}. Пришлём уведомление, когда барбер ответит."
     },
     "confirmed": {
-      "eyebrow": "Запись подтверждена",
-      "title": "Вы в кресле.",
+      "title": "Запись подтверждена",
       "body": "{{name}} ждёт вас {{dayLong}}, {{date}}, в {{time}}."
     },
-    "footnote": "Отменить запись можно в разделе «Записи» до её начала."
+    "footnote": "Отменить запись можно в разделе «Записи» до её начала.",
+    "notFound": "Запись не найдена"
   },
   "arrivalCheck": {
     "titleClient": "Ваша запись начинается",
@@ -186,16 +187,16 @@
     "start": "Начать",
     "client": {
       "find": {
-        "title": "Найдите барбера рядом",
-        "body": "Откройте для себя барберов с лучшими оценками в вашем районе."
+        "title": "Барберы рядом",
+        "body": "Сравните цены, расстояние и фото работ."
       },
       "book": {
-        "title": "Записывайтесь мгновенно",
-        "body": "Выберите услугу, время — и подтвердите за секунды."
+        "title": "Время выбираете вы",
+        "body": "Выберите услугу и свободное время. Барбер подтвердит запись."
       },
       "manage": {
-        "title": "Управляйте записями",
-        "body": "Предстоящие и прошедшие визиты в одном месте."
+        "title": "Перенос и отмена",
+        "body": "Перенесите или отмените запись прямо в приложении."
       }
     },
     "barber": {
@@ -205,19 +206,18 @@
       },
       "requests": {
         "title": "Принимайте заявки",
-        "body": "Подтверждайте или отклоняйте записи в пару нажатий."
+        "body": "Новые заявки приходят уведомлением. Примите или отклоните их."
       },
       "income": {
         "title": "Расписание и доход",
-        "body": "Записи по дням и заработок в одном приложении."
+        "body": "Записи по дням и заработок."
       }
     }
   },
   "selectRole": {
-    "eyebrow": "Добро пожаловать",
-    "title": "Я…",
-    "clientDesc": "Записывайтесь к лучшим барберам рядом с вами.",
-    "barberDesc": "Управляйте расписанием, клиентами и доходом."
+    "title": "Вы клиент или барбер?",
+    "clientDesc": "Онлайн-запись к барберу.",
+    "barberDesc": "Принимайте записи и ведите расписание."
   },
   "bookings": {
     "title": "Записи",
@@ -230,14 +230,14 @@
     "earlier": "Ранее"
   },
   "bookingStatus": {
-    "pending_confirmation": "Ожидание",
+    "pending_confirmation": "Ждёт ответа",
     "confirmed": "Подтверждено",
     "rescheduled": "Перенесено",
     "completed": "Завершено",
     "cancelled": "Отменено",
     "declined": "Отклонено",
     "no_show": "Не пришёл",
-    "expired": "Просрочено"
+    "expired": "Без ответа"
   },
   "cutsHistory": {
     "title": "История стрижек",
@@ -260,14 +260,14 @@
     "title": "Редактировать профиль",
     "firstName": "Имя",
     "lastName": "Фамилия",
-    "username": "Имя пользователя",
+    "username": "Логин",
     "phone": "Номер телефона",
     "changePhoto": "Изменить фото",
     "saveSuccess": "Профиль сохранён"
   },
   "search": {
     "title": "Все барберы",
-    "subtitle": "Найдите мастера рядом",
+    "subtitle": "Барберы рядом",
     "filterLabel": "Фильтры",
     "filterRating": "По рейтингу",
     "filterDistance": "Сначала рядом",
@@ -278,19 +278,19 @@
     "mapView": "Карта",
     "listView": "Список",
     "filterAll": "Все",
-    "locationNeeded": "Разрешите доступ к геолокации, чтобы отсортировать по расстоянию."
+    "locationNeeded": "Разрешите доступ к геолокации, чтобы отсортировать по расстоянию.",
+    "noResults": "Ничего не найдено"
   },
   "map": {
     "title": "Карта",
     "nearby": "Рядом",
     "barberCount": "Найдено: {{count}}",
     "directions": "Маршрут",
-    "searchPlaceholder": "Поиск барбера, стиля, услуги",
+    "searchPlaceholder": "Барбер или услуга",
     "locateMe": "Моё местоположение",
     "filters": "Фильтры",
     "filterRating": "Рейтинг",
     "filterDistance": "Расстояние",
-    "filterStyle": "Стиль",
     "openNow": "Сейчас открыт",
     "closingSoon": "Скоро закроется",
     "closed": "Закрыт",
@@ -307,7 +307,6 @@
     "phoneSecurity": "Телефон и безопасность",
     "primaryLocation": "Основной адрес",
     "notifications": "Push-уведомления",
-    "marketing": "Маркетинговые сообщения",
     "appearance": "Внешний вид",
     "appearanceSystem": "Система",
     "appearanceLight": "Светлая",
@@ -337,7 +336,7 @@
     "signOutConfirmBarberBody": "Чтобы снова принимать записи, нужно будет войти."
   },
   "calendar": {
-    "now": "СЕЙЧАС",
+    "now": "Сейчас",
     "today": "Сегодня",
     "todayBookings": "Сегодня",
     "hoursBooked": "Занято",
@@ -425,12 +424,12 @@
     "publicProfile": "Публичный профиль",
     "displayName": "Отображаемое имя",
     "displayNamePlaceholder": "Имя Фамилия",
-    "title": "Должность",
-    "titlePlaceholder": "Например, Senior Barber",
+    "title": "Специализация",
+    "titlePlaceholder": "Например, барбер-стилист",
     "experienceYears": "Опыт (лет)",
     "experienceYearsPlaceholder": "Например, 8",
     "bio": "О себе",
-    "bioPlaceholder": "Кратко расскажите о себе...",
+    "bioPlaceholder": "Например: фейды, борода, детские стрижки",
     "service": "Услуга",
     "serviceName": "Название услуги",
     "serviceNamePlaceholder": "Например, Стрижка",
@@ -500,7 +499,7 @@
     "11": "декабря"
   },
   "signup": {
-    "clientTitle": "Регистрация клиента.",
+    "clientTitle": "Регистрация",
     "clientBody": "Имя и номер телефона, затем пароль.",
     "firstName": "Имя",
     "lastName": "Фамилия",
@@ -542,10 +541,6 @@
     "ruleMatch": "Пароли совпадают"
   },
   "approval": {
-    "welcome": {
-      "title": "Готовим ваш кабинет",
-      "body": "Это займёт несколько секунд."
-    },
     "pending": {
       "title": "Заявка на проверке",
       "body": "Администратор проверяет ваши данные. Доступ откроется сразу после одобрения."
@@ -605,8 +600,7 @@
   },
   "review": {
     "title": "Отзыв",
-    "question": "Как прошёл визит? Оцените: {{name}}",
-    "barber": "барбера",
+    "question": "Как прошёл визит?",
     "comment": "Комментарий (необязательно)",
     "submit": "Отправить",
     "duplicate": "Вы уже оценили этот визит.",
@@ -626,13 +620,12 @@
   },
   "help": {
     "writeSupport": "Написать в поддержку",
-    "supportSubject": "My Barber: вопрос",
+    "supportSubject": "my barber: вопрос",
     "privacy": "Политика конфиденциальности",
     "terms": "Условия использования",
     "forgot": "Забыли пароль?",
-    "forgotSubject": "My Barber: восстановление доступа",
-    "consent": "Нажимая кнопку, вы принимаете",
-    "and": "и"
+    "forgotSubject": "my barber: восстановление доступа",
+    "consent": "Нажимая кнопку, вы принимаете <terms>Условия использования</terms> и <privacy>Политику конфиденциальности</privacy>."
   },
   "otp": {
     "title": "Подтвердите номер",
@@ -673,7 +666,7 @@
     "services": "Услуги",
     "noServices": "Сначала добавьте услуги в профиле.",
     "name": "Имя клиента",
-    "namePlaceholder": "Как зовут",
+    "namePlaceholder": "Например, Азиз",
     "phone": "Телефон (необязательно)",
     "note": "Заметка (необязательно)",
     "nameRequired": "Введите имя",
@@ -681,7 +674,7 @@
     "phoneInvalid": "Введите номер полностью или оставьте пустым"
   },
   "timeBlock": {
-    "duration": "Сколько",
+    "duration": "Длительность",
     "allDay": "Весь день",
     "note": "Название",
     "notePlaceholder": "Например, обед",

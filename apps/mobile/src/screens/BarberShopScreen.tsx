@@ -60,6 +60,7 @@ import {
   DEFAULT_SERVICE_DURATION_MINUTES,
 } from '@my-barber/types';
 import type { AppTheme } from '../lib/restyle';
+import { WEBSITE_URL } from '../lib/links';
 import { BarberMapPreview } from '../molecules/BarberMapPreview';
 import { ShopSkeleton } from '../molecules/ShopSkeleton';
 import { photoSource } from '../lib/photoSource';
@@ -203,7 +204,7 @@ export const BarberShopScreen: React.FC = () => {
     return (
       <ScreenLayout>
         <View style={styles.center}>
-          <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+          <Text style={{ color: theme.colors.muted }}>{t('barber.notFound')}</Text>
           <BackButton />
         </View>
       </ScreenLayout>
@@ -301,7 +302,6 @@ export const BarberShopScreen: React.FC = () => {
                     accessibilityRole="button"
                     accessibilityLabel={t('barber.directions')}
                   >
-                    <Icon name="arrow-right" size={14} color={theme.colors.bg} />
                     <Text style={{ color: theme.colors.bg, fontSize: 13, fontWeight: '600' }}>
                       {t('barber.directions')}
                     </Text>
@@ -364,7 +364,7 @@ export const BarberShopScreen: React.FC = () => {
                   );
                 })}
                 {(barber.services ?? []).length === 0 ? (
-                  <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+                  <Text style={{ color: theme.colors.muted }}>{t('barber.noServices')}</Text>
                 ) : null}
               </View>
             </View>
@@ -373,7 +373,7 @@ export const BarberShopScreen: React.FC = () => {
           {tab === 'portfolio' ? (
             <View style={styles.section}>
               {(barber.images ?? []).length === 0 ? (
-                <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+                <Text style={{ color: theme.colors.muted }}>{t('barber.noPortfolio')}</Text>
               ) : (
                 <View style={styles.portfolioGrid}>
                   {(barber.images ?? []).map((uri, i) => (
@@ -403,7 +403,7 @@ export const BarberShopScreen: React.FC = () => {
               {reviewsQuery.isLoading ? (
                 <ActivityIndicator color={theme.colors.accent} />
               ) : (reviewsQuery.data ?? []).length === 0 ? (
-                <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+                <Text style={{ color: theme.colors.muted }}>{t('barber.noReviews')}</Text>
               ) : (
                 <View style={{ gap: 12 }}>
                   {(reviewsQuery.data ?? []).map((review) => (
@@ -525,12 +525,12 @@ export const BarberShopScreen: React.FC = () => {
                 </Text>
               ) : null}
             </View>
-            <View style={[styles.ratingBadge, styles.iconBtnDark]}>
-              <Icon name="star" size={12} color="#fff" />
-              <Text style={styles.ratingBadgeText}>
-                {rating ? formatRating(rating) : String.fromCharCode(8212)}
-              </Text>
-            </View>
+            {rating ? (
+              <View style={[styles.ratingBadge, styles.iconBtnDark]}>
+                <Icon name="star" size={12} color="#fff" />
+                <Text style={styles.ratingBadgeText}>{formatRating(rating)}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -547,7 +547,7 @@ export const BarberShopScreen: React.FC = () => {
           <Stat
             value={
               typeof barber.experienceYears === 'number'
-                ? t('barber.experienceYears', { years: barber.experienceYears })
+                ? t('barber.experienceYears', { count: barber.experienceYears })
                 : String.fromCharCode(8212)
             }
             label={t('barber.experienceLabel')}
@@ -563,19 +563,17 @@ export const BarberShopScreen: React.FC = () => {
           />
         </View>
 
-        {/* Persistent bio */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
-            {t('barber.aboutMe')}
-          </Text>
-          {barber.bio ? (
+        {/* Bio, shown only when the barber wrote one */}
+        {barber.bio ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: theme.colors.fg }]}>
+              {t('barber.aboutMe')}
+            </Text>
             <Text style={{ marginTop: 8, color: theme.colors.fg2, fontSize: 14, lineHeight: 22 }}>
               {barber.bio}
             </Text>
-          ) : (
-            <Text style={{ marginTop: 8, color: theme.colors.muted }}>{t('common.empty')}</Text>
-          )}
-        </View>
+          </View>
+        ) : null}
 
         {/* Inline book CTA */}
         <View style={[styles.section, styles.ctaRow]}>
@@ -671,7 +669,10 @@ export const BarberShopScreen: React.FC = () => {
           <Pressable
             onPress={() =>
               void Share.share({
-                message: `${barber.firstName} ${barber.lastName} - ${t('barber.shareText')}: https://my-barber.uz`,
+                message: t('barber.shareText', {
+                  name: `${barber.firstName} ${barber.lastName}`,
+                  url: WEBSITE_URL,
+                }),
               })
             }
             style={styles.iconBtn}
@@ -741,10 +742,8 @@ const Stat: React.FC<{
       <Text
         style={{
           marginTop: 4,
-          fontSize: 10,
+          fontSize: 12,
           color: theme.colors.muted,
-          letterSpacing: 0.6,
-          textTransform: 'uppercase',
           textAlign: 'center',
         }}
         numberOfLines={1}

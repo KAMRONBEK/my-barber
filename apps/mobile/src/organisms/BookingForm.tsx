@@ -219,7 +219,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         <View style={{ gap: 8 }}>
           {services.length === 0 ? (
             <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
-              {t('common.empty')}
+              {t('barber.noServices')}
             </Text>
           ) : (
             services.map((s) => (

@@ -5,6 +5,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '@shopify/restyle';
+import { useTranslation } from 'react-i18next';
 import { Text } from '../atoms/Text';
 import { Icon } from '../atoms/Icon';
 import { formatPriceFrom, formatRating } from '../lib/format';
@@ -25,6 +26,7 @@ export const BarberCard: React.FC<BarberCardProps> = ({
   tags = [],
 }) => {
   const theme = useTheme<AppTheme>();
+  const { t } = useTranslation();
   const rating = barber.ratingAverage ?? 0;
   const minPrice = (barber.services ?? []).reduce<number | null>(
     (min, s) => (min == null || s.price < min ? s.price : min),
@@ -75,19 +77,23 @@ export const BarberCard: React.FC<BarberCardProps> = ({
           </Text>
         </View>
         <View style={styles.subRow}>
-          <View style={styles.starRow}>
-            <Icon name="star" size={12} color={theme.colors.accent} />
-            <Text
-              style={{
-                fontSize: 13,
-                color: theme.colors.fg,
-                fontWeight: '600',
-                marginLeft: 4,
-              }}
-            >
-              {rating ? formatRating(rating) : '—'}
-            </Text>
-          </View>
+          {rating ? (
+            <View style={styles.starRow}>
+              <Icon name="star" size={12} color={theme.colors.fg} />
+              <Text
+                style={{
+                  fontSize: 13,
+                  color: theme.colors.fg,
+                  fontWeight: '600',
+                  marginLeft: 4,
+                }}
+              >
+                {formatRating(rating)}
+              </Text>
+            </View>
+          ) : (
+            <Text style={{ fontSize: 13, color: theme.colors.muted }}>{t('barber.new')}</Text>
+          )}
           {minPrice != null ? (
             <>
               <Text style={{ color: theme.colors.muted2, fontSize: 12 }}>

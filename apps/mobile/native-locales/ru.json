@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "my barber",
+    "NSPhotoLibraryUsageDescription": "Доступ к фото нужен, чтобы загрузить фото профиля и фото работ.",
+    "NSLocationWhenInUseUsageDescription": "Местоположение нужно, чтобы показать барберов рядом и отметить салон на карте."
+  }
+}

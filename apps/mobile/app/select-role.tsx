@@ -57,9 +57,6 @@ export default function SelectRoleScreen() {
       <AuthTopBar>{canGoBack ? <BackButton /> : null}</AuthTopBar>
 
       <Animated.View entering={FadeIn.duration(240)} style={styles.head}>
-        <Text style={[styles.eyebrow, { color: theme.colors.muted }]}>
-          {t('selectRole.eyebrow')}
-        </Text>
         <Text style={[styles.title, { color: theme.colors.fg }]}>{t('selectRole.title')}</Text>
       </Animated.View>
 
@@ -103,8 +100,7 @@ export default function SelectRoleScreen() {
 
 const styles = StyleSheet.create({
   head: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 22 },
-  eyebrow: { fontSize: 14, fontWeight: '500' },
-  title: { marginTop: 12, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
+  title: { marginTop: 4, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
   cards: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 32 },
   cell: { flex: 1 },
   card: { flex: 1, borderRadius: 24, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
