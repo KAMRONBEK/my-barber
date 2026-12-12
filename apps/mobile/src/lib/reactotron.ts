@@ -22,7 +22,7 @@ if (__DEV__) {
     const devServerHost = Constants.expoConfig?.hostUri?.split(':')[0];
 
     Reactotron.configure({
-      name: 'My Barber Shop',
+      name: 'my barber',
       ...(devServerHost ? { host: devServerHost } : {}),
     })
       .useReactNative({ networking: false })

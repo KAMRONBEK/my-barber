@@ -344,7 +344,7 @@ export default function BarberRequestsScreen() {
                 >
                   <Text
                     style={{
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: '700',
                       color: theme.colors.onAccent,
                     }}

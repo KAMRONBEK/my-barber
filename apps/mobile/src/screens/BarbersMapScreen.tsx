@@ -19,7 +19,6 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import { loadErrorKey } from '../lib/loadError';
 import { useRouter } from 'expo-router';
@@ -31,6 +30,7 @@ import {
   DEFAULT_CAMERA,
   FOCUS_ZOOM,
   extractBarberCoordinate,
+  formatBarberAddress,
 } from '../lib/maps';
 import { BarberMapMarker } from '../molecules/BarberMapMarker';
 import { Text } from '../atoms/Text';
@@ -39,7 +39,8 @@ import { Icon } from '../atoms/Icon';
 import { ScreenLayout } from '../templates/ScreenLayout';
 import { getBarbers, type ApiBarberFull } from '../lib/api';
 import { queryKeys, STALE } from '../lib/query';
-import { formatPriceRange } from '../lib/format';
+import { formatPriceRange, formatRating } from '../lib/format';
+import { formatPhone } from '../lib/phone';
 import {
   TAB_BAR_PILL_HEIGHT,
   TAB_BAR_BOTTOM_OFFSET,
@@ -56,14 +57,6 @@ const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const COVER_TIMEOUT_MS = 4_000;
 // Header, search field and chips below the top inset, plus the height of a pin.
 const HEADER_SPACE = 220;
-
-const CARD_GRADIENTS = [
-  ['#2c2c2c', '#1a1a1a'] as const,
-  ['#262626', '#161616'] as const,
-  ['#303030', '#1c1c1c'] as const,
-  ['#242424', '#141414'] as const,
-  ['#2a2a2a', '#181818'] as const,
-];
 
 const FILTER_CHIPS: Array<{ key: BarberFilter; labelKey: string }> = [
   { key: 'all', labelKey: 'search.filterAll' },
@@ -354,8 +347,6 @@ export const BarbersMapScreen: React.FC = () => {
                   fontSize: 12,
                   color: theme.colors.muted,
                   fontWeight: '500',
-                  letterSpacing: 0.06,
-                  textTransform: 'uppercase',
                 }}
               >
                 {t('map.barberCount', { count: barbers.length })}
@@ -387,8 +378,6 @@ export const BarbersMapScreen: React.FC = () => {
               >
                 {barbers.map((barber, i) => {
                   const isSelected = selectedPin === i;
-                  const gradients =
-                    CARD_GRADIENTS[i % CARD_GRADIENTS.length];
 
                   const state = openState(barber.workingHours);
                   const openLabel =
@@ -412,7 +401,10 @@ export const BarbersMapScreen: React.FC = () => {
                   return (
                     <Pressable
                       key={barber.id}
-                      onPress={() => handleCardPress(i)}
+                      // The first tap shows the barber on the map, the second opens the profile.
+                      onPress={() =>
+                        isSelected ? navigateToBarber(barber.id) : handleCardPress(i)
+                      }
                       onLongPress={() => navigateToBarber(barber.id)}
                       style={[
                         styles.hCard,
@@ -422,23 +414,10 @@ export const BarbersMapScreen: React.FC = () => {
                             ? theme.colors.accent
                             : theme.colors.border,
                         },
-                        isSelected && {
-                          shadowColor: theme.colors.accent,
-                          shadowOffset: { width: 0, height: 0 },
-                          shadowOpacity: 0.35,
-                          shadowRadius: 8,
-                          elevation: 4,
-                        },
                       ]}
                     >
                       {/* Thumbnail */}
-                      <View style={styles.hCardThumb}>
-                        <LinearGradient
-                          colors={gradients}
-                          style={StyleSheet.absoluteFillObject}
-                          start={{ x: 0.5, y: 0 }}
-                          end={{ x: 0.5, y: 1 }}
-                        />
+                      <View style={[styles.hCardThumb, { backgroundColor: theme.colors.surface2 }]}>
                         {barber.avatar ? (
                           <Image
                             source={photoSource(barber.avatar)}
@@ -447,37 +426,11 @@ export const BarbersMapScreen: React.FC = () => {
                           />
                         ) : (
                           <View style={styles.hCardInitials}>
-                            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>
+                            <Text style={{ color: theme.colors.fg, fontSize: 20, fontWeight: '600' }}>
                               {initialsOf(displayName)}
                             </Text>
                           </View>
                         )}
-                        {/* Open pill */}
-                        {state ? (
-                        <View
-                          style={[
-                            styles.openPill,
-                            { backgroundColor: 'rgba(0,0,0,0.55)' },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.openDot,
-                              { backgroundColor: dotColor },
-                            ]}
-                          />
-                          <Text
-                            style={{
-                              color: '#fff',
-                              fontSize: 9,
-                              fontWeight: '600',
-                              letterSpacing: 0.08,
-                            }}
-                          >
-                            {openLabel}
-                          </Text>
-                        </View>
-                        ) : null}
                       </View>
 
                       {/* Meta */}
@@ -501,7 +454,8 @@ export const BarbersMapScreen: React.FC = () => {
                           }}
                           numberOfLines={1}
                         >
-                          {barber.phone}
+                          {formatBarberAddress(barber.location) ??
+                            (barber.phone ? formatPhone(barber.phone) : '')}
                         </Text>
                         <View
                           style={{
@@ -511,38 +465,29 @@ export const BarbersMapScreen: React.FC = () => {
                             gap: 12,
                           }}
                         >
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <Icon
-                              name="star"
-                              size={12}
-                              color={theme.colors.accent}
-                            />
-                            <Text
-                              style={{
-                                fontSize: 13,
-                                fontWeight: '700',
-                                color: theme.colors.accent,
-                              }}
-                            >
-                              {rating > 0
-                                ? rating.toFixed(1).replace('.', ',')
-                                : '—'}
+                          {rating > 0 ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                              <Icon name="star" size={12} color={theme.colors.fg} />
+                              <Text style={{ fontSize: 13, fontWeight: '600', color: theme.colors.fg }}>
+                                {formatRating(rating)}
+                              </Text>
+                              <Text style={{ fontSize: 13, color: theme.colors.muted }}>
+                                ({reviews})
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text style={{ fontSize: 13, color: theme.colors.muted }}>
+                              {t('barber.new')}
                             </Text>
-                          </View>
-                          <Text
-                            style={{
-                              fontSize: 13,
-                              color: theme.colors.muted,
-                            }}
-                          >
-                            ({reviews})
-                          </Text>
+                          )}
+                          {state ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
+                              <View style={[styles.openDot, { backgroundColor: dotColor }]} />
+                              <Text style={{ fontSize: 13, color: theme.colors.muted }} numberOfLines={1}>
+                                {openLabel}
+                              </Text>
+                            </View>
+                          ) : null}
                         </View>
                         {priceRange && (
                           <Text
@@ -675,17 +620,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  openPill: {
-    position: 'absolute',
-    left: 6,
-    top: 6,
-    height: 18,
-    paddingHorizontal: 6,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   openDot: {
     width: 5,

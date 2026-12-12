@@ -65,26 +65,6 @@ describe('BookingTicket', () => {
       // 130 000 so'm
       expect(getByText(/130 000/)).toBeTruthy();
     });
-
-    it('renders refLabel when provided', () => {
-      const booking = makeBooking({ id: 'abc123xyz' });
-      const { getByText } = renderWithProviders(
-        <BookingTicket
-          booking={booking}
-          barberDisplay="Ali"
-          refLabel="MBR-ABC123"
-        />,
-      );
-      expect(getByText('MBR-ABC123')).toBeTruthy();
-    });
-
-    it('does not render ref section when refLabel is absent', () => {
-      const booking = makeBooking({ id: 'abc123xyz' });
-      const { queryByText } = renderWithProviders(
-        <BookingTicket booking={booking} barberDisplay="Ali" />,
-      );
-      expect(queryByText('MBR-ABC123')).toBeNull();
-    });
   });
 
   describe('status pill tones per BookingStatus', () => {

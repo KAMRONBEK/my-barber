@@ -38,7 +38,6 @@ import {
   formatDayMonth,
   formatWeekdayLong,
 } from '../lib/format';
-import { fontFamilies } from '@my-barber/ui';
 import type { AppTheme } from '../lib/restyle';
 import { ratingScore } from '../lib/rating';
 import {
@@ -148,41 +147,20 @@ export const HomeScreen: React.FC = () => {
             >
               {`${formatWeekdayLong(today)} · ${formatDayMonth(today)}`}
             </Text>
-            {/* Split greeting: plain bold + italic serif copper first name */}
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', marginTop: 6 }}>
-              <Text
-                style={{
-                  fontSize: 28,
-                  fontWeight: '700',
-                  color: theme.colors.fg,
-                  letterSpacing: -0.7,
-                }}
-              >
-                {t('home.greetingPrefix') ?? 'Salom, '}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 28,
-                  fontWeight: '700',
-                  color: theme.colors.accent,
-                  fontStyle: 'italic',
-                  fontFamily: fontFamilies.serif,
-                  letterSpacing: -0.7,
-                }}
-              >
-                {client?.firstName ?? '—'}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 28,
-                  fontWeight: '700',
-                  color: theme.colors.fg,
-                  letterSpacing: -0.7,
-                }}
-              >
-                {' —'}
-              </Text>
-            </View>
+            <Text
+              style={{
+                marginTop: 6,
+                fontSize: 28,
+                fontWeight: '700',
+                color: theme.colors.fg,
+                letterSpacing: -0.7,
+              }}
+              numberOfLines={2}
+            >
+              {client?.firstName
+                ? t('home.greeting', { name: client.firstName })
+                : t('home.greetingNoName')}
+            </Text>
           </View>
 
           <View style={styles.greetRight}>
@@ -203,7 +181,7 @@ export const HomeScreen: React.FC = () => {
                 <View
                   style={[
                     styles.notifDot,
-                    { backgroundColor: theme.colors.accent },
+                    { backgroundColor: theme.colors.accent, borderColor: theme.colors.surface2 },
                   ]}
                 />
               ) : null}
@@ -262,7 +240,7 @@ export const HomeScreen: React.FC = () => {
                 <BarberRailCard
                   key={barber.id}
                   barber={barber}
-                  visitCountLabel={t('home.seeAllCount', { count })}
+                  visitCountLabel={t('home.visits', { count })}
                   onPress={() => router.push(`/barber/${barber.id}`)}
                 />
               ))}
@@ -296,7 +274,7 @@ export const HomeScreen: React.FC = () => {
             <BarberSkeletons count={3} variant="card" />
           ) : featured.length === 0 ? (
             <Text style={{ color: theme.colors.muted }}>
-              {t('common.empty')}
+              {t('home.noBarbers')}
             </Text>
           ) : (
             <Animated.View entering={FadeIn.duration(220)} style={{ gap: 12 }}>
@@ -353,7 +331,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: '#f7f7f7',
   },
   section: {
     marginTop: 24,

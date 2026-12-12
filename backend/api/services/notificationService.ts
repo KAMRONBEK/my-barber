@@ -389,8 +389,8 @@ export class NotificationService {
   public async sendTestNotification(deviceId: string): Promise<void> {
     const message = this.createMessage(
       deviceId,
-      'Test Notification',
-      'This is a test notification from My Barber API! 📱',
+      'Test',
+      'Sinov bildirishnomasi.',
       { type: 'test' }
     );
 

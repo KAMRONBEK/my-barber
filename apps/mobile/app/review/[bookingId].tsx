@@ -75,8 +75,11 @@ export default function ReviewScreen() {
         >
           <RevealFocusedContext.Provider value={reveal}>
           <Text style={[styles.question, { color: theme.colors.fg }]}>
-            {t('review.question', { name: barberName || t('review.barber') })}
+            {t('review.question')}
           </Text>
+          {barberName ? (
+            <Text style={[styles.barberName, { color: theme.colors.muted }]}>{barberName}</Text>
+          ) : null}
           <View style={styles.stars}>
             {STARS.map((value) => (
               <Pressable
@@ -131,7 +134,8 @@ export default function ReviewScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 32 },
-  question: { fontSize: 18, fontWeight: '600', textAlign: 'center', marginBottom: 20 },
-  stars: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 28 },
+  question: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
+  barberName: { marginTop: 4, fontSize: 15, textAlign: 'center' },
+  stars: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 20, marginBottom: 28 },
   comment: { height: 120, paddingTop: 14, textAlignVertical: 'top' },
 });

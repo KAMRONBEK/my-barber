@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { Avatar } from '../atoms/Avatar';
-import { Badge } from '../atoms/Badge';
 import { Icon, type IconName } from '../atoms/Icon';
 import { ScreenLayout } from '../templates/ScreenLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -142,14 +141,10 @@ export const ProfileScreen: React.FC = () => {
             size={88}
             uri={profile?.avatar ?? undefined}
             initials={`${profile?.firstName?.[0] ?? ''}${profile?.lastName?.[0] ?? ''}`}
-            ring
           />
-          <View style={{ marginTop: 16 }}>
-            <Badge label={t('profile.role.client')} tone="accent" />
-          </View>
           <Text
             style={{
-              marginTop: 8,
+              marginTop: 16,
               fontSize: 22,
               fontWeight: '700',
               color: theme.colors.fg,
@@ -286,11 +281,9 @@ const SectionHeading: React.FC<{ title: string }> = ({ title }) => {
         marginTop: 16,
         marginHorizontal: 24,
         marginBottom: 8,
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: '600',
         color: theme.colors.muted,
-        letterSpacing: 1.2,
-        textTransform: 'uppercase',
       }}
     >
       {title}
@@ -310,7 +303,8 @@ const Menu: React.FC<React.PropsWithChildren> = ({ children }) => {
         },
       ]}
     >
-      {children}
+      {/* Every row draws a line above itself; the first one is hidden under the frame. */}
+      <View style={{ marginTop: -StyleSheet.hairlineWidth }}>{children}</View>
     </View>
   );
 };
@@ -354,7 +348,7 @@ const MenuRow: React.FC<{
           {value}
         </Text>
       ) : null}
-      <Icon name="arrow-right" size={18} color={theme.colors.muted2} />
+      <Icon name="chevron-right" size={18} color={theme.colors.muted2} />
     </Pressable>
   );
 };
@@ -366,14 +360,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 10,
-  },
-  headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   idCard: {
     marginHorizontal: 20,

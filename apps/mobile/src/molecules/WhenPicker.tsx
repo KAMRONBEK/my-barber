@@ -81,7 +81,7 @@ export const WhenPicker: React.FC<WhenPickerProps> = ({
           disabled={!canGoBack}
           style={[styles.arrow, { opacity: canGoBack ? 1 : 0.3 }]}
           accessibilityRole="button"
-          accessibilityLabel={t('picker.day')}
+          accessibilityLabel={t('picker.prevDay')}
           testID="when-prev-day"
         >
           <Icon name="chevron-left" size={18} color={theme.colors.fg} />
@@ -94,7 +94,7 @@ export const WhenPicker: React.FC<WhenPickerProps> = ({
           onPress={() => moveDay(1)}
           style={styles.arrow}
           accessibilityRole="button"
-          accessibilityLabel={t('picker.day')}
+          accessibilityLabel={t('picker.nextDay')}
           testID="when-next-day"
         >
           <Icon name="chevron-right" size={18} color={theme.colors.fg} />

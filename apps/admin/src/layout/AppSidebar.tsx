@@ -11,12 +11,12 @@ const items = [
   { name: "Записи", path: "/bookings" },
   { name: "Жалобы", path: "/reports" },
   { name: "Рассылка", path: "/broadcast" },
-  { name: "Баннер", path: "/banner" },
+  // The banner page stays out of the menu until the app shows the banner.
 ];
 
 export const Wordmark = () => (
   <span className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">
-    My Barber
+    my barber
   </span>
 );
 

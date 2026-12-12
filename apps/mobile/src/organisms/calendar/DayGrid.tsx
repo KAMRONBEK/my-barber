@@ -148,5 +148,5 @@ const styles = StyleSheet.create({
   },
   nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, zIndex: 5 },
   nowDot: { position: 'absolute', left: -4, top: -3, width: 8, height: 8, borderRadius: 4 },
-  nowLabel: { position: 'absolute', right: 0, top: -15, fontSize: 10, fontWeight: '700' },
+  nowLabel: { position: 'absolute', right: 0, top: -15, fontSize: 11, fontWeight: '700' },
 });

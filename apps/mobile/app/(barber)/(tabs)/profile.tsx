@@ -18,7 +18,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../../src/atoms/Text';
 import { Button } from '../../../src/atoms/Button';
 import { Avatar } from '../../../src/atoms/Avatar';
-import { Badge } from '../../../src/atoms/Badge';
 import { Icon, type IconName } from '../../../src/atoms/Icon';
 import { ScreenLayout } from '../../../src/templates/ScreenLayout';
 import { HelpSheet, type HelpSheetRef } from '../../../src/molecules/HelpSheet';
@@ -35,7 +34,7 @@ import {
   BARBER_TAB_BAR_BOTTOM_OFFSET,
 } from '../../../src/navigation/BarberTabBar';
 import { formatPhone } from '../../../src/lib/phone';
-import { formatAmountGrouped } from '../../../src/lib/format';
+import { formatAmountGrouped, formatRating } from '../../../src/lib/format';
 import { isSameMonth } from '../../../src/lib/timeline';
 import type { AppTheme } from '../../../src/lib/restyle';
 
@@ -166,14 +165,10 @@ export default function BarberProfileScreen() {
             size={88}
             uri={barber?.avatar ?? undefined}
             initials={`${barber?.firstName?.[0] ?? ''}${barber?.lastName?.[0] ?? ''}`}
-            ring
           />
-          <View style={{ marginTop: 16 }}>
-            <Badge label={t('profile.role.barber')} tone="success" />
-          </View>
           <Text
             style={{
-              marginTop: 8,
+              marginTop: 16,
               fontSize: 22,
               fontWeight: '700',
               color: theme.colors.fg,
@@ -196,28 +191,28 @@ export default function BarberProfileScreen() {
             </Text>
           ) : null}
 
-          {/* Rating row */}
+          {/* Rating row; a barber without reviews just reads that there are none yet */}
           <View style={styles.ratingRow}>
-            <Icon name="star" size={16} color={theme.colors.warning} />
-            <Text
-              style={{
-                marginLeft: 6,
-                fontSize: 15,
-                fontWeight: '600',
-                color: theme.colors.fg,
-              }}
-            >
-              {rating > 0 ? rating.toFixed(1) : '—'}
-            </Text>
-            <Text
-              style={{
-                marginLeft: 6,
-                fontSize: 13,
-                color: theme.colors.muted,
-              }}
-            >
-              {t('barber.ratingReviews', { count: reviewCount })}
-            </Text>
+            {rating > 0 ? (
+              <>
+                <Icon name="star" size={16} color={theme.colors.fg} />
+                <Text
+                  style={{
+                    marginLeft: 6,
+                    fontSize: 15,
+                    fontWeight: '600',
+                    color: theme.colors.fg,
+                  }}
+                >
+                  {formatRating(rating)}
+                </Text>
+                <Text style={{ marginLeft: 6, fontSize: 13, color: theme.colors.muted }}>
+                  {t('barber.ratingReviews', { count: reviewCount })}
+                </Text>
+              </>
+            ) : (
+              <Text style={{ fontSize: 13, color: theme.colors.muted }}>{t('barber.noReviews')}</Text>
+            )}
           </View>
         </View>
 
@@ -383,11 +378,9 @@ const SectionHeading: React.FC<{ title: string }> = ({ title }) => {
         marginTop: 16,
         marginHorizontal: 24,
         marginBottom: 8,
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: '600',
         color: theme.colors.muted,
-        letterSpacing: 1.2,
-        textTransform: 'uppercase',
       }}
     >
       {title}
@@ -407,7 +400,8 @@ const Menu: React.FC<React.PropsWithChildren> = ({ children }) => {
         },
       ]}
     >
-      {children}
+      {/* Every row draws a line above itself; the first one is hidden under the frame. */}
+      <View style={{ marginTop: -StyleSheet.hairlineWidth }}>{children}</View>
     </View>
   );
 };
@@ -451,7 +445,7 @@ const MenuRow: React.FC<{
           {value}
         </Text>
       ) : null}
-      <Icon name="arrow-right" size={18} color={theme.colors.muted2} />
+      <Icon name="chevron-right" size={18} color={theme.colors.muted2} />
     </Pressable>
   );
 };

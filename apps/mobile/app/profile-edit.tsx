@@ -231,7 +231,6 @@ export default function ProfileEditScreen() {
               size={88}
               uri={avatarUri ?? profile?.avatar ?? undefined}
               initials={`${firstName[0] ?? ''}${lastName[0] ?? ''}`}
-              ring
             />
             {uploadingAvatar ? (
               <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>

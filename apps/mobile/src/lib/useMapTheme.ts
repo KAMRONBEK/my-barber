@@ -1,6 +1,6 @@
 import { useColorScheme } from 'react-native';
 import { useAppearanceStore } from './appearance';
-import { WARM_DARK_MAP_STYLE } from './maps';
+import { DARK_MAP_STYLE } from './maps';
 
 /**
  * Map look that follows the app theme, so the status bar, titles and the pin
@@ -11,5 +11,5 @@ export function useMapTheme(): { nightMode: boolean; mapStyle: string } {
   const mode = useAppearanceStore((s) => s.mode);
   const dark = (mode === 'system' ? system : mode) === 'dark';
   // An empty string clears a style set earlier.
-  return { nightMode: dark, mapStyle: dark ? WARM_DARK_MAP_STYLE : '' };
+  return { nightMode: dark, mapStyle: dark ? DARK_MAP_STYLE : '' };
 }

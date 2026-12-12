@@ -1,6 +1,5 @@
-// Three slides about the chosen role. They follow the finger; the icon and
-// text drift at different speeds and the dots stretch with the scroll. The
-// buttons stay put whatever the length of the text.
+// Three slides about the chosen role. They follow the finger and the dots
+// stretch with the scroll. The buttons stay put whatever the length of the text.
 
 import React, { useRef, useState } from 'react';
 import {
@@ -40,13 +39,13 @@ import { useCanGoBack } from '../src/lib/useCanGoBack';
 const SLIDES: Record<UserRole, Array<{ key: string; icon: IconName }>> = {
   client: [
     { key: 'find', icon: 'search' },
-    { key: 'book', icon: 'calendar' },
-    { key: 'manage', icon: 'heart' },
+    { key: 'book', icon: 'clock' },
+    { key: 'manage', icon: 'calendar' },
   ],
   barber: [
     { key: 'found', icon: 'pin' },
     { key: 'requests', icon: 'inbox' },
-    { key: 'income', icon: 'trending-up' },
+    { key: 'income', icon: 'list' },
   ],
 };
 
@@ -179,34 +178,31 @@ const Slide: React.FC<PageProps & { icon: IconName; title: string; body: string 
   const theme = useTheme<AppTheme>();
   const range = [(index - 1) * width, index * width, (index + 1) * width];
 
-  const art = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollX.value, range, [0, 1, 0], Extrapolation.CLAMP),
-    transform: [
-      { translateX: interpolate(scrollX.value, range, [width * 0.3, 0, -width * 0.3]) },
-      { scale: interpolate(scrollX.value, range, [0.6, 1, 0.6], Extrapolation.CLAMP) },
-    ],
-  }));
-  const copy = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollX.value, range, [0, 1, 0], Extrapolation.CLAMP),
-    transform: [
-      { translateX: interpolate(scrollX.value, range, [width * 0.12, 0, -width * 0.12]) },
-    ],
-  }));
+  // One style per view: the icon and the text fade and drift together.
+  const fadeStyle = () => {
+    'worklet';
+    return {
+      opacity: interpolate(scrollX.value, range, [0, 1, 0], Extrapolation.CLAMP),
+      transform: [
+        { translateX: interpolate(scrollX.value, range, [width * 0.12, 0, -width * 0.12]) },
+      ],
+    };
+  };
+  const iconFade = useAnimatedStyle(fadeStyle);
+  const copyFade = useAnimatedStyle(fadeStyle);
 
   return (
     <View style={[styles.slide, { width }]}>
       <View style={styles.artArea}>
-        <Animated.View entering={FadeIn.duration(420)}>
-          <Animated.View style={[styles.ringOuter, { borderColor: theme.colors.border }, art]}>
-            <View style={[styles.ringInner, { backgroundColor: theme.colors.surface2 }]}>
-              <View style={[styles.disc, { backgroundColor: theme.colors.accent }]}>
-                <Icon name={icon} size={44} color={theme.colors.onAccent} strokeWidth={1.6} />
-              </View>
-            </View>
+        <Animated.View entering={FadeIn.duration(240)}>
+          <Animated.View
+            style={[styles.iconWrap, { backgroundColor: theme.colors.surface2 }, iconFade]}
+          >
+            <Icon name={icon} size={36} color={theme.colors.fg} />
           </Animated.View>
         </Animated.View>
       </View>
-      <Animated.View style={[styles.copy, copy]}>
+      <Animated.View style={[styles.copy, copyFade]}>
         <Text style={[styles.title, { color: theme.colors.fg }]}>{title}</Text>
         <Text style={[styles.body, { color: theme.colors.muted }]}>{body}</Text>
       </Animated.View>
@@ -227,25 +223,10 @@ const Dot: React.FC<PageProps> = ({ index, width, scrollX }) => {
 const styles = StyleSheet.create({
   slide: { flex: 1 },
   artArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  ringOuter: {
-    width: 236,
-    height: 236,
-    borderRadius: 118,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ringInner: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disc: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
+  iconWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

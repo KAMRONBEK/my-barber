@@ -409,7 +409,6 @@ export default function BarberPortfolioEditScreen() {
                   size={88}
                   uri={barber?.avatar ?? undefined}
                   initials={`${barber?.firstName?.[0] ?? ''}${barber?.lastName?.[0] ?? ''}`}
-                  ring
                 />
                 {uploadAvatarMutation.isPending ? (
                   <View style={[StyleSheet.absoluteFillObject, styles.avatarOverlay]}>
@@ -440,11 +439,9 @@ export default function BarberPortfolioEditScreen() {
           <View style={styles.section}>
             <Text
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: '600',
                 color: theme.colors.muted,
-                letterSpacing: 1.2,
-                textTransform: 'uppercase',
                 marginBottom: 10,
               }}
             >
@@ -494,11 +491,9 @@ export default function BarberPortfolioEditScreen() {
           <View style={styles.section}>
             <Text
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: '600',
                 color: theme.colors.muted,
-                letterSpacing: 1.2,
-                textTransform: 'uppercase',
                 marginBottom: 10,
               }}
             >
@@ -622,11 +617,9 @@ export default function BarberPortfolioEditScreen() {
           <View style={styles.section}>
             <Text
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: '600',
                 color: theme.colors.muted,
-                letterSpacing: 1.2,
-                textTransform: 'uppercase',
                 marginBottom: 10,
               }}
             >

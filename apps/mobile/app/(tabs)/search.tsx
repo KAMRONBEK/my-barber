@@ -250,7 +250,7 @@ export default function SearchScreen() {
               {barbersQuery.isLoading ? (
                 <BarberSkeletons count={4} variant="row" />
               ) : (
-                <Text style={{ color: theme.colors.muted }}>{t('common.empty')}</Text>
+                <Text style={{ color: theme.colors.muted }}>{t('search.noResults')}</Text>
               )}
             </TapToDismiss>
           }

@@ -265,7 +265,7 @@ export const LEGAL: Record<LegalKey, Record<Locale, LegalDoc>> = {
         {
           heading: 'Xizmat',
           blocks: [
-            "{app} mijozlarga sartaroshlarni topish va ularga yozilish imkonini beradi. Biz platformani taqdim etamiz; soch olish yoki boshqa xizmatni sartarosh ko'rsatadi va u xizmat, uning narxi hamda joy uchun javobgar. Biz bu xizmatda tomon emasmiz.",
+            "{app} mijozlarga sartaroshlarni topish va ularga yozilish imkonini beradi. Biz platformani taqdim etamiz; soch olish yoki boshqa xizmatni sartarosh ko'rsatadi va u xizmat, uning narxi hamda joy uchun javobgar. Biz bu xizmat bo'yicha kelishuv tomoni emasmiz.",
           ],
         },
         {
@@ -408,7 +408,7 @@ export const LEGAL: Record<LegalKey, Record<Locale, LegalDoc>> = {
         {
           heading: 'If you cannot use the app',
           blocks: [
-            'Email {emailDelete} from a message that includes your phone number or username and says you want the account deleted. We may ask a question only you can answer before we delete anything. We delete the account within 30 days.',
+            'Email {emailDelete} with your phone number or username and ask us to delete the account. We may ask a question only you can answer before we delete anything. We delete the account within 30 days.',
           ],
         },
         {

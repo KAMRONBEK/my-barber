@@ -345,11 +345,9 @@ export const BookingHistoryScreen: React.FC = () => {
           </Text>
           <Text
             style={{
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: '600',
               color: theme.colors.accent,
-              letterSpacing: 0.8,
-              textTransform: 'uppercase',
             }}
           >
             {formatWeekdayShort(start)}
@@ -463,8 +461,6 @@ export const BookingHistoryScreen: React.FC = () => {
                     fontSize: 12,
                     fontWeight: '600',
                     color: theme.colors.muted,
-                    letterSpacing: 1.2,
-                    textTransform: 'uppercase',
                     marginTop: row.first ? 0 : 20,
                     marginBottom: 10,
                   }}

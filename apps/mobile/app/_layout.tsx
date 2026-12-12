@@ -90,7 +90,6 @@ export default function RootLayout() {
   const role = useAuthStore((s) => s.role);
   const hydrate = useAuthStore((s) => s.hydrate);
   const barberApproved = useAuthStore((s) => isBarberApproved(s.barber));
-  const welcoming = useAuthStore((s) => s.welcoming);
   const entryReady = useEntryStore((s) => s.ready);
   const seenOnboarding = useEntryStore((s) => s.seenOnboarding);
   const hasAccount = useEntryStore((s) => s.hasAccount);
@@ -235,9 +234,9 @@ export default function RootLayout() {
         const role = useAuthStore.getState().role;
         const onBarber = segments[0] === '(barber)';
 
-        if (role === 'barber' && (!barberApproved || welcoming)) {
-          // Right after sign-up, and while the account is not approved, only
-          // the waiting screen and appearance/language are reachable.
+        if (role === 'barber' && !barberApproved) {
+          // While the account is not approved only the waiting screen and
+          // appearance/language are reachable.
           const allowed = ['awaiting-approval', 'appearance', 'language'];
           if (!allowed.includes(segments[0] as string)) {
             router.replace('/awaiting-approval' as any);
@@ -299,7 +298,7 @@ export default function RootLayout() {
     }
 
     navigate();
-  }, [booting, status, segments, router, barberApproved, welcoming, seenOnboarding, hasAccount]);
+  }, [booting, status, segments, router, barberApproved, seenOnboarding, hasAccount]);
 
   // Consumes a deep link queued by the notification-tap effect above because
   // it arrived before auth hydration settled (cold start). Declared after

@@ -66,11 +66,11 @@ export const MonthSheet: React.FC<MonthSheetProps> = ({ sheetRef, selected, toda
     >
       <BottomSheetView style={{ paddingHorizontal: 20, paddingBottom: 28 }}>
         <View style={styles.head}>
-          <Pressable onPress={() => move(-1)} style={styles.arrow} accessibilityRole="button" testID="month-prev">
+          <Pressable onPress={() => move(-1)} style={styles.arrow} accessibilityRole="button" accessibilityLabel={t('calendar.prevMonth')} testID="month-prev">
             <Icon name="chevron-left" size={18} color={theme.colors.fg} />
           </Pressable>
           <Text style={{ fontSize: 17, fontWeight: '700', color: theme.colors.fg }}>{formatMonthYear(shown)}</Text>
-          <Pressable onPress={() => move(1)} style={styles.arrow} accessibilityRole="button" testID="month-next">
+          <Pressable onPress={() => move(1)} style={styles.arrow} accessibilityRole="button" accessibilityLabel={t('calendar.nextMonth')} testID="month-next">
             <Icon name="chevron-right" size={18} color={theme.colors.fg} />
           </Pressable>
         </View>

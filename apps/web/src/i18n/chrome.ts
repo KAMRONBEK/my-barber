@@ -14,7 +14,7 @@ export const CHROME: Record<
   }
 > = {
   uz: {
-    forBarbers: 'Barberlar uchun',
+    forBarbers: 'Sartaroshlar uchun',
     contact: 'Aloqa',
     privacy: 'Maxfiylik',
     terms: 'Foydalanish shartlari',

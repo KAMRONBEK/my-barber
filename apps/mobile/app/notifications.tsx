@@ -104,19 +104,20 @@ async function fetchNotifications(): Promise<NotificationItem[]> {
   }));
 }
 
+// Icons stay neutral; only news that something fell through is shown in red.
 const TYPE_CONFIG: Record<
   NotificationItem['type'],
-  { icon: IconName; color: string }
+  { icon: IconName; danger?: boolean }
 > = {
-  booking_confirmed: { icon: 'check', color: '#2f9d5e' },
-  booking_declined: { icon: 'x', color: '#c0524a' },
-  booking_rescheduled: { icon: 'calendar', color: '#d4a043' },
-  booking_cancelled: { icon: 'x', color: '#c0524a' },
-  booking_completed: { icon: 'check', color: '#2f9d5e' },
-  no_show: { icon: 'bell', color: '#c0524a' },
-  booking_request: { icon: 'calendar', color: '#4673c0' },
-  booking_client_no_show_signal: { icon: 'bell', color: '#d4a043' },
-  system: { icon: 'mail', color: '#6b6b6b' },
+  booking_confirmed: { icon: 'check' },
+  booking_declined: { icon: 'x', danger: true },
+  booking_rescheduled: { icon: 'calendar' },
+  booking_cancelled: { icon: 'x', danger: true },
+  booking_completed: { icon: 'check' },
+  no_show: { icon: 'bell', danger: true },
+  booking_request: { icon: 'calendar' },
+  booking_client_no_show_signal: { icon: 'bell' },
+  system: { icon: 'mail' },
 };
 
 export default function NotificationsScreen() {
@@ -294,14 +295,19 @@ export default function NotificationsScreen() {
                   <View style={styles.unreadDotPlaceholder} />
                 )}
 
-                {/* Coloured icon badge */}
                 <View
                   style={[
                     styles.iconBadge,
-                    { backgroundColor: `${cfg.color}22` },
+                    {
+                      backgroundColor: cfg.danger ? theme.colors.dangerSoft : theme.colors.bg,
+                    },
                   ]}
                 >
-                  <Icon name={cfg.icon} size={18} color={cfg.color} />
+                  <Icon
+                    name={cfg.icon}
+                    size={18}
+                    color={cfg.danger ? theme.colors.danger : theme.colors.fg2}
+                  />
                 </View>
 
                 {/* Content */}

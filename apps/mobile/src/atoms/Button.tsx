@@ -69,7 +69,9 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <Pressable
       onPress={(e) => {
-        hapticPress();
+        // Only the main action of a screen answers with a tap; cancel and
+        // secondary buttons stay quiet.
+        if (variant === 'primary') hapticPress();
         onPress?.(e);
       }}
       // Android's touch ripple; the pill's overflow keeps it inside the shape.

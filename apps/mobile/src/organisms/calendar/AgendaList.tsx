@@ -166,7 +166,7 @@ export const AgendaList: React.FC<AgendaListProps> = ({ items, day, dayOff, now,
                 </Text>
                 {b.kind === 'walk_in' ? (
                   <View style={[styles.tag, { borderColor: theme.colors.border }]}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: theme.colors.muted }}>{t('calendar.walkInTag')}</Text>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: theme.colors.muted }}>{t('calendar.walkInTag')}</Text>
                   </View>
                 ) : null}
               </View>

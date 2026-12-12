@@ -1,4 +1,4 @@
-export const APP_NAME = 'My Barber Shop';
+export const APP_NAME = 'my barber';
 export const APP_SLUG = 'my-barber';
 export const DEFAULT_TIMEZONE = 'Asia/Tashkent';
 export const DEFAULT_CURRENCY = 'UZS';

@@ -158,8 +158,6 @@ export default function BarberBookingsHistoryScreen() {
                         fontSize: 12,
                         fontWeight: '600',
                         color: theme.colors.muted,
-                        letterSpacing: 1.2,
-                        textTransform: 'uppercase',
                         marginBottom: 10,
                       }}
                     >
@@ -216,11 +214,9 @@ export default function BarberBookingsHistoryScreen() {
                               </Text>
                               <Text
                                 style={{
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: '600',
                                   color: theme.colors.accent,
-                                  letterSpacing: 0.8,
-                                  textTransform: 'uppercase',
                                 }}
                               >
                                 {formatWeekdayShort(start)}

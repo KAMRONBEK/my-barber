@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "My Barber Shop",
+    "name": "my barber",
     "newArchEnabled": true,
     "slug": "my-barber",
     "scheme": "mybarber",
@@ -11,11 +11,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FAF7F2"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -25,7 +20,17 @@
       "appleTeamId": "7BLQ2AA4R3",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Allow My Barber Shop to access your photos so you can set a profile picture."
+        "NSPhotoLibraryUsageDescription": "Photos are used for your profile picture and portfolio.",
+        "CFBundleAllowMixedLocalizations": true
+      },
+      "splash": {
+        "image": "./assets/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#F7F7F7",
+        "dark": {
+          "image": "./assets/splash-icon-dark.png",
+          "backgroundColor": "#0A0A0A"
+        }
       }
     },
     "android": {
@@ -35,7 +40,16 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0A0A0A"
       },
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "splash": {
+        "image": "./assets/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#F7F7F7",
+        "dark": {
+          "image": "./assets/splash-icon-dark.png",
+          "backgroundColor": "#0A0A0A"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -62,6 +76,10 @@
         "projectId": "5d42f48c-712c-4e1a-942d-8bad9510a9ba"
       }
     },
-    "owner": "softwhere"
+    "owner": "softwhere",
+    "locales": {
+      "uz": "./native-locales/uz.json",
+      "ru": "./native-locales/ru.json"
+    }
   }
 }

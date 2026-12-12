@@ -70,6 +70,15 @@ describe('Button', () => {
       expect(hapticPress).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps secondary buttons quiet', () => {
+      (hapticPress as jest.Mock).mockClear();
+      const { getByTestId } = renderWithProviders(
+        <Button label="Cancel" variant="secondary" onPress={jest.fn()} testID="btn" />,
+      );
+      fireEvent.press(getByTestId('btn'));
+      expect(hapticPress).not.toHaveBeenCalled();
+    });
+
     it('does NOT call onPress when disabled', () => {
       const onPress = jest.fn();
       const { getByTestId } = renderWithProviders(
