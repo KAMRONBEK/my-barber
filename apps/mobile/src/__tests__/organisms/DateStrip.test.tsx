@@ -4,8 +4,9 @@ import React from 'react';
 import { fireEvent } from '@testing-library/react-native';
 import { renderWithProviders } from '../../../tests/render-utils';
 import { DateStrip } from '../../organisms/DateStrip';
+import { tz, tzDate } from '../../lib/tashkent';
 
-const START = new Date(2026, 11, 1); // Tuesday
+const START = tzDate(2026, 11, 1); // Tuesday
 
 describe('DateStrip', () => {
   it('lets every day be picked when none is a day off', () => {
@@ -21,7 +22,7 @@ describe('DateStrip', () => {
 
   it('cannot pick the barber\'s day off', () => {
     const onSelect = jest.fn();
-    const sunday = (d: Date) => d.getDay() === 0;
+    const sunday = (d: Date) => tz.day(d) === 0;
     const { getAllByRole } = renderWithProviders(
       <DateStrip startDate={START} selected={START} onSelect={onSelect} isDisabled={sunday} />,
     );
@@ -34,7 +35,7 @@ describe('DateStrip', () => {
   });
 
   it('says why a day cannot be picked', () => {
-    const sunday = (d: Date) => d.getDay() === 0;
+    const sunday = (d: Date) => tz.day(d) === 0;
     const { getAllByText } = renderWithProviders(
       <DateStrip
         startDate={START}

@@ -39,7 +39,7 @@ export default function OtpScreen() {
       step={total - 1}
       total={total}
       title={t('otp.title')}
-      body={t('otp.body', { phone: formatPhone(phone) })}
+      body={t(otp.sent ? 'otp.body' : 'otp.bodyUnsent', { phone: formatPhone(phone) })}
       failure={otp.failure}
       buttonLabel={t('otp.confirm')}
       onContinue={() => void otp.verify(otp.code)}

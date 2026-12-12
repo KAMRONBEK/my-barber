@@ -10,6 +10,7 @@ import { extractBarberCoordinate, formatBarberAddress, type BarberLocationWire }
 import { localFromPhone, phoneFromLocal } from './phone';
 import { queryKeys } from './query';
 import { minutesOf } from './signupForm';
+import { tz } from './tashkent';
 
 export interface BarberSettingsValues {
   firstName: string;
@@ -151,7 +152,7 @@ export function conflictDates(
   const shown = conflicts.slice(0, limit).map((c) => {
     const d = new Date(c.timestamp);
     const p = (n: number) => String(n).padStart(2, '0');
-    return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    return `${p(tz.date(d))}.${p(tz.month(d) + 1)} ${p(tz.hours(d))}:${p(tz.minutes(d))}`;
   });
   const more = conflicts.length > limit ? ` +${conflicts.length - limit}` : '';
   return `${shown.join(', ')}${more}`;

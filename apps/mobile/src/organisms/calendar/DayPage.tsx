@@ -32,6 +32,7 @@ import type { AppTheme } from '../../lib/restyle';
 import { AgendaList } from './AgendaList';
 import { NextUpCard } from './NextUpCard';
 import { DayGrid, gridOffset } from './DayGrid';
+import { tz } from '../../lib/tashkent';
 
 const SIDE = 20;
 
@@ -82,7 +83,7 @@ export const DayPage: React.FC<DayPageProps> = ({
   const ownRef = useRef<ScrollView>(null);
   const listRef = active ? scrollRef : ownRef;
 
-  const dayIsOff = !!daysOff?.includes(day.getDay());
+  const dayIsOff = !!daysOff?.includes(tz.day(day));
   const dayItems = useMemo(() => dayBookings([...bookings], day), [bookings, day]);
   const agenda = useMemo(
     () => buildAgenda({ bookings: [...bookings], day, window, now, dayOff: dayIsOff }),
@@ -104,7 +105,7 @@ export const DayPage: React.FC<DayPageProps> = ({
 
   // A day opens its grid at the first visit; today's grid opens at the current time.
   // Each page does this for itself, out of sight, so a swipe never ends in a jump.
-  const key = day.getFullYear() * 10_000 + day.getMonth() * 100 + day.getDate();
+  const key = tz.year(day) * 10_000 + tz.month(day) * 100 + tz.date(day);
   const loaded = !loading;
   useEffect(() => {
     if (view !== 'grid' || !loaded) return;

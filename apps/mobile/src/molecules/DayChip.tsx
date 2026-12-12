@@ -7,6 +7,7 @@ import { useTheme } from '@shopify/restyle';
 import { Text } from '../atoms/Text';
 import { formatWeekdayShort } from '../lib/format';
 import type { AppTheme } from '../lib/restyle';
+import { tz } from '../lib/tashkent';
 
 export interface DayChipProps {
   date: Date;
@@ -39,7 +40,7 @@ export const DayChip: React.FC<DayChipProps> = ({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
-      accessibilityLabel={`${formatWeekdayShort(date)} ${date.getDate()}`}
+      accessibilityLabel={`${formatWeekdayShort(date)} ${tz.date(date)}`}
       style={({ pressed }) => [
         styles.base,
         {
@@ -72,7 +73,7 @@ export const DayChip: React.FC<DayChipProps> = ({
             fontVariant: ['tabular-nums'],
           }}
         >
-          {date.getDate()}
+          {tz.date(date)}
         </Text>
         {caption ? (
           <Text

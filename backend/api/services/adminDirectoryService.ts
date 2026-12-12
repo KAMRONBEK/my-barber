@@ -1,6 +1,7 @@
 import { db, COLLECTIONS } from '../config/database';
 import { firestoreDateToIso } from '../utils/firestoreDates';
-import { effectiveBookingStatus, kindOf } from '../utils/bookingRules';
+import { effectiveBooking, kindOf } from '../utils/bookingRules';
+import type { Booking } from '../models/booking';
 import type { BookingStatus } from '../models/booking';
 import { accountDeletionService } from './accountDeletionService';
 
@@ -169,7 +170,7 @@ export class AdminDirectoryService {
       .filter(
         b =>
           !options.status ||
-          effectiveBookingStatus(b.status, b.timestamp, now) === options.status
+          effectiveBooking(b as Booking, now).status === options.status
       )
       .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
 
@@ -253,8 +254,8 @@ export class AdminDirectoryService {
         ]);
         return {
           id: b.id as string,
-          timestamp: b.timestamp as string,
-          status: effectiveBookingStatus(b.status, b.timestamp, now),
+          timestamp: effectiveBooking(b as Booking, now).timestamp,
+          status: effectiveBooking(b as Booking, now).status,
           kind,
           barber: { id: b.barberId, name: barberName },
           client: {

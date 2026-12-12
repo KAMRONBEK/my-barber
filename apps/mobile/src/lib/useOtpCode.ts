@@ -19,6 +19,8 @@ export function useOtpCode(phone: string, onVerified: (token: string) => void) {
   const [failure, setFailure] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  // Whether a code has actually gone out: the screen only says so then.
+  const [sent, setSent] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
   const send = useCallback(async () => {
@@ -27,8 +29,11 @@ export function useOtpCode(phone: string, onVerified: (token: string) => void) {
     setSeconds(RESEND_SECONDS);
     try {
       await sendOtp(phone);
+      setSent(true);
     } catch (error) {
       setFailure(t(authErrorKey(error, 'otp.sendFailed')));
+      // Nothing went out, so there is nothing to wait for before trying again.
+      setSeconds(0);
     }
   }, [phone, t]);
 
@@ -76,5 +81,5 @@ export function useOtpCode(phone: string, onVerified: (token: string) => void) {
     [verify],
   );
 
-  return { code, onChange, failure, checking, seconds, send, verify, inputRef };
+  return { code, onChange, failure, checking, seconds, sent, send, verify, inputRef };
 }

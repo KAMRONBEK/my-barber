@@ -15,13 +15,15 @@ import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
 import {
   fileStorageService,
+  normalizeFullObjectKey,
   resolveMediaRefForApi,
   resolveManyMediaRefsForApi,
   validateStoredAvatarRef,
 } from './fileStorage';
 import { writeWithUniqueUsername } from './usernameRegistry';
 import { isPublicBarber, toPublicBarber } from '../utils/barberVisibility';
-import { effectiveBookingStatus, kindOf } from '../utils/bookingRules';
+import { effectiveBooking, kindOf } from '../utils/bookingRules';
+import { claimDeviceToken } from './deviceTokens';
 import { tashkentDayRange } from '../utils/tashkentTime';
 import { firestoreDateToIso } from '../utils/firestoreDates';
 
@@ -38,6 +40,18 @@ const EDITABLE_PROFILE_FIELDS = [
   'title',
   'bio',
 ] as const;
+
+/** Whether `seen`, a stored key or the signed address made from it, is `stored`. */
+function sameStoredFile(stored: string, seen: string): boolean {
+  if (stored === seen) return true;
+  try {
+    const path = decodeURIComponent(new URL(seen).pathname).replace(/^\/+/, '');
+    const key = normalizeFullObjectKey(stored);
+    return path === key || path.endsWith(`/${key}`);
+  } catch {
+    return false;
+  }
+}
 
 export class BarberServiceClass {
   private firestore = db.getFirestore();
@@ -356,6 +370,7 @@ export class BarberServiceClass {
 
   async updateBarberDeviceId(id: string, deviceId: string): Promise<void> {
     try {
+      await claimDeviceToken(deviceId, { collection: COLLECTIONS.BARBERS, id });
       await this.firestore.collection(COLLECTIONS.BARBERS).doc(id).update({
         deviceId,
         updatedAt: new Date(),
@@ -435,19 +450,34 @@ export class BarberServiceClass {
     }
   }
 
-  async removeBarberImage(id: string, index: number): Promise<void> {
+  /**
+   * Removes one portfolio photo. With `seen` (the address the app showed) the
+   * photo is found by what it is, not where it was: after another removal
+   * the positions shift, and a position alone would delete the wrong photo.
+   */
+  async removeBarberImage(
+    id: string,
+    index: number,
+    seen?: string
+  ): Promise<void> {
     try {
-      const barber = await this.getBarberById(id);
-      if (!barber) {
-        throw new Error('Barber not found');
-      }
-
-      if (index < 0 || index >= barber.images.length) {
-        throw new Error('Image index out of range');
-      }
-
-      const updatedImages = barber.images.filter((_, i) => i !== index);
-      const [removedKey] = barber.images.slice(index, index + 1);
+      const ref = this.firestore.collection(COLLECTIONS.BARBERS).doc(id);
+      const removedKey = await this.firestore.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) throw new Error('Barber not found');
+        const images: string[] = snap.data()?.images ?? [];
+        const at = seen
+          ? images.findIndex(key => sameStoredFile(key, seen))
+          : index;
+        if (at < 0 || at >= images.length) {
+          throw new Error('Image index out of range');
+        }
+        tx.update(ref, {
+          images: images.filter((_, i) => i !== at),
+          updatedAt: new Date(),
+        });
+        return images[at];
+      });
 
       // Best-effort — the Firestore array is the source of truth for what
       // the barber sees, so a stray S3 object left behind on failure here
@@ -462,12 +492,7 @@ export class BarberServiceClass {
         });
       }
 
-      await this.firestore.collection(COLLECTIONS.BARBERS).doc(id).update({
-        images: updatedImages,
-        updatedAt: new Date(),
-      });
-
-      logger.info('Barber image removed successfully', { barberId: id, index });
+      logger.info('Barber image removed successfully', { barberId: id });
     } catch (error) {
       logger.error('Error removing barber image:', error);
       throw error;
@@ -704,6 +729,23 @@ export class BarberServiceClass {
       }
 
       const snapshot = await query.get();
+      // A move request the barber let lapse puts the booking back on its old
+      // day, which the time query above does not reach.
+      const window = range
+        ? {
+            start: tashkentDayRange(range.from).start,
+            end: tashkentDayRange(range.to).start,
+          }
+        : date
+          ? tashkentDayRange(date)
+          : null;
+      const moving = window
+        ? await this.firestore
+            .collection(COLLECTIONS.BOOKINGS)
+            .where('barberId', '==', barberId)
+            .where('rescheduleOpen', '==', true)
+            .get()
+        : { docs: [] };
 
       // One lookup per client and per service, however many bookings share them.
       const clients = new Map<string, Promise<any>>();
@@ -738,18 +780,22 @@ export class BarberServiceClass {
       // Time blocks belong to the calendar: the plain list of every booking
       // (requests, history, reminders) leaves them out.
       const wantsBlocks = !!date || !!range;
-      const docs = snapshot.docs.filter(
-        (doc: any) => wantsBlocks || kindOf(doc.data()) !== 'time_block'
-      );
+      const seen = new Set<string>();
+      const docs = [...snapshot.docs, ...moving.docs].filter((doc: any) => {
+        if (seen.has(doc.id)) return false;
+        seen.add(doc.id);
+        if (!wantsBlocks && kindOf(doc.data()) === 'time_block') return false;
+        if (!window) return true;
+        const at = effectiveBooking(doc.data() as Booking).timestamp;
+        return at >= window.start && at < window.end;
+      });
 
       return await Promise.all(
         docs.map(async (doc: any): Promise<BookingDetails> => {
           const bookingData = { id: doc.id, ...doc.data() } as Booking;
           const kind = kindOf(bookingData);
-          const status = effectiveBookingStatus(
-            bookingData.status,
-            bookingData.timestamp
-          );
+          const now = effectiveBooking(bookingData);
+          const status = now.status;
 
           if (kind === 'time_block') {
             return {
@@ -798,13 +844,19 @@ export class BarberServiceClass {
             clientPhone: isWalkIn
               ? bookingData.guestPhone || ''
               : clientData?.phone || '',
-            timestamp: bookingData.timestamp,
+            timestamp: now.timestamp,
             status,
             services: bookedServices,
             ...(isWalkIn ? { kind } : {}),
             ...(isWalkIn && bookingData.note ? { note: bookingData.note } : {}),
-            ...(bookingData.previousTimestamp
+            ...(bookingData.previousTimestamp && !now.rescheduleLapsed
               ? { previousTimestamp: bookingData.previousTimestamp }
+              : {}),
+            ...(now.heldTimestamp
+              ? { agreedTimestamp: now.heldTimestamp }
+              : {}),
+            ...(!isWalkIn && bookingData.clientId
+              ? { clientId: bookingData.clientId }
               : {}),
           };
         })

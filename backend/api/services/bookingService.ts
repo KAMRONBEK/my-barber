@@ -1,4 +1,8 @@
-import { QueryDocumentSnapshot, Transaction } from 'firebase-admin/firestore';
+import {
+  FieldValue,
+  QueryDocumentSnapshot,
+  Transaction,
+} from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
 import {
   CancellationParty,
@@ -24,8 +28,9 @@ import {
 } from '../utils/rescheduleRules';
 import {
   EXPIRED_REASON,
+  type EffectiveBooking,
   bookingDurationMinutes,
-  effectiveBookingStatus,
+  effectiveBooking,
   fitsWorkingHours,
   isDayOff,
   isExpiredRequest,
@@ -134,32 +139,44 @@ export class BookingServiceClass {
         )
         .where('timestamp', '<', new Date(endMs + 24 * HOUR_MS).toISOString())
     );
+    // A booking whose client asked for another time still holds the old one,
+    // which the time query above does not find.
+    const moving = await tx.get(this.openReschedulesQuery(barberId));
 
     const busy: BusyInterval[] = [];
-    for (const doc of nearby.docs) {
-      if (doc.id === ignoreBookingId) continue;
+    const seen = new Set<string>();
+    for (const doc of [...nearby.docs, ...moving.docs]) {
+      if (doc.id === ignoreBookingId || seen.has(doc.id)) continue;
+      seen.add(doc.id);
       const other = doc.data() as Booking;
-      if (
-        !occupiesSlot(effectiveBookingStatus(other.status, other.timestamp))
-      ) {
-        continue;
-      }
-      const otherStart = new Date(other.timestamp).getTime();
-      if (otherStart >= endMs) continue;
+      const now = effectiveBooking(other);
+      if (!occupiesSlot(now.status)) continue;
       const minutes = isTimeBlock(other)
         ? bookingDurationMinutes([{ durationMinutes: other.durationMinutes }])
         : bookingDurationMinutes(await this.serviceRowsOfBooking(tx, doc.id));
-      const otherEnd = otherStart + minutes * 60_000;
-      if (otherEnd > startMs) {
-        busy.push({
-          id: doc.id,
-          start: otherStart,
-          end: otherEnd,
-          kind: kindOf(other),
-        });
+      for (const at of [now.timestamp, now.heldTimestamp]) {
+        if (!at) continue;
+        const otherStart = new Date(at).getTime();
+        const otherEnd = otherStart + minutes * 60_000;
+        if (otherStart < endMs && otherEnd > startMs) {
+          busy.push({
+            id: doc.id,
+            start: otherStart,
+            end: otherEnd,
+            kind: kindOf(other),
+          });
+        }
       }
     }
     return busy;
+  }
+
+  /** The barber's bookings with a client's move request stored on them. */
+  openReschedulesQuery(barberId: string) {
+    return this.firestore
+      .collection(COLLECTIONS.BOOKINGS)
+      .where('barberId', '==', barberId)
+      .where('rescheduleOpen', '==', true);
   }
 
   /** Throws when the barber already has a booking overlapping this interval. */
@@ -395,14 +412,11 @@ export class BookingServiceClass {
         }
       }
 
-      const expired = isExpiredRequest(
-        bookingData.status,
-        bookingData.timestamp
-      );
-      const status = effectiveBookingStatus(
-        bookingData.status,
-        bookingData.timestamp
-      );
+      const now = effectiveBooking(bookingData);
+      const expired =
+        !now.rescheduleLapsed &&
+        isExpiredRequest(bookingData.status, bookingData.timestamp);
+      const status = now.status;
 
       const clientAvatar = clientData
         ? await resolveMediaRefForApi(clientData.avatar)
@@ -423,12 +437,14 @@ export class BookingServiceClass {
             }
           : undefined,
         services,
-        timestamp: bookingData.timestamp,
+        timestamp: now.timestamp,
         status,
         declineReason: bookingData.declineReason ?? null,
         cancellationReason:
           bookingData.cancellationReason ?? (expired ? EXPIRED_REASON : null),
-        previousTimestamp: bookingData.previousTimestamp ?? null,
+        previousTimestamp: now.rescheduleLapsed
+          ? null
+          : (bookingData.previousTimestamp ?? null),
         clientRescheduleCount: bookingData.clientRescheduleCount ?? 0,
         cancelledBy: bookingData.cancelledBy ?? null,
         completedAt: bookingData.completedAt ?? null,
@@ -459,15 +475,49 @@ export class BookingServiceClass {
     return status === 'confirmed' || status === 'rescheduled';
   }
 
-  /** A time block is not a visit: it has no status flow of its own. */
-  private assertVisit(row: BookingResponse): void {
-    if (isTimeBlock(row)) throw new Error('INVALID_STATE');
-  }
-
   private assertStarted(timestamp: string): void {
     if (new Date(timestamp).getTime() > Date.now()) {
       throw new BookingError('NOT_STARTED');
     }
+  }
+
+  private bookingRef(bookingId: string) {
+    return this.firestore.collection(COLLECTIONS.BOOKINGS).doc(bookingId);
+  }
+
+  /**
+   * Reads the booking inside the transaction, so a status change made by the
+   * other side a moment ago is seen and the check below runs on it. Null when
+   * the booking is missing or belongs to someone else.
+   */
+  private async readVisit(
+    tx: Transaction,
+    bookingId: string,
+    party: CancellationParty,
+    userId: string
+  ): Promise<{ row: Booking; now: EffectiveBooking } | null> {
+    const snap = await tx.get(this.bookingRef(bookingId));
+    if (!snap.exists) return null;
+    const row = { id: snap.id, ...snap.data() } as Booking;
+    if (party === 'barber' && row.barberId !== userId) return null;
+    if (party === 'client' && row.clientId !== userId) return null;
+    // A time block is not a visit: it has no status flow of its own.
+    if (isTimeBlock(row)) throw new Error('INVALID_STATE');
+    return { row, now: effectiveBooking(row) };
+  }
+
+  /**
+   * Fields that close a move request. A request the barber let lapse is
+   * written back to the old time, as it already reads.
+   */
+  private closeReschedule(now: EffectiveBooking): Partial<Booking> {
+    return {
+      rescheduleFromStatus: FieldValue.delete() as never,
+      rescheduleOpen: FieldValue.delete() as never,
+      ...(now.rescheduleLapsed
+        ? { timestamp: now.timestamp, previousTimestamp: null }
+        : {}),
+    };
   }
 
   async patchBarberBookingStatus(
@@ -476,39 +526,51 @@ export class BookingServiceClass {
     status: 'confirmed' | 'declined',
     reason: string | null
   ): Promise<BookingResponse | null> {
-    const bookingRow = await this.getBookingById(bookingId);
-    if (!bookingRow || bookingRow.barberId !== barberId) return null;
+    let kind: string =
+      status === 'confirmed' ? 'booking_confirmed' : 'booking_declined';
+    const found = await this.firestore.runTransaction(async tx => {
+      const visit = await this.readVisit(tx, bookingId, 'barber', barberId);
+      if (!visit) return false;
+      const { row, now } = visit;
+      if (now.status !== 'pending_confirmation') {
+        throw new Error('INVALID_STATE');
+      }
+      const moveRequest = now.heldTimestamp !== null;
+      let patch: Partial<Booking>;
+      if (status === 'confirmed') {
+        patch = moveRequest
+          ? {
+              status: 'rescheduled',
+              declineReason: null,
+              ...this.closeReschedule(now),
+            }
+          : { status: 'confirmed', declineReason: null };
+      } else if (moveRequest) {
+        // Declining a new time keeps the booking the client already had.
+        kind = 'booking_reschedule_declined';
+        patch = {
+          status: row.rescheduleFromStatus ?? 'confirmed',
+          timestamp: now.heldTimestamp!,
+          previousTimestamp: null,
+          declineReason: reason ?? null,
+          ...this.closeReschedule(now),
+        };
+      } else {
+        patch = {
+          status: 'declined',
+          declineReason: reason ?? null,
+          cancellationReason: reason ?? null,
+        };
+      }
+      tx.update(this.bookingRef(bookingId), {
+        ...patch,
+        updatedAt: new Date(),
+      });
+      return true;
+    });
+    if (!found) return null;
 
-    this.assertVisit(bookingRow);
-    const st = normalizeBookingStatus(bookingRow.status);
-    if (st !== 'pending_confirmation') {
-      throw new Error('INVALID_STATE');
-    }
-
-    const now = new Date();
-    const patch: Partial<Booking> = {
-      updatedAt: now,
-    };
-
-    if (status === 'confirmed') {
-      patch.status = 'confirmed';
-      patch.declineReason = null;
-    } else {
-      patch.status = 'declined';
-      patch.declineReason = reason ?? null;
-      patch.cancellationReason = reason ?? null;
-    }
-
-    await this.firestore
-      .collection(COLLECTIONS.BOOKINGS)
-      .doc(bookingId)
-      .update(patch);
-
-    await this.settleLifecycleNotifications(
-      status === 'confirmed' ? 'booking_confirmed' : 'booking_declined',
-      bookingId
-    );
-
+    await this.settleLifecycleNotifications(kind, bookingId);
     return this.getBookingById(bookingId);
   }
 
@@ -518,32 +580,35 @@ export class BookingServiceClass {
     bookingId: string,
     reason: string | null
   ): Promise<BookingResponse | null> {
-    const bookingRow = await this.getBookingById(bookingId);
-    if (!bookingRow) return null;
-
-    if (party === 'barber' && bookingRow.barberId !== userId) return null;
-    if (party === 'client' && bookingRow.clientId !== userId) return null;
-
-    this.assertVisit(bookingRow);
-    const st = normalizeBookingStatus(bookingRow.status);
-    if (!this.activeForCancelOrReschedule(st)) {
-      throw new Error('INVALID_STATE');
-    }
-
-    await this.firestore
-      .collection(COLLECTIONS.BOOKINGS)
-      .doc(bookingId)
-      .update({
+    const found = await this.firestore.runTransaction(async tx => {
+      const visit = await this.readVisit(tx, bookingId, party, userId);
+      if (!visit) return false;
+      const { now } = visit;
+      if (!this.activeForCancelOrReschedule(now.status)) {
+        throw new Error('INVALID_STATE');
+      }
+      // A client cancels before the visit starts; after that it is the
+      // barber's to mark as done or missed.
+      if (
+        party === 'client' &&
+        new Date(now.timestamp).getTime() <= Date.now()
+      ) {
+        throw new Error('INVALID_STATE');
+      }
+      tx.update(this.bookingRef(bookingId), {
         status: 'cancelled',
         cancellationReason: reason ?? null,
         cancelledBy: party,
+        ...this.closeReschedule(now),
         updatedAt: new Date(),
       });
+      return true;
+    });
+    if (!found) return null;
 
     await this.settleLifecycleNotifications('booking_cancelled', bookingId, {
       cancelled_by: party,
     });
-
     return this.getBookingById(bookingId);
   }
 
@@ -555,37 +620,33 @@ export class BookingServiceClass {
     reason: string | null
   ): Promise<BookingResponse | null> {
     if (party === 'client') await this.assertClientNotBlocked(userId);
-    const bookingRow = await this.getBookingById(bookingId);
-    if (!bookingRow) return null;
-
-    if (party === 'barber' && bookingRow.barberId !== userId) return null;
-    if (party === 'client' && bookingRow.clientId !== userId) return null;
-
-    this.assertVisit(bookingRow);
-    const st = normalizeBookingStatus(bookingRow.status);
-    if (!this.activeForCancelOrReschedule(st)) {
-      throw new Error('INVALID_STATE');
-    }
-
     const timestamp = parseStartTime(newTimestamp);
-    const { barberId } = bookingRow;
-
-    // A client moves a booking once, and not close to its start: the barber
-    // has planned the day around it.
     const byClient = party === 'client';
-    const movedBefore = bookingRow.clientRescheduleCount ?? 0;
-    if (byClient) {
-      if (movedBefore >= CLIENT_RESCHEDULE_LIMIT) {
-        throw new BookingError('RESCHEDULE_LIMIT');
-      }
-      const hoursLeft =
-        (new Date(bookingRow.timestamp).getTime() - Date.now()) / 3_600_000;
-      if (hoursLeft < CLIENT_RESCHEDULE_CUTOFF_HOURS) {
-        throw new BookingError('RESCHEDULE_TOO_LATE');
-      }
-    }
 
-    await this.firestore.runTransaction(async tx => {
+    const found = await this.firestore.runTransaction(async tx => {
+      const visit = await this.readVisit(tx, bookingId, party, userId);
+      if (!visit) return false;
+      const { row, now } = visit;
+      if (!this.activeForCancelOrReschedule(now.status)) {
+        throw new Error('INVALID_STATE');
+      }
+      const { barberId } = row;
+      // The time the client has now: the agreed one while a request waits.
+      const agreed = now.heldTimestamp ?? now.timestamp;
+
+      // A client moves a booking once, and not close to its start: the barber
+      // has planned the day around it.
+      const movedBefore = row.clientRescheduleCount ?? 0;
+      if (byClient) {
+        if (movedBefore >= CLIENT_RESCHEDULE_LIMIT) {
+          throw new BookingError('RESCHEDULE_LIMIT');
+        }
+        const hoursLeft = (new Date(agreed).getTime() - Date.now()) / 3_600_000;
+        if (hoursLeft < CLIENT_RESCHEDULE_CUTOFF_HOURS) {
+          throw new BookingError('RESCHEDULE_TOO_LATE');
+        }
+      }
+
       const lockRef = this.firestore
         .collection(COLLECTIONS.BOOKING_LOCKS)
         .doc(barberId);
@@ -601,39 +662,61 @@ export class BookingServiceClass {
         await this.serviceRowsOfBooking(tx, bookingId)
       );
       // The barber may move a visit onto their own day off; a client may not.
-      if (party === 'client' && isDayOff(timestamp, barber.data()?.daysOff)) {
+      if (byClient && isDayOff(timestamp, barber.data()?.daysOff)) {
         throw new BookingError('DAY_OFF');
       }
       // The barber may fit in their own walk-ins outside the posted hours.
       if (
-        kindOf(bookingRow) !== 'walk_in' &&
+        kindOf(row) !== 'walk_in' &&
         !fitsWorkingHours(timestamp, duration, barber.data()?.workingHours)
       ) {
         throw new BookingError('OUTSIDE_WORKING_HOURS');
       }
       await this.assertSlotFree(tx, barberId, timestamp, duration, bookingId);
 
-      tx.update(
-        this.firestore.collection(COLLECTIONS.BOOKINGS).doc(bookingId),
-        {
-          // The barber moving a visit is final. A client's new time is a
-          // request: the barber answers it like any other.
-          status: byClient ? 'pending_confirmation' : 'rescheduled',
-          previousTimestamp: bookingRow.timestamp,
+      let patch: Partial<Booking>;
+      if (!byClient) {
+        // The barber moving a visit is final.
+        patch = {
+          status: 'rescheduled',
+          previousTimestamp: agreed,
           timestamp,
-          cancellationReason: reason ?? null,
-          ...(byClient ? { clientRescheduleCount: movedBefore + 1 } : {}),
-          updatedAt: new Date(),
-        }
-      );
+          rescheduleFromStatus: FieldValue.delete() as never,
+          rescheduleOpen: FieldValue.delete() as never,
+        };
+      } else if (now.status === 'pending_confirmation') {
+        // Still a request: it simply asks for another time.
+        patch = {
+          previousTimestamp: agreed,
+          timestamp,
+          clientRescheduleCount: movedBefore + 1,
+        };
+      } else {
+        // An agreed visit: the new time is a request the barber answers, and
+        // the client keeps the old time until then.
+        patch = {
+          status: 'pending_confirmation',
+          previousTimestamp: agreed,
+          timestamp,
+          rescheduleFromStatus: now.status,
+          rescheduleOpen: true,
+          clientRescheduleCount: movedBefore + 1,
+        };
+      }
+      tx.update(this.bookingRef(bookingId), {
+        ...patch,
+        cancellationReason: reason ?? null,
+        updatedAt: new Date(),
+      });
       tx.set(lockRef, { updatedAt: new Date() });
+      return true;
     });
+    if (!found) return null;
 
     await this.settleLifecycleNotifications(
       byClient ? 'booking_reschedule_requested' : 'booking_rescheduled',
       bookingId
     );
-
     return this.getBookingById(bookingId);
   }
 
@@ -641,27 +724,24 @@ export class BookingServiceClass {
     barberId: string,
     bookingId: string
   ): Promise<BookingResponse | null> {
-    const bookingRow = await this.getBookingById(bookingId);
-    if (!bookingRow || bookingRow.barberId !== barberId) return null;
-
-    this.assertVisit(bookingRow);
-    const st = normalizeBookingStatus(bookingRow.status);
-    if (st !== 'confirmed' && st !== 'rescheduled') {
-      throw new Error('INVALID_STATE');
-    }
-
-    this.assertStarted(bookingRow.timestamp);
-
-    await this.firestore
-      .collection(COLLECTIONS.BOOKINGS)
-      .doc(bookingId)
-      .update({
+    const found = await this.firestore.runTransaction(async tx => {
+      const visit = await this.readVisit(tx, bookingId, 'barber', barberId);
+      if (!visit) return false;
+      const { now } = visit;
+      if (!this.isActiveForArrival(now.status)) {
+        throw new Error('INVALID_STATE');
+      }
+      this.assertStarted(now.timestamp);
+      tx.update(this.bookingRef(bookingId), {
         status: 'no_show',
+        ...this.closeReschedule(now),
         updatedAt: new Date(),
       });
+      return true;
+    });
+    if (!found) return null;
 
     await this.settleLifecycleNotifications('no_show', bookingId);
-
     return this.getBookingById(bookingId);
   }
 
@@ -671,35 +751,30 @@ export class BookingServiceClass {
     bookingId: string,
     response: 'yes' | 'no'
   ): Promise<BookingResponse | null> {
-    const bookingRow = await this.getBookingById(bookingId);
-    if (!bookingRow) return null;
-
-    if (party === 'barber' && bookingRow.barberId !== userId) return null;
-    if (party === 'client' && bookingRow.clientId !== userId) return null;
-
-    this.assertVisit(bookingRow);
-    const st = normalizeBookingStatus(bookingRow.status);
-    if (!this.isActiveForArrival(st)) {
-      throw new Error('INVALID_STATE');
-    }
-
-    const confirmedAt = new Date().toISOString();
-    const patch: Partial<Booking> =
-      party === 'client'
-        ? {
-            clientArrivalResponse: response,
-            clientArrivalConfirmedAt: confirmedAt,
-          }
-        : {
-            barberArrivalResponse: response,
-            barberArrivalConfirmedAt: confirmedAt,
-          };
-    patch.updatedAt = new Date();
-
-    await this.firestore
-      .collection(COLLECTIONS.BOOKINGS)
-      .doc(bookingId)
-      .update(patch);
+    const found = await this.firestore.runTransaction(async tx => {
+      const visit = await this.readVisit(tx, bookingId, party, userId);
+      if (!visit) return false;
+      if (!this.isActiveForArrival(visit.now.status)) {
+        throw new Error('INVALID_STATE');
+      }
+      const confirmedAt = new Date().toISOString();
+      const patch: Partial<Booking> =
+        party === 'client'
+          ? {
+              clientArrivalResponse: response,
+              clientArrivalConfirmedAt: confirmedAt,
+            }
+          : {
+              barberArrivalResponse: response,
+              barberArrivalConfirmedAt: confirmedAt,
+            };
+      tx.update(this.bookingRef(bookingId), {
+        ...patch,
+        updatedAt: new Date(),
+      });
+      return true;
+    });
+    if (!found) return null;
 
     if (party === 'client' && response === 'no') {
       await this.settleLifecycleNotifications(
@@ -707,7 +782,6 @@ export class BookingServiceClass {
         bookingId
       );
     }
-
     return this.getBookingById(bookingId);
   }
 
@@ -715,32 +789,27 @@ export class BookingServiceClass {
     barberId: string,
     bookingId: string
   ): Promise<BookingResponse | null> {
-    const bookingRow = await this.getBookingById(bookingId);
-    if (!bookingRow || bookingRow.barberId !== barberId) return null;
-
-    this.assertVisit(bookingRow);
-    const st = normalizeBookingStatus(bookingRow.status);
-    if (st !== 'confirmed' && st !== 'rescheduled') {
-      throw new Error('INVALID_STATE');
-    }
-
-    this.assertStarted(bookingRow.timestamp);
-
     const total = await this.computeServiceTotal(bookingId);
-    const completedAt = new Date().toISOString();
-
-    await this.firestore
-      .collection(COLLECTIONS.BOOKINGS)
-      .doc(bookingId)
-      .update({
+    const found = await this.firestore.runTransaction(async tx => {
+      const visit = await this.readVisit(tx, bookingId, 'barber', barberId);
+      if (!visit) return false;
+      const { now } = visit;
+      if (!this.isActiveForArrival(now.status)) {
+        throw new Error('INVALID_STATE');
+      }
+      this.assertStarted(now.timestamp);
+      tx.update(this.bookingRef(bookingId), {
         status: 'completed',
-        completedAt,
+        completedAt: new Date().toISOString(),
         serviceTotal: total,
+        ...this.closeReschedule(now),
         updatedAt: new Date(),
       });
+      return true;
+    });
+    if (!found) return null;
 
     await this.settleLifecycleNotifications('booking_completed', bookingId);
-
     return this.getBookingById(bookingId);
   }
 
@@ -840,9 +909,7 @@ export class BookingServiceClass {
     const candidateDocs = statusFilter
       ? snapshot.docs.filter((d: QueryDocumentSnapshot) => {
           const row = d.data() as Booking;
-          return statusFilter.includes(
-            effectiveBookingStatus(row.status, row.timestamp)
-          );
+          return statusFilter.includes(effectiveBooking(row).status);
         })
       : snapshot.docs;
 

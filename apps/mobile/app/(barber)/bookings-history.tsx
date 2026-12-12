@@ -35,6 +35,7 @@ import {
   effectiveBookingStatus,
 } from '../../src/lib/format';
 import type { AppTheme } from '../../src/lib/restyle';
+import { tz } from '../../src/lib/tashkent';
 
 const SEGMENTS = ['upcoming', 'past'] as const;
 type Segment = 'upcoming' | 'past';
@@ -210,7 +211,7 @@ export default function BarberBookingsHistoryScreen() {
                                   fontVariant: ['tabular-nums'],
                                 }}
                               >
-                                {start.getDate().toString().padStart(2, '0')}
+                                {tz.date(start).toString().padStart(2, '0')}
                               </Text>
                               <Text
                                 style={{

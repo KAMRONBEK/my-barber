@@ -20,6 +20,7 @@ import {
 import { formatDayMonth, formatTimeOfDay, formatWeekdayLong } from '../lib/format';
 import { hapticSelection } from '../lib/haptics';
 import type { AppTheme } from '../lib/restyle';
+import { tz } from '../lib/tashkent';
 
 const FIRST_MINUTE = 6 * 60;
 const CHIP_WIDTH = 64;
@@ -49,9 +50,9 @@ export const WhenPicker: React.FC<WhenPickerProps> = ({
   const scroller = useRef<ScrollView>(null);
 
   const today = localDayStart(new Date());
-  const minuteOfValue = value.getHours() * 60 + value.getMinutes();
+  const minuteOfValue = tz.hours(value) * 60 + tz.minutes(value);
   const times = useMemo(() => stepTimes(FIRST_MINUTE, 24 * 60), []);
-  const dayKeyValue = `${value.getFullYear()}-${value.getMonth()}-${value.getDate()}`;
+  const dayKeyValue = `${tz.year(value)}-${tz.month(value)}-${tz.date(value)}`;
 
   // Bring the chosen time into view when the screen opens or the day changes.
   useEffect(() => {

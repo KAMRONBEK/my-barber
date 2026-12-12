@@ -1,9 +1,11 @@
 /* eslint-env jest */
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import { createApp } from '../../appFactory';
 import { config } from '../../config/config';
 import { COLLECTIONS, db } from '../../config/database';
 import { getBookingLifecycleDeliveries } from '../../services/bookingLifecycleNotifications';
+import { bookingService } from '../../services/bookingService';
 import { normalizePhone } from '../../utils/phone';
 import { parseWorkingWindow } from '../../utils/bookingRules';
 import { seedDoc } from '../support/mockFirestore';
@@ -739,6 +741,119 @@ describe('booking validation', () => {
     await move(AT_10_30).expect(200);
   });
 
+  describe("a client's move request", () => {
+    const AT_14 = '2099-03-02T09:00:00.000Z';
+    const move = () =>
+      request(app)
+        .post('/client/bookings/mine/reschedule')
+        .set('Authorization', asClient())
+        .send({ timestamp: AT_14 })
+        .expect(200);
+    const answer = (status: 'confirmed' | 'declined') =>
+      request(app)
+        .patch('/barber/bookings/mine/status')
+        .set('Authorization', asBarber())
+        .send({ status })
+        .expect(200);
+    const stored = async () =>
+      (
+        await db
+          .getFirestore()
+          .collection(COLLECTIONS.BOOKINGS)
+          .doc('mine')
+          .get()
+      ).data()!;
+
+    beforeEach(() => seedBooking('mine', AT_10, 'confirmed'));
+
+    it('keeps the old time taken while the barber decides', async () => {
+      await move();
+      seedClient('af-other-client');
+      const res = await request(app)
+        .post('/client/bookings')
+        .set('Authorization', asClient('af-other-client'))
+        .send({ barberId: BARBER, serviceIds: ['svc'], timestamp: AT_10 });
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('SLOT_TAKEN');
+    });
+
+    it('moves the visit when the barber accepts', async () => {
+      await move();
+      const { booking } = (await answer('confirmed')).body.data;
+      expect(booking.status).toBe('rescheduled');
+      expect(booking.timestamp).toBe(AT_14);
+      const row = await stored();
+      expect(row.rescheduleOpen).toBeUndefined();
+      expect(row.rescheduleFromStatus).toBeUndefined();
+    });
+
+    it('keeps the agreed visit when the barber declines', async () => {
+      await move();
+      const { booking } = (await answer('declined')).body.data;
+      expect(booking.status).toBe('confirmed');
+      expect(booking.timestamp).toBe(AT_10);
+      expect(await stored()).toMatchObject({
+        status: 'confirmed',
+        timestamp: AT_10,
+      });
+    });
+
+    it('falls back to the agreed visit when the barber does not answer in time', async () => {
+      seedDoc(COLLECTIONS.BOOKINGS, 'lapsed', {
+        barberId: BARBER,
+        clientId: CLIENT,
+        timestamp: '2020-01-01T09:00:00.000Z',
+        previousTimestamp: '2020-01-01T05:00:00.000Z',
+        status: 'pending_confirmation',
+        rescheduleFromStatus: 'confirmed',
+        rescheduleOpen: true,
+      });
+      const booking = await bookingService.getBookingById('lapsed');
+      expect(booking?.status).toBe('confirmed');
+      expect(booking?.timestamp).toBe('2020-01-01T05:00:00.000Z');
+      // The barber can now close the visit as usual.
+      await request(app)
+        .post('/barber/bookings/lapsed/complete')
+        .set('Authorization', asBarber())
+        .expect(200);
+      expect(
+        (
+          await db
+            .getFirestore()
+            .collection(COLLECTIONS.BOOKINGS)
+            .doc('lapsed')
+            .get()
+        ).data()
+      ).toMatchObject({
+        status: 'completed',
+        timestamp: '2020-01-01T05:00:00.000Z',
+      });
+    });
+  });
+
+  it('lets a cancelled booking stay cancelled when the barber accepts it a moment later', async () => {
+    seedBooking('raced', AT_10, 'pending_confirmation');
+    await request(app)
+      .post('/client/bookings/raced/cancel')
+      .set('Authorization', asClient())
+      .send({})
+      .expect(200);
+    await request(app)
+      .patch('/barber/bookings/raced/status')
+      .set('Authorization', asBarber())
+      .send({ status: 'confirmed' })
+      .expect(409);
+  });
+
+  it('refuses a client cancel once the visit has started', async () => {
+    seedBooking('started', '2020-01-01T05:00:00.000Z', 'confirmed');
+    await request(app)
+      .post('/client/bookings/started/cancel')
+      .set('Authorization', asClient())
+      .send({})
+      .expect(409);
+  });
+
   it.each(['complete', 'no-show'])(
     'refuses to %s a visit that has not started',
     async action => {
@@ -911,5 +1026,90 @@ describe('removing a service', () => {
         }),
       ])
     );
+  });
+});
+
+describe('logic audit 2026-12', () => {
+  const store = () => db.getFirestore();
+
+  it('does not take a phone-check token as a session', async () => {
+    const otpToken = jwt.sign(
+      { purpose: 'phone-verification', phone: '+998901234567' },
+      config.jwtSecret,
+      { expiresIn: '15m' }
+    );
+    const res = await request(app)
+      .get('/client/getMe')
+      .set('Authorization', `Bearer ${otpToken}`)
+      .expect(401);
+    expect(res.body.error).toBe('Invalid token');
+  });
+
+  it('gives a push token to the account that registered it last', async () => {
+    seedClient('af-first', { deviceId: 'ExponentPushToken[shared]' });
+    seedBarber('af-second-barber', { deviceId: 'ExponentPushToken[shared]' });
+    await request(app)
+      .put('/client/update-device-id')
+      .set('Authorization', asClient())
+      .send({ deviceId: 'ExponentPushToken[shared]' })
+      .expect(200);
+    const first = (
+      await store().collection(COLLECTIONS.CLIENTS).doc('af-first').get()
+    ).data()!;
+    const barber = (
+      await store()
+        .collection(COLLECTIONS.BARBERS)
+        .doc('af-second-barber')
+        .get()
+    ).data()!;
+    const me = (
+      await store().collection(COLLECTIONS.CLIENTS).doc(CLIENT).get()
+    ).data()!;
+    expect(first.deviceId).toBeUndefined();
+    expect(barber.deviceId).toBeUndefined();
+    expect(me.deviceId).toBe('ExponentPushToken[shared]');
+  });
+
+  it('hides a barber the client blocked', async () => {
+    const ids = async () =>
+      (
+        await request(app)
+          .get('/client/barbers')
+          .set('Authorization', asClient())
+          .expect(200)
+      ).body.data.map((b: { id: string }) => b.id);
+    expect(await ids()).toContain(BARBER);
+    await request(app)
+      .post('/blocks')
+      .set('Authorization', asClient())
+      .send({ blocked_user_id: BARBER })
+      .expect(201);
+    expect(await ids()).not.toContain(BARBER);
+  });
+
+  it('removes the photo the barber saw, even when positions moved', async () => {
+    seedBarber(BARBER, {
+      images: ['portfolio/a.jpg', 'portfolio/b.jpg', 'portfolio/c.jpg'],
+    });
+    await request(app)
+      .delete('/barber/images/0')
+      .set('Authorization', asBarber())
+      .send({
+        ref: 'https://bucket.s3.amazonaws.com/portfolio/b.jpg?X-Amz-Signature=x',
+      })
+      .expect(200);
+    const row = (
+      await store().collection(COLLECTIONS.BARBERS).doc(BARBER).get()
+    ).data()!;
+    expect(row.images).toEqual(['portfolio/a.jpg', 'portfolio/c.jpg']);
+  });
+
+  it('books each service once however often it is sent', async () => {
+    const res = await book(AT_10, { serviceIds: ['svc', 'svc'] }).expect(201);
+    const links = await store()
+      .collection(COLLECTIONS.BOOKING_SERVICES)
+      .where('bookingId', '==', res.body.data.booking.id)
+      .get();
+    expect(links.docs).toHaveLength(1);
   });
 });

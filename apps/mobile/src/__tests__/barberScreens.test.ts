@@ -12,6 +12,7 @@ import { isSameMonth, timelineHours } from '../lib/timeline';
 import i18n from '../lib/i18n';
 import type { ApiService } from '../lib/api';
 import type { BarberProfile } from '../lib/auth';
+import { tzDate } from '../lib/tashkent';
 
 const barber: BarberProfile = {
   id: 'b1',
@@ -149,10 +150,10 @@ describe('day view hours', () => {
 
 describe('bookings of a month', () => {
   it('includes the whole last day', () => {
-    const month = new Date(2026, 10, 1);
-    expect(isSameMonth(new Date(2026, 10, 30, 21), month)).toBe(true);
-    expect(isSameMonth(new Date(2026, 11, 1, 0), month)).toBe(false);
-    expect(isSameMonth(new Date(2025, 10, 15), month)).toBe(false);
+    const month = tzDate(2026, 10, 1);
+    expect(isSameMonth(tzDate(2026, 10, 30, 21), month)).toBe(true);
+    expect(isSameMonth(tzDate(2026, 11, 1, 0), month)).toBe(false);
+    expect(isSameMonth(tzDate(2025, 10, 15), month)).toBe(false);
   });
 });
 
@@ -204,7 +205,7 @@ describe('days off in the settings', () => {
   });
 
   it('shows which visits stand in the way', () => {
-    const at = (h: number) => new Date(2026, 11, 6, h, 30).toISOString();
+    const at = (h: number) => tzDate(2026, 11, 6, h, 30).toISOString();
     expect(conflictDates([{ timestamp: at(11) }, { timestamp: at(15) }])).toBe('06.12 11:30, 06.12 15:30');
     expect(conflictDates([1, 2, 3, 4, 5, 6].map((h) => ({ timestamp: at(h) })), 2)).toBe('06.12 01:30, 06.12 02:30 +4');
   });

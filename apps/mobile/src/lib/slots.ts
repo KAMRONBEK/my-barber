@@ -1,7 +1,7 @@
 // Slot derivation for the booking screen.
 //
 // Given:
-//   - a target date (local time, day boundary)
+//   - a target day (Tashkent calendar, see ./tashkent)
 //   - working hours for the barber on that weekday
 //   - existing bookings (with their service durations)
 //   - the total duration the client is trying to book
@@ -22,6 +22,7 @@ import {
   BOOKING_GRID_STEP_MINUTES,
 } from '@my-barber/config';
 import type { ApiExistingBooking } from './api';
+import { tz, tzDate } from './tashkent';
 
 export interface SlotPill {
   startAt: Date;
@@ -38,10 +39,6 @@ export const DEFAULT_WORKING_WINDOW: WorkingWindow = {
   closeMinutes: 21 * 60,
 };
 
-function minutesFromMidnight(d: Date): number {
-  return d.getHours() * 60 + d.getMinutes();
-}
-
 function endOfBooking(b: ApiExistingBooking): { start: Date; end: Date } {
   const start = new Date(b.timestamp);
   const services = (b.services ?? []).map<Service>((s) => ({
@@ -57,7 +54,7 @@ function endOfBooking(b: ApiExistingBooking): { start: Date; end: Date } {
 }
 
 export interface DeriveSlotsInput {
-  day: Date;                 // local-time day boundary
+  day: Date;                 // any instant on the Tashkent day
   totalMinutes: number;      // from calculateTotalDuration(selectedServices)
   existing: ApiExistingBooking[];
   working?: WorkingWindow;
@@ -77,14 +74,9 @@ export function deriveSlots(input: DeriveSlotsInput): SlotPill[] {
 
   if (totalMinutes <= 0) return [];
 
-  const start = new Date(day);
-  start.setHours(0, 0, 0, 0);
-
-  const open = new Date(start);
-  open.setMinutes(working.openMinutes);
-
-  const close = new Date(start);
-  close.setMinutes(working.closeMinutes);
+  const start = tzDate(tz.year(day), tz.month(day), tz.date(day));
+  const open = new Date(start.getTime() + working.openMinutes * 60 * 1000);
+  const close = new Date(start.getTime() + working.closeMinutes * 60 * 1000);
 
   const lastAcceptable = new Date(close.getTime() - totalMinutes * 60 * 1000);
   if (lastAcceptable.getTime() < open.getTime()) return [];
@@ -134,16 +126,13 @@ export function firstDayWithTimes(input: {
   isOff?: (day: Date) => boolean;
 }): Date {
   const { totalMinutes, working, days, now = new Date(), isOff } = input;
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
   for (let i = 0; i < days; i += 1) {
-    const day = new Date(today);
-    day.setDate(today.getDate() + i);
+    const day = tzDate(tz.year(now), tz.month(now), tz.date(now) + i);
     if (isOff?.(day)) continue;
     const slots = deriveSlots({ day, totalMinutes, working, existing: [], now });
     if (slots.some((s) => s.available)) return day;
   }
-  return today;
+  return tzDate(tz.year(now), tz.month(now), tz.date(now));
 }
 
 // Light dedup helper for grid rendering: ensures we don't re-render duplicate

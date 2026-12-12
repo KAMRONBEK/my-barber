@@ -35,6 +35,14 @@ export interface Booking {
   previousTimestamp?: string | null;
   /** How many times the client has moved this booking. */
   clientRescheduleCount?: number;
+  /**
+   * Set while a client's new time waits for the barber: the status the booking
+   * had at `previousTimestamp`, which it returns to if the barber declines or
+   * does not answer in time.
+   */
+  rescheduleFromStatus?: BookingStatus | null;
+  /** True while such a request is stored; lets the old time be found by barber. */
+  rescheduleOpen?: boolean;
   cancelledBy?: CancellationParty | null;
   completedAt?: string | null;
   /** Sum of service prices at completion time (minor units, e.g. UZS) */
@@ -95,6 +103,10 @@ export interface BookingDetails {
   repeat?: BlockRepeat;
   /** A booking that was moved: the time it had before. */
   previousTimestamp?: string;
+  /** A client asked to move an agreed visit: declining keeps them at this time. */
+  agreedTimestamp?: string;
+  /** The client's account, for a client's own booking. */
+  clientId?: string;
 }
 
 export interface BookingResponse {

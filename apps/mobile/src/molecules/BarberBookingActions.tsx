@@ -20,6 +20,7 @@ import {
 } from '../lib/bookingActions';
 import { bookingErrorKey } from '../lib/bookingErrors';
 import { hapticSuccess, hapticWarning } from '../lib/haptics';
+import { formatDayMonth, formatTimeOfDay } from '../lib/format';
 
 const RUN: Record<BarberAction, (bookingId: string) => Promise<unknown>> = {
   confirm: (id) => patchBookingStatus(id, 'confirmed'),
@@ -41,6 +42,8 @@ export interface BarberBookingActionsProps {
   bookingId: string;
   status: string | undefined;
   timestamp: string;
+  /** Set for a client's request to move an agreed visit: declining keeps that visit. */
+  agreedTimestamp?: string;
   /** Called after an action, successful or not: the booking has to be reread. */
   onDone: () => void;
 }
@@ -49,6 +52,7 @@ export const BarberBookingActions: React.FC<BarberBookingActionsProps> = ({
   bookingId,
   status,
   timestamp,
+  agreedTimestamp,
   onDone,
 }) => {
   const { t } = useTranslation();
@@ -76,9 +80,14 @@ export const BarberBookingActions: React.FC<BarberBookingActionsProps> = ({
       mutation.mutate(action);
       return;
     }
+    const keepsVisit = action === 'decline' && agreedTimestamp;
     popup.confirm(
-      t(`barberActions.${action}.title`),
-      t(`barberActions.${action}.body`),
+      t(keepsVisit ? 'barberActions.declineMove.title' : `barberActions.${action}.title`),
+      keepsVisit
+        ? t('barberActions.declineMove.body', {
+            when: `${formatDayMonth(new Date(agreedTimestamp))}, ${formatTimeOfDay(new Date(agreedTimestamp))}`,
+          })
+        : t(`barberActions.${action}.body`),
       [
         { text: t('common.back'), style: 'cancel' },
         {

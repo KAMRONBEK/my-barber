@@ -24,6 +24,7 @@ import {
   type DayCounts,
 } from '../../lib/calendarDay';
 import type { AppTheme } from '../../lib/restyle';
+import { tz } from '../../lib/tashkent';
 
 const WEEKS_EACH_WAY = 52;
 const TOTAL_WEEKS = WEEKS_EACH_WAY * 2 + 1;
@@ -82,7 +83,7 @@ const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, c
           textTransform: 'uppercase',
         }}
       >
-        {t(`weekday.short.${date.getDay()}`)}
+        {t(`weekday.short.${tz.day(date)}`)}
       </Text>
       <Text
         style={{
@@ -93,7 +94,7 @@ const DayCell = React.memo(function DayCell({ date, selected, isToday, isPast, c
           fontVariant: ['tabular-nums'],
         }}
       >
-        {date.getDate()}
+        {tz.date(date)}
       </Text>
       <View style={styles.dots}>
         {dots > 0
@@ -143,7 +144,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({ selected, onSelect, counts
       if (index < 0 || index >= TOTAL_WEEKS || index === shown.current) return;
       shown.current = index;
       // Keep the weekday: Wednesday stays Wednesday in the next week.
-      const weekday = selected.getDay() === 0 ? 6 : selected.getDay() - 1;
+      const weekday = tz.day(selected) === 0 ? 6 : tz.day(selected) - 1;
       onSelect(addLocalDays(weeks[index]!, weekday));
     },
     [pageWidth, selected, weeks, onSelect],
@@ -163,7 +164,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({ selected, onSelect, counts
               isToday={isSameLocalDay(date, today)}
               isPast={date < todayStart}
               counts={counts.get(dayKey(date))}
-              dayOff={daysOff.includes(date.getDay())}
+              dayOff={daysOff.includes(tz.day(date))}
               onPress={onSelect}
             />
           );

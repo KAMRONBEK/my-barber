@@ -17,9 +17,10 @@ import {
   weekStart,
   type CalendarBooking,
 } from '../lib/calendarDay';
+import { tz, tzDate } from '../lib/tashkent';
 
-const day = new Date(2026, 11, 2); // Wed 2 Dec 2026, local
-const at = (h: number, m = 0, d = day) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
+const day = tzDate(2026, 11, 2); // Wed 2 Dec 2026, local
+const at = (h: number, m = 0, d = day) => tzDate(tz.year(d), tz.month(d), tz.date(d), h, m);
 const iso = (h: number, m = 0, d = day) => at(h, m, d).toISOString();
 
 function visit(id: string, h: number, m: number, minutes: number, extra: Partial<CalendarBooking> = {}): CalendarBooking {
@@ -141,7 +142,7 @@ describe('day agenda', () => {
       bookings: [
         visit('x', 10, 0, 30, { status: 'cancelled' }),
         visit('y', 11, 0, 30, { status: 'declined' }),
-        { ...visit('z', 12, 0, 30), timestamp: iso(12, 0, new Date(2026, 11, 3)) },
+        { ...visit('z', 12, 0, 30), timestamp: iso(12, 0, tzDate(2026, 11, 3)) },
       ],
       day,
       window,
@@ -185,7 +186,7 @@ describe('the week strip and month window', () => {
     const counts = countsByDay([
       visit('a', 10, 0, 30),
       visit('b', 11, 0, 30, { status: 'pending_confirmation' }),
-      { ...visit('c', 10, 0, 30), timestamp: iso(10, 0, new Date(2026, 11, 3)) },
+      { ...visit('c', 10, 0, 30), timestamp: iso(10, 0, tzDate(2026, 11, 3)) },
       block('l', 13, 60),
     ]);
     expect(counts.get('2026-12-02')).toEqual({ visits: 2, pending: 1, blocks: 1 });
@@ -195,24 +196,24 @@ describe('the week strip and month window', () => {
   });
 
   it('moves a month without spilling into the next one', () => {
-    expect(dayKey(addMonthsClamped(new Date(2027, 0, 31), 1))).toBe('2027-02-28');
-    expect(dayKey(addMonthsClamped(new Date(2027, 2, 31), -1))).toBe('2027-02-28');
-    expect(dayKey(addMonthsClamped(new Date(2026, 11, 15), 1))).toBe('2027-01-15');
+    expect(dayKey(addMonthsClamped(tzDate(2027, 0, 31), 1))).toBe('2027-02-28');
+    expect(dayKey(addMonthsClamped(tzDate(2027, 2, 31), -1))).toBe('2027-02-28');
+    expect(dayKey(addMonthsClamped(tzDate(2026, 11, 15), 1))).toBe('2027-01-15');
   });
 
   it('starts weeks on Monday', () => {
-    expect(dayKey(weekStart(new Date(2026, 11, 6)))).toBe('2026-11-30'); // Sunday
-    expect(dayKey(weekStart(new Date(2026, 11, 7)))).toBe('2026-12-07'); // Monday
+    expect(dayKey(weekStart(tzDate(2026, 11, 6)))).toBe('2026-11-30'); // Sunday
+    expect(dayKey(weekStart(tzDate(2026, 11, 7)))).toBe('2026-12-07'); // Monday
   });
 
   it('covers the weeks around a month within what the API accepts', () => {
     for (let month = 0; month < 12; month += 1) {
-      const w = monthWindow(new Date(2026, month, 15));
+      const w = monthWindow(tzDate(2026, month, 15));
       const days = (Date.parse(w.to) - Date.parse(w.from)) / 86_400_000;
       expect(days).toBeGreaterThan(28);
       expect(days).toBeLessThanOrEqual(62);
     }
-    const dec = monthWindow(new Date(2026, 11, 2));
+    const dec = monthWindow(tzDate(2026, 11, 2));
     expect(dec).toEqual({ key: '2026-12', from: '2026-11-23', to: '2027-01-11' });
   });
 });
@@ -231,7 +232,7 @@ describe('opening hours and times', () => {
   it('suggests the next half hour today and the opening time on another day', () => {
     const now = at(12, 10).getTime();
     expect(suggestedStart(day, { open: 540, close: 1080 }, now).getTime()).toBe(at(12, 30).getTime());
-    expect(suggestedStart(new Date(2026, 11, 3), { open: 540, close: 1080 }, now).getHours()).toBe(9);
+    expect(tz.hours(suggestedStart(tzDate(2026, 11, 3), { open: 540, close: 1080 }, now))).toBe(9);
   });
 });
 

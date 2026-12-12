@@ -3,6 +3,7 @@ import { settingsValuesFrom } from '../lib/barberSettings';
 import { openState } from '../lib/openState';
 import { deriveSlots, workingWindowForWeekday } from '../lib/slots';
 import type { BarberProfile } from '../lib/auth';
+import { tz, tzDate } from '../lib/tashkent';
 
 // The same cases as backend/api/tests/unit/workingHours.test.ts.
 const READABLE = [
@@ -26,17 +27,17 @@ describe('working hours', () => {
   });
 
   it('offers no time after an AM/PM closing', () => {
-    const day = new Date(2099, 2, 2);
+    const day = tzDate(2099, 2, 2);
     const slots = deriveSlots({
       day,
       totalMinutes: 60,
       existing: [],
-      working: workingWindowForWeekday(day.getDay(), '9:00 AM - 6:00 PM'),
+      working: workingWindowForWeekday(tz.day(day), '9:00 AM - 6:00 PM'),
       now: day,
     });
-    expect(slots[0]!.startAt.getHours()).toBe(9);
+    expect(tz.hours(slots[0]!.startAt)).toBe(9);
     const last = slots[slots.length - 1]!.endAt;
-    expect([last.getHours(), last.getMinutes()]).toEqual([18, 0]);
+    expect([tz.hours(last), tz.minutes(last)]).toEqual([18, 0]);
   });
 
   it('spans a split day', () => {

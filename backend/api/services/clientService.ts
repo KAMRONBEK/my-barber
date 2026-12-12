@@ -17,12 +17,13 @@ import {
 } from './fileStorage';
 import { writeWithUniqueUsername } from './usernameRegistry';
 import {
-  effectiveBookingStatus,
+  effectiveBooking,
   isTimeBlock,
   occupiesSlot,
 } from '../utils/bookingRules';
 import { tashkentDayRange } from '../utils/tashkentTime';
 import { normalizePhone } from '../utils/phone';
+import { claimDeviceToken } from './deviceTokens';
 
 function withoutUndefined(
   data: Record<string, unknown>
@@ -184,6 +185,7 @@ export class ClientServiceClass {
   }
 
   async updateClientDeviceId(id: string, deviceId: string): Promise<void> {
+    await claimDeviceToken(deviceId, { collection: COLLECTIONS.CLIENTS, id });
     await this.firestore.collection(COLLECTIONS.CLIENTS).doc(id).update({
       deviceId,
       updatedAt: new Date(),
@@ -285,15 +287,32 @@ export class ClientServiceClass {
       }
 
       const snapshot = await query.get();
+      // A booking whose client asked for another time still holds the old
+      // one; the day query above finds only the new time.
+      const moving = date
+        ? await this.firestore
+            .collection(COLLECTIONS.BOOKINGS)
+            .where('barberId', '==', barberId)
+            .where('rescheduleOpen', '==', true)
+            .get()
+        : { docs: [] };
+      const range = date ? tashkentDayRange(date) : null;
+      const inDay = (at: string) =>
+        !range || (at >= range.start && at < range.end);
       const bookings: BookingDetails[] = [];
+      const seen = new Set<string>();
 
-      for (const doc of snapshot.docs) {
+      for (const doc of [...snapshot.docs, ...moving.docs]) {
+        if (seen.has(doc.id)) continue;
+        seen.add(doc.id);
         const bookingData = { id: doc.id, ...doc.data() } as Booking;
-        const status = effectiveBookingStatus(
-          bookingData.status,
-          bookingData.timestamp
-        );
+        const now = effectiveBooking(bookingData);
+        const status = now.status;
         if (!occupiesSlot(status)) continue;
+        const times = [now.timestamp, now.heldTimestamp].filter(
+          (at): at is string => !!at && inDay(at)
+        );
+        if (times.length === 0) continue;
 
         // A barber's own time reads as one service as long as the block, so
         // the slot grid blocks it out without saying why.
@@ -302,7 +321,7 @@ export class ClientServiceClass {
             bookingId: doc.id,
             clientFirstName: '',
             clientLastName: '',
-            timestamp: bookingData.timestamp,
+            timestamp: times[0]!,
             status,
             services: [
               {
@@ -338,14 +357,16 @@ export class ClientServiceClass {
           }
         }
 
-        bookings.push({
-          bookingId: doc.id,
-          clientFirstName: '',
-          clientLastName: '',
-          timestamp: bookingData.timestamp,
-          status,
-          services,
-        });
+        for (const at of times) {
+          bookings.push({
+            bookingId: doc.id,
+            clientFirstName: '',
+            clientLastName: '',
+            timestamp: at,
+            status,
+            services,
+          });
+        }
       }
 
       return bookings;

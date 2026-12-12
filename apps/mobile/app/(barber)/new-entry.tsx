@@ -55,6 +55,7 @@ import {
 import { hapticSelection, hapticSuccess } from '../../src/lib/haptics';
 import { phoneFromLocal } from '../../src/lib/phone';
 import type { AppTheme } from '../../src/lib/restyle';
+import { tz } from '../../src/lib/tashkent';
 
 type Mode = 'client' | 'block';
 type OpenRow = 'when' | 'services' | 'repeat' | null;
@@ -165,7 +166,7 @@ export default function NewEntryScreen() {
           .slice(0, 6)
           .map((s) => {
             const d = new Date(s.timestamp);
-            return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+            return `${String(tz.date(d)).padStart(2, '0')}.${String(tz.month(d) + 1).padStart(2, '0')}`;
           })
           .join(', ');
         const more = result.skipped.length > 6 ? ` +${result.skipped.length - 6}` : '';

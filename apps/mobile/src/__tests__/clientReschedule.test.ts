@@ -1,6 +1,7 @@
 import { canClientReschedule, waitsForNewTime, type ClientBooking } from '../lib/bookings';
+import { tzDate } from '../lib/tashkent';
 
-const NOW = new Date(2026, 11, 2, 12, 0).getTime();
+const NOW = tzDate(2026, 11, 2, 12, 0).getTime();
 const inHours = (h: number) => new Date(NOW + h * 3_600_000).toISOString();
 const booking = (over: Partial<ClientBooking> = {}): ClientBooking => ({
   id: 'b1',

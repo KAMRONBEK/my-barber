@@ -4,6 +4,7 @@
 // Date: weekday + day-month (Uzbek style "13-may").
 
 import i18n from './i18n';
+import { tz, tzDate } from './tashkent';
 
 const THIN_SPACE = ' ';
 
@@ -46,7 +47,7 @@ export function pad2(n: number): string {
 }
 
 export function formatTimeOfDay(d: Date): string {
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `${pad2(tz.hours(d))}:${pad2(tz.minutes(d))}`;
 }
 
 export function formatTimeRange(start: Date, durationMinutes: number): string {
@@ -55,17 +56,17 @@ export function formatTimeRange(start: Date, durationMinutes: number): string {
 }
 
 export function formatWeekdayShort(d: Date): string {
-  return i18n.t(`weekday.short.${d.getDay()}`);
+  return i18n.t(`weekday.short.${tz.day(d)}`);
 }
 
 export function formatWeekdayLong(d: Date): string {
-  return i18n.t(`weekday.long.${d.getDay()}`);
+  return i18n.t(`weekday.long.${tz.day(d)}`);
 }
 
 // "13-may" in uz, "13 мая" in ru.
 export function formatDayMonth(d: Date): string {
-  const month = i18n.t(`month.${d.getMonth()}`);
-  const day = d.getDate();
+  const month = i18n.t(`month.${tz.month(d)}`);
+  const day = tz.date(d);
   return i18n.language === 'ru' ? `${day} ${month}` : `${day}-${month}`;
 }
 
@@ -81,7 +82,7 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
 
 // A month as a heading, "Noyabr 2026" — Russian dates use another word form.
 export function formatMonthYear(d: Date): string {
-  return `${i18n.t(`monthName.${d.getMonth()}`)} ${d.getFullYear()}`;
+  return `${i18n.t(`monthName.${tz.month(d)}`)} ${tz.year(d)}`;
 }
 
 // Render "1 soat 15 min" / "45 min".
@@ -98,17 +99,17 @@ export function formatDurationMinutes(minutes: number): string {
 
 // ISO `YYYY-MM-DD` in local time (not UTC). Used for the slot query.
 export function toDateKey(d: Date): string {
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  return `${tz.year(d)}-${pad2(tz.month(d) + 1)}-${pad2(tz.date(d))}`;
 }
 
 // Build a Date at the start of the local day for `d`.
 export function startOfDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+  return tzDate(tz.year(d), tz.month(d), tz.date(d), 0, 0, 0, 0);
 }
 
 // Add days, keeping local time intact.
 export function addDays(d: Date, days: number): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+  return tzDate(tz.year(d), tz.month(d), tz.date(d) + days);
 }
 
 // Booking status wire values (Firestore `BookingStatus`) -> localized label

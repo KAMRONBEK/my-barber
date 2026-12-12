@@ -38,6 +38,7 @@ import { DayPage } from '../../../src/organisms/calendar/DayPage';
 import { BookingSheet } from '../../../src/organisms/calendar/BookingSheet';
 import { MonthSheet } from '../../../src/organisms/calendar/MonthSheet';
 import { Pager } from '../../../src/molecules/Pager';
+import { tz } from '../../../src/lib/tashkent';
 
 type Sheet = React.RefObject<React.ElementRef<typeof BottomSheetModal> | null>;
 
@@ -75,7 +76,7 @@ export default function BarberCalendarScreen() {
 
   // Where the "add" button in the header starts a new visit: the open day's first free place.
   const newStart = useMemo(() => {
-    const dayOff = !!daysOff?.includes(selected.getDay());
+    const dayOff = !!daysOff?.includes(tz.day(selected));
     const agenda = buildAgenda({ bookings, day: selected, window, now, dayOff });
     return firstFreeStart(agenda, selected) ?? suggestedStart(selected, window, now);
   }, [bookings, selected, window, now, daysOff]);

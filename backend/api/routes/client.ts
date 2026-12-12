@@ -15,6 +15,7 @@ import { logger } from '../utils/logger';
 import { sendBookingError } from '../utils/bookingErrors';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
 import { reviewService } from '../services/reviewService';
+import { blockService } from '../services/blockService';
 import { bookingResponseToContract } from '../utils/bookingContract';
 import { resolveMediaRefForApi } from '../services/fileStorage';
 import { isPublicBarber, toPublicBarber } from '../utils/barberVisibility';
@@ -1149,8 +1150,8 @@ router.post(
     authenticateToken,
     body('barberId').notEmpty().withMessage('Barber ID is required'),
     body('serviceIds')
-      .isArray({ min: 1 })
-      .withMessage('At least one service ID is required'),
+      .isArray({ min: 1, max: 10 })
+      .withMessage('Between 1 and 10 service IDs are required'),
     body('serviceIds.*').notEmpty().withMessage('Service ID cannot be empty'),
     body('timestamp').isISO8601().withMessage('Valid timestamp is required'),
   ],
@@ -1171,7 +1172,8 @@ router.post(
       const bookingPayload = {
         barberId: req.body.barberId,
         clientId,
-        serviceIds: req.body.serviceIds,
+        // Each service once: a repeated id would double the time and the price.
+        serviceIds: [...new Set(req.body.serviceIds as string[])],
         timestamp: req.body.timestamp,
       };
 
@@ -1396,7 +1398,7 @@ router.post(
     authenticateToken,
     param('bookingId').notEmpty(),
     body('rating').isInt({ min: 1, max: 5 }),
-    body('comment').optional().isString(),
+    body('comment').optional().isString().isLength({ max: 1000 }),
     body('service_ids').optional().isArray(),
   ],
   async (req: Request, res: Response) => {
@@ -1535,10 +1537,15 @@ router.get('/barbers', async (req: Request, res: Response) => {
         : 50;
 
     const result = await barberService.getAllBarbers(page, limit);
+    // A barber the client blocked no longer shows up for them.
+    const userId = (req as any).user?.id as string | undefined;
+    const hidden = userId
+      ? await blockService.blockedBy(userId)
+      : new Set<string>();
 
     res.json({
       ok: true,
-      data: result.barbers,
+      data: result.barbers.filter(b => !hidden.has(b.id)),
     });
   } catch (error) {
     logger.error('Error getting barbers list:', error);
@@ -1553,11 +1560,15 @@ router.get('/barbers', async (req: Request, res: Response) => {
 // TODO: optionally merge or replace with Firestore `cms/banner` (see admin PUT /admin/content/banner).
 router.get('/banner', async (req: Request, res: Response) => {
   try {
-    const result = await barberService.getAllBarbers(0, 3);
+    const result = await barberService.getAllBarbers(0, 4);
+    const userId = (req as any).user?.id as string | undefined;
+    const hidden = userId
+      ? await blockService.blockedBy(userId)
+      : new Set<string>();
 
     res.json({
       ok: true,
-      data: result.barbers,
+      data: result.barbers.filter(b => !hidden.has(b.id)).slice(0, 3),
     });
   } catch (error) {
     logger.error('Error getting banner content:', error);

@@ -29,7 +29,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAppearanceStore } from '../lib/appearance';
@@ -78,6 +78,8 @@ import {
   shopHeaderHeight,
   tabContentMinHeight,
 } from '../lib/shopLayout';
+import { askToBlock, askToReport } from '../lib/moderation';
+import { useAuthStore } from '../lib/auth';
 
 type TabKey = 'bio' | 'services' | 'portfolio' | 'reviews';
 const TAB_ORDER: readonly TabKey[] = ['bio', 'services', 'portfolio', 'reviews'];
@@ -85,6 +87,8 @@ const TAB_ORDER: readonly TabKey[] = ['bio', 'services', 'portfolio', 'reviews']
 export const BarberShopScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const isClient = useAuthStore((st) => st.role) === 'client';
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const tabBarPadding = TAB_BAR_PILL_HEIGHT + Math.max(insets.bottom, TAB_BAR_BOTTOM_OFFSET) + 8;
@@ -455,6 +459,18 @@ export const BarberShopScreen: React.FC = () => {
                       >
                         {review.comment}
                       </Text>
+                      {isClient ? (
+                        <Pressable
+                          onPress={() => askToReport('review', review.id)}
+                          hitSlop={8}
+                          style={{ alignSelf: 'flex-end', marginTop: 8 }}
+                          accessibilityRole="button"
+                        >
+                          <Text style={{ fontSize: 12, color: theme.colors.muted }}>
+                            {t('report.action')}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                   ))}
                 </View>
@@ -462,6 +478,30 @@ export const BarberShopScreen: React.FC = () => {
             </View>
           ) : null}
 
+          {isClient ? (
+            <View style={styles.moderation}>
+              <Pressable
+                onPress={() => askToReport('barber', barber.id)}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={{ fontSize: 13, color: theme.colors.muted }}>{t('report.profile')}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  askToBlock('barber', barber.id, () => {
+                    void queryClient.invalidateQueries({ queryKey: queryKeys.barbers });
+                    void queryClient.invalidateQueries({ queryKey: queryKeys.banner });
+                    router.back();
+                  })
+                }
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={{ fontSize: 13, color: theme.colors.muted }}>{t('block.action')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           </View>
     </>
   );
@@ -1008,6 +1048,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     backgroundColor: '#171717',
+  },
+  moderation: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 24,
+    marginTop: 32,
+    marginBottom: 8,
   },
   reviewCard: {
     padding: 14,

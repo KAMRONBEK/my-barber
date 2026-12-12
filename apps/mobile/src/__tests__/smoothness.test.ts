@@ -3,6 +3,7 @@ import type { ApiBarberFull } from '../lib/api';
 import { withFavorite } from '../lib/favorites';
 import { photoSource } from '../lib/photoSource';
 import { firstDayWithTimes } from '../lib/slots';
+import { tzDate } from '../lib/tashkent';
 
 const barber = (id: string) => ({ id }) as ApiBarberFull;
 const ids = (list: ApiBarberFull[]) => list.map((b) => b.id);
@@ -43,18 +44,18 @@ describe('firstDayWithTimes', () => {
     firstDayWithTimes({ now, totalMinutes, working, days: 7 });
 
   it('stays on today while a time is still ahead', () => {
-    expect(pick(new Date(2026, 10, 30, 12, 0))).toEqual(new Date(2026, 10, 30));
-    expect(pick(new Date(2026, 10, 30, 17, 30))).toEqual(new Date(2026, 10, 30));
+    expect(pick(tzDate(2026, 10, 30, 12, 0))).toEqual(tzDate(2026, 10, 30));
+    expect(pick(tzDate(2026, 10, 30, 17, 30))).toEqual(tzDate(2026, 10, 30));
   });
 
   it('moves to tomorrow once the last start has passed', () => {
-    expect(pick(new Date(2026, 10, 30, 17, 31))).toEqual(new Date(2026, 11, 1));
+    expect(pick(tzDate(2026, 10, 30, 17, 31))).toEqual(tzDate(2026, 11, 1));
     // A long service runs out of time earlier.
-    expect(pick(new Date(2026, 10, 30, 16, 0), 150)).toEqual(new Date(2026, 11, 1));
+    expect(pick(tzDate(2026, 10, 30, 16, 0), 150)).toEqual(tzDate(2026, 11, 1));
   });
 
   it('stays on today when no day could fit the service', () => {
-    expect(pick(new Date(2026, 10, 30, 12, 0), 600)).toEqual(new Date(2026, 10, 30));
-    expect(pick(new Date(2026, 10, 30, 12, 0), 0)).toEqual(new Date(2026, 10, 30));
+    expect(pick(tzDate(2026, 10, 30, 12, 0), 600)).toEqual(tzDate(2026, 10, 30));
+    expect(pick(tzDate(2026, 10, 30, 12, 0), 0)).toEqual(tzDate(2026, 10, 30));
   });
 });

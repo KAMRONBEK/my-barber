@@ -47,6 +47,7 @@ import { ensureNotificationPermission } from '../lib/arrivalNotifications';
 import { registerPushToken } from '../lib/pushToken';
 import type { AppTheme } from '../lib/restyle';
 import { serviceMinutes } from '../lib/duration';
+import { tz } from '../lib/tashkent';
 
 export interface BookingFormProps {
   barber: ApiBarberFull;
@@ -71,16 +72,16 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   );
 
   const daysOff = barber.daysOff ?? [];
-  const isOff = (d: Date) => daysOff.includes(d.getDay());
+  const isOff = (d: Date) => daysOff.includes(tz.day(d));
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // Late in the day the form opens on tomorrow instead of a day of greyed times.
   const [selectedDay, setSelectedDay] = useState<Date>(() =>
     firstDayWithTimes({
       totalMinutes: calculateTotalDuration(services.slice(0, 1)),
-      working: workingWindowForWeekday(new Date().getDay(), barber.workingHours),
+      working: workingWindowForWeekday(tz.day(new Date()), barber.workingHours),
       days: DATE_STRIP_DAYS,
-      isOff: (d) => (barber.daysOff ?? []).includes(d.getDay()),
+      isOff: (d) => (barber.daysOff ?? []).includes(tz.day(d)),
     }),
   );
   const [selectedSlot, setSelectedSlot] = useState<Date | null>(null);
@@ -117,7 +118,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         day: selectedDay,
         totalMinutes: totalDuration,
         existing: bookingsQuery.data ?? [],
-        working: workingWindowForWeekday(selectedDay.getDay(), barber.workingHours),
+        working: workingWindowForWeekday(tz.day(selectedDay), barber.workingHours),
       }),
     [selectedDay, totalDuration, bookingsQuery.data],
   );
@@ -273,7 +274,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         <Text
           style={{ color: theme.colors.muted, fontSize: 13, marginBottom: 12 }}
         >
-          {t('booking.timesLocal', {
+          {t('booking.timesTashkent', {
             dayLong: formatWeekdayLong(selectedDay),
             date: formatDayMonth(selectedDay),
           })}
