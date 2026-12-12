@@ -99,7 +99,7 @@ export default function SelectRoleScreen() {
       <View style={styles.browse}>
         <Button
           label={t('selectRole.browse')}
-          variant="secondary"
+          variant="dark"
           fullWidth
           onPress={() => router.push('/browse' as any)}
           testID="browse-barbers"
@@ -110,7 +110,7 @@ export default function SelectRoleScreen() {
 }
 
 const styles = StyleSheet.create({
-  browse: { paddingHorizontal: 20, paddingBottom: 12 },
+  browse: { paddingHorizontal: 20, paddingBottom: 56 },
   head: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 22 },
   title: { marginTop: 4, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
   cards: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 16 },
