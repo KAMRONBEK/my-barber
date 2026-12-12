@@ -22,15 +22,23 @@ describe('bookingLifecycleNotifications', () => {
     expect(deliveries[0].notificationType).toBe('booking_request');
   });
 
-  it('covers reschedule (both sides)', () => {
+  it('tells only the client when the barber moves a visit', () => {
     const deliveries = getBookingLifecycleDeliveries(
       'booking_rescheduled',
       bookingSnapshot()
     );
-    expect(deliveries).toHaveLength(2);
-    expect(new Set(deliveries.map(d => d.recipientType))).toEqual(
-      new Set(['barber', 'client'])
+    expect(deliveries.map(d => d.recipientType)).toEqual(['client']);
+  });
+
+  it('tells the client that a declined move keeps the old time', () => {
+    const [delivery, ...rest] = getBookingLifecycleDeliveries(
+      'booking_reschedule_declined',
+      bookingSnapshot()
     );
+    expect(rest).toHaveLength(0);
+    expect(delivery.recipientType).toBe('client');
+    expect(delivery.notificationType).toBe('booking_declined');
+    expect(delivery.body).toContain('1-iyun, 17:00');
   });
 
   it('covers cancel variants', () => {

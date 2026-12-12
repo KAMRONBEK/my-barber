@@ -5,7 +5,7 @@ import { Booking, BlockRepeat } from '../models/booking';
 import { BookingError } from '../utils/bookingErrors';
 import {
   bookingDurationMinutes,
-  effectiveBookingStatus,
+  effectiveBooking,
   isTimeBlock,
   occupiesSlot,
 } from '../utils/bookingRules';
@@ -321,7 +321,7 @@ export class CalendarService {
     for (const doc of upcoming.docs) {
       const row = doc.data() as Booking;
       if (isTimeBlock(row)) continue;
-      if (!occupiesSlot(effectiveBookingStatus(row.status, row.timestamp))) {
+      if (!occupiesSlot(effectiveBooking(row).status)) {
         continue;
       }
       if (weekdays.includes(tashkentWeekday(row.timestamp))) {

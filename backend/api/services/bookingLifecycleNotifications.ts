@@ -178,20 +178,24 @@ const TEMPLATES: Record<
       },
     },
   },
-  booking_rescheduled: {
-    barber: {
-      notificationType: 'booking_rescheduled',
+  // The barber said no to a client's new time; the old booking stands.
+  booking_reschedule_declined: {
+    client: {
+      notificationType: 'booking_declined',
       copy: {
         uz: time => ({
-          title: "Yozuv ko'chirildi",
-          body: `Yangi vaqt: ${time}.`,
+          title: "Ko'chirish rad etildi",
+          body: `Sartarosh yangi vaqtni qabul qilmadi. Yozuvingiz o'z vaqtida qoladi: ${time}.`,
         }),
         ru: time => ({
-          title: 'Запись перенесена',
-          body: `Новое время: ${time}.`,
+          title: 'Перенос отклонён',
+          body: `Барбер не принял новое время. Ваша запись остаётся на ${time}.`,
         }),
       },
     },
+  },
+  // Only the barber moves a visit this way, so only the client is told.
+  booking_rescheduled: {
     client: {
       notificationType: 'booking_rescheduled',
       copy: {

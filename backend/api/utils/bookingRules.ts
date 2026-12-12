@@ -74,6 +74,66 @@ export function effectiveBookingStatus(
     : normalizeBookingStatus(status);
 }
 
+type StoredVisit = Pick<
+  Booking,
+  'status' | 'timestamp' | 'previousTimestamp' | 'rescheduleFromStatus'
+>;
+
+export interface EffectiveBooking {
+  status: BookingStatus;
+  /** When the visit is now: the new time while a move request waits, else the agreed one. */
+  timestamp: string;
+  /** The agreed time a waiting move request still holds for the client, else null. */
+  heldTimestamp: string | null;
+  /** The barber did not answer a move request in time: the old time stands. */
+  rescheduleLapsed: boolean;
+}
+
+/**
+ * What a stored booking means right now. A client's new time is only a
+ * request: the old time stays the client's until the barber answers, and the
+ * booking falls back to it when the barber does not answer before either
+ * time comes.
+ */
+export function effectiveBooking(
+  b: StoredVisit,
+  now: number = Date.now()
+): EffectiveBooking {
+  const from = b.rescheduleFromStatus
+    ? normalizeBookingStatus(b.rescheduleFromStatus)
+    : null;
+  if (
+    from &&
+    b.previousTimestamp &&
+    normalizeBookingStatus(b.status) === 'pending_confirmation'
+  ) {
+    const firstStart = Math.min(
+      new Date(b.timestamp).getTime(),
+      new Date(b.previousTimestamp).getTime()
+    );
+    if (now < firstStart) {
+      return {
+        status: 'pending_confirmation',
+        timestamp: b.timestamp,
+        heldTimestamp: b.previousTimestamp,
+        rescheduleLapsed: false,
+      };
+    }
+    return {
+      status: from,
+      timestamp: b.previousTimestamp,
+      heldTimestamp: null,
+      rescheduleLapsed: true,
+    };
+  }
+  return {
+    status: effectiveBookingStatus(b.status, b.timestamp, now),
+    timestamp: b.timestamp,
+    heldTimestamp: null,
+    rescheduleLapsed: false,
+  };
+}
+
 /** Whether a booking in this status occupies the barber's time. */
 export function occupiesSlot(status: BookingStatus): boolean {
   return status !== 'cancelled' && status !== 'declined';
