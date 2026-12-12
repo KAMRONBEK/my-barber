@@ -43,6 +43,7 @@ export interface Booking {
   rescheduleFromStatus?: BookingStatus | null;
   /** True while such a request is stored; lets the old time be found by barber. */
   rescheduleOpen?: boolean;
+  requestKey?: string;
   cancelledBy?: CancellationParty | null;
   completedAt?: string | null;
   /** Sum of service prices at completion time (minor units, e.g. UZS) */
@@ -79,6 +80,8 @@ export interface BookingCreateRequest {
   clientId: string;
   serviceIds: string[];
   timestamp: string;
+  /** Sent by the app; the same value again is the same request, not a new one. */
+  requestKey?: string;
 }
 
 export interface BookingDetails {

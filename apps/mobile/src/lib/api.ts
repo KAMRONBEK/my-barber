@@ -68,7 +68,10 @@ api.interceptors.response.use(
     return r;
   },
   async (err: AxiosError) => {
-    if (endsSession(err)) {
+    // An answer to a token already replaced says nothing about the current one.
+    const sent = err.config?.headers?.['Authorization'];
+    const current = useAuthStore.getState().token;
+    if (endsSession(err) && (!sent || sent === `Bearer ${current}`)) {
       const { clearSession, status } = useAuthStore.getState();
       if (status === 'authenticated') {
         await clearSession();
@@ -363,6 +366,12 @@ export async function createBooking(
   const r = await api.post<OkData<{ booking: BookingContract; services: string[] }>>(
     '/client/bookings',
     body,
+    // Tapping again after a lost answer asks for the same booking, not another.
+    {
+      headers: {
+        'Idempotency-Key': [body.barberId, body.timestamp, ...body.serviceIds].join('|'),
+      },
+    },
   );
   return r.data.data.booking;
 }
@@ -533,6 +542,14 @@ export async function getBarberBookings(
 ): Promise<BarberBookingDetail[]> {
   const r = await api.get<OkData<BarberBookingDetail[]>>('/barber/bookings', {
     params: date ? { date } : undefined,
+  });
+  return r.data.data ?? [];
+}
+
+/** Only what waits for an answer or was refused: the requests screen and its badge. */
+export async function getBarberRequests(): Promise<BarberBookingDetail[]> {
+  const r = await api.get<OkData<BarberBookingDetail[]>>('/barber/bookings', {
+    params: { view: 'requests' },
   });
   return r.data.data ?? [];
 }

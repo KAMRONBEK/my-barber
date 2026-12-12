@@ -1,3 +1,4 @@
+import { forgetPasswordStamp } from './sessionRevocation';
 import { bookedService } from '../utils/bookedService';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
@@ -178,6 +179,7 @@ export class ClientServiceClass {
             updatedAt: new Date(),
           }),
       });
+      forgetPasswordStamp('client', id);
 
       logger.info('Client credentials updated successfully', { clientId: id });
     } catch (error) {

@@ -199,6 +199,24 @@ export class BookingServiceClass {
     if (busy.length > 0) throw new BookingError('SLOT_TAKEN');
   }
 
+  /** The unanswered request this one repeats, or null. */
+  private async sameRequest(
+    tx: Transaction,
+    { clientId, requestKey }: BookingCreateRequest
+  ): Promise<string | null> {
+    if (!requestKey) return null;
+    const rows = await tx.get(
+      this.firestore
+        .collection(COLLECTIONS.BOOKINGS)
+        .where('clientId', '==', clientId)
+        .where('status', '==', 'pending_confirmation')
+    );
+    const match = rows.docs.find(
+      doc => (doc.data() as Booking).requestKey === requestKey
+    );
+    return match?.id ?? null;
+  }
+
   /**
    * Every unanswered request holds a slot, so one account cannot fill a
    * calendar with them.
@@ -249,7 +267,8 @@ export class BookingServiceClass {
       }
 
       const timestamp = parseStartTime(bookingData.timestamp);
-      const bookingId = uuidv4();
+      let bookingId = uuidv4();
+      let repeated = false;
       const { barberId, clientId, serviceIds } = bookingData;
 
       // The per-barber lock document makes concurrent requests conflict, so two
@@ -293,6 +312,14 @@ export class BookingServiceClass {
         if (!fitsWorkingHours(timestamp, duration, barberData?.workingHours)) {
           throw new BookingError('OUTSIDE_WORKING_HOURS');
         }
+        // The app retries when an answer is lost: the same request again is
+        // the booking already made, not a taken slot.
+        const same = await this.sameRequest(tx, bookingData);
+        if (same) {
+          bookingId = same;
+          repeated = true;
+          return;
+        }
         await this.assertSlotFree(tx, barberId, timestamp, duration);
         await this.assertRequestsLeft(tx, clientId, barberId);
 
@@ -301,6 +328,9 @@ export class BookingServiceClass {
           barberId,
           clientId,
           timestamp,
+          ...(bookingData.requestKey
+            ? { requestKey: bookingData.requestKey }
+            : {}),
           status: 'pending_confirmation',
           declineReason: null,
           cancellationReason: null,
@@ -324,6 +354,8 @@ export class BookingServiceClass {
         }
         tx.set(lockRef, { updatedAt: new Date() });
       });
+
+      if (repeated) return bookingId;
 
       await this.settleLifecycleNotifications('booking_created', bookingId);
 
@@ -978,12 +1010,13 @@ export class BookingServiceClass {
 
     // Pre-filter on raw document status before the expensive per-booking enrichment,
     // so getBookingById is only called for docs that will actually appear in the page.
+    const scanned = snapshot.docs.slice(0, fetchLimit);
     const candidateDocs = statusFilter
-      ? snapshot.docs.filter((d: QueryDocumentSnapshot) => {
+      ? scanned.filter((d: QueryDocumentSnapshot) => {
           const row = d.data() as Booking;
           return statusFilter.includes(effectiveBooking(row).status);
         })
-      : snapshot.docs;
+      : scanned;
 
     const hasMore = candidateDocs.length > limit;
     const docs = candidateDocs.slice(0, limit);
@@ -999,9 +1032,14 @@ export class BookingServiceClass {
       items.push(item);
     }
 
+    // Rows left unread also mean more, even when the filter left a short page.
     let next_cursor: string | null = null;
-    if (hasMore && docs.length > 0) {
-      const last = docs[docs.length - 1];
+    const last = hasMore
+      ? docs[docs.length - 1]
+      : snapshot.docs.length > fetchLimit
+        ? scanned[scanned.length - 1]
+        : undefined;
+    if (last) {
       const data = last.data() as Booking;
       next_cursor = this.encodeBookingHistoryCursor(data.timestamp, last.id);
     }

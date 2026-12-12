@@ -38,3 +38,11 @@ export function renewSession(
     })
   );
 }
+
+/** A fresh token for the caller, whose old one the new password just voided. */
+export function reissueSession(res: Response, claims: object): void {
+  res.setHeader(
+    'X-Session-Token',
+    jwt.sign(claims, config.jwtSecret, { expiresIn: SESSION_TTL })
+  );
+}

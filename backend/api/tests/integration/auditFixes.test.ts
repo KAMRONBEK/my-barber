@@ -1193,4 +1193,37 @@ describe('logic audit 2026-12', () => {
     expect(list.body.data[0].phone).toBeUndefined();
     expect(one.body.data.phone).toBeUndefined();
   });
+
+  it('answers a repeated request with the booking already made', async () => {
+    const send = () => book(AT_10).set('Idempotency-Key', 'k1').expect(201);
+    const first = await send();
+    const again = await send();
+    expect(again.body.data.booking.id).toBe(first.body.data.booking.id);
+  });
+
+  it('signs out sessions opened before the password changed', async () => {
+    const old = jwt.sign(
+      {
+        id: CLIENT,
+        username: 'u',
+        type: 'client',
+        iat: Math.floor(Date.now() / 1000) - 60,
+      },
+      config.jwtSecret,
+      { expiresIn: '7d' }
+    );
+    const res = await request(app)
+      .post('/client/update-credentials')
+      .set('Authorization', `Bearer ${old}`)
+      .send({ username: 'newname', password: 'a-long-password-1' })
+      .expect(200);
+    await request(app)
+      .get('/client/getMe')
+      .set('Authorization', `Bearer ${old}`)
+      .expect(401);
+    await request(app)
+      .get('/client/getMe')
+      .set('Authorization', `Bearer ${res.headers['x-session-token']}`)
+      .expect(200);
+  });
 });
