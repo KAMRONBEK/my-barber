@@ -3,6 +3,7 @@
 import { isAxiosError } from 'axios';
 
 const BY_CODE: Record<string, string> = {
+  TOO_MANY_REQUESTS: 'bookingErrors.tooManyRequests',
   SLOT_TAKEN: 'bookingErrors.slotTaken',
   PAST_TIME: 'bookingErrors.pastTime',
   INVALID_TIME: 'bookingErrors.pastTime',

@@ -42,6 +42,9 @@ import {
 import { isPublicBarber } from '../utils/barberVisibility';
 
 const HOUR_MS = 60 * 60_000;
+/** Unanswered requests a client may have at once: with one barber, and in all. */
+const PENDING_PER_BARBER = 2;
+const PENDING_PER_CLIENT = 5;
 /** Allows for clock drift between the phone and the server. */
 const PAST_GRACE_MS = 60_000;
 
@@ -196,6 +199,33 @@ export class BookingServiceClass {
     if (busy.length > 0) throw new BookingError('SLOT_TAKEN');
   }
 
+  /**
+   * Every unanswered request holds a slot, so one account cannot fill a
+   * calendar with them.
+   */
+  private async assertRequestsLeft(
+    tx: Transaction,
+    clientId: string,
+    barberId: string
+  ): Promise<void> {
+    const rows = await tx.get(
+      this.firestore
+        .collection(COLLECTIONS.BOOKINGS)
+        .where('clientId', '==', clientId)
+        .where('status', '==', 'pending_confirmation')
+    );
+    const waiting = rows.docs
+      .map(doc => doc.data() as Booking)
+      .filter(row => effectiveBooking(row).status === 'pending_confirmation');
+    const withBarber = waiting.filter(row => row.barberId === barberId);
+    if (
+      waiting.length >= PENDING_PER_CLIENT ||
+      withBarber.length >= PENDING_PER_BARBER
+    ) {
+      throw new BookingError('TOO_MANY_REQUESTS');
+    }
+  }
+
   /** A blocked client keeps their data but cannot take barbers' time. */
   private async assertClientNotBlocked(clientId: string): Promise<void> {
     const doc = await this.firestore
@@ -264,6 +294,7 @@ export class BookingServiceClass {
           throw new BookingError('OUTSIDE_WORKING_HOURS');
         }
         await this.assertSlotFree(tx, barberId, timestamp, duration);
+        await this.assertRequestsLeft(tx, clientId, barberId);
 
         const booking: Booking = {
           id: bookingId,

@@ -7,6 +7,7 @@ const BOOKING_ERRORS = {
   DAY_OFF: [400, 'Barber does not work on this day'],
   INVALID_SERVICES: [400, 'Selected services are not offered by this barber'],
   BARBER_NOT_AVAILABLE: [404, 'Barber is not available for booking'],
+  TOO_MANY_REQUESTS: [409, 'Too many requests are waiting for an answer'],
   SLOT_TAKEN: [409, 'This time is already booked'],
   NOT_STARTED: [409, 'Booking has not started yet'],
   RESCHEDULE_TOO_LATE: [409, 'Too late to move this booking'],

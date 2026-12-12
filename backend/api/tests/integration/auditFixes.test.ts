@@ -19,6 +19,7 @@ const CLIENT = 'af-client';
 const AT_10 = '2099-03-02T05:00:00.000Z';
 const AT_10_30 = '2099-03-02T05:30:00.000Z';
 const AT_12 = '2099-03-02T07:00:00.000Z';
+const AT_16 = '2099-03-02T11:00:00.000Z';
 
 function seedBarber(id: string, extra: Record<string, unknown> = {}) {
   seedDoc(COLLECTIONS.BARBERS, id, {
@@ -1121,5 +1122,12 @@ describe('logic audit 2026-12', () => {
     const row = await bookingService.getBookingById(res.body.data.booking.id);
     expect(row?.status).toBe('cancelled');
     expect(row?.cancelledBy).toBe('barber');
+  });
+
+  it('stops a third unanswered request to one barber', async () => {
+    await book(AT_10).expect(201);
+    await book(AT_16).expect(201);
+    const res = await book(AT_12).expect(409);
+    expect(res.body.code).toBe('TOO_MANY_REQUESTS');
   });
 });

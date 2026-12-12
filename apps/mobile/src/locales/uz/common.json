@@ -599,7 +599,8 @@
     "changed": "Yozuv holati o'zgargan. Ro'yxat yangilandi.",
     "dayOff": "Bu kuni sartarosh ishlamaydi. Boshqa kunni tanlang.",
     "rescheduleTooLate": "Yozuvni boshlanishidan kamida 3 soat oldin ko'chirish mumkin. Sartarosh bilan bog'laning.",
-    "rescheduleLimit": "Bu yozuv allaqachon ko'chirilgan. Ikkinchi marta ko'chirib bo'lmaydi: yozuvni bekor qiling yoki sartarosh bilan bog'laning."
+    "rescheduleLimit": "Bu yozuv allaqachon ko'chirilgan. Ikkinchi marta ko'chirib bo'lmaydi: yozuvni bekor qiling yoki sartarosh bilan bog'laning.",
+    "tooManyRequests": "Javob kutayotgan arizalaringiz bor. Javobni kuting yoki bittasini bekor qiling."
   },
   "review": {
     "title": "Sharh",
