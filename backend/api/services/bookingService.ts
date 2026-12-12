@@ -1025,6 +1025,15 @@ export class BookingServiceClass {
     return startsAt - now <= beforeMs && now - startsAt <= afterMs;
   }
 
+  /** The earliest and latest start times the check-in window can hold. */
+  private arrivalFrom(): string {
+    return new Date(Date.now() - 20 * 60_000).toISOString();
+  }
+
+  private arrivalTo(): string {
+    return new Date(Date.now() + 10 * 60_000).toISOString();
+  }
+
   /** Bookings for this client that are due for an arrival check-in and unanswered. */
   async listArrivalPendingForClient(
     clientId: string
@@ -1032,6 +1041,10 @@ export class BookingServiceClass {
     const snapshot = await this.firestore
       .collection(COLLECTIONS.BOOKINGS)
       .where('clientId', '==', clientId)
+      // Only visits near now: polled every few seconds, so never the history.
+      .where('timestamp', '>=', this.arrivalFrom())
+      .where('timestamp', '<=', this.arrivalTo())
+      .orderBy('timestamp', 'desc')
       .get();
 
     const pendingDocs = snapshot.docs.filter(d => {
@@ -1059,6 +1072,10 @@ export class BookingServiceClass {
     const snapshot = await this.firestore
       .collection(COLLECTIONS.BOOKINGS)
       .where('barberId', '==', barberId)
+      // Only visits near now: polled every few seconds, so never the history.
+      .where('timestamp', '>=', this.arrivalFrom())
+      .where('timestamp', '<=', this.arrivalTo())
+      .orderBy('timestamp', 'asc')
       .get();
 
     const pendingDocs = snapshot.docs.filter(d => {
