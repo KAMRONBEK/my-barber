@@ -1112,4 +1112,14 @@ describe('logic audit 2026-12', () => {
       .get();
     expect(links.docs).toHaveLength(1);
   });
+
+  it('cancels the visits ahead when the barber is suspended', async () => {
+    const res = await book(AT_10).expect(201);
+    const { cancelUpcomingBookings } =
+      await import('../../services/upcomingBookings');
+    await cancelUpcomingBookings('barber', BARBER, 'barber_unavailable');
+    const row = await bookingService.getBookingById(res.body.data.booking.id);
+    expect(row?.status).toBe('cancelled');
+    expect(row?.cancelledBy).toBe('barber');
+  });
 });

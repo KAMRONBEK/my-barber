@@ -1,7 +1,7 @@
+import { cancelUpcomingBookings } from './upcomingBookings';
 import type { DocumentReference } from 'firebase-admin/firestore';
 import { db, COLLECTIONS } from '../config/database';
 import { logger } from '../utils/logger';
-import { bookingService } from './bookingService';
 import { fileStorageService } from './fileStorage';
 
 export type AccountKind = 'client' | 'barber';
@@ -34,7 +34,7 @@ export class AccountDeletionServiceClass {
       images?: string[];
     };
 
-    await this.cancelUpcomingBookings(kind, id);
+    await cancelUpcomingBookings(kind, id, 'account_deleted');
 
     if (kind === 'client') {
       await this.deleteReviewsWrittenBy(id);
@@ -63,28 +63,6 @@ export class AccountDeletionServiceClass {
     await batch.commit();
 
     logger.info('Account deleted', { kind, id });
-  }
-
-  private async cancelUpcomingBookings(
-    kind: AccountKind,
-    id: string
-  ): Promise<void> {
-    const snap = await this.firestore
-      .collection(COLLECTIONS.BOOKINGS)
-      .where(kind === 'client' ? 'clientId' : 'barberId', '==', id)
-      .get();
-    const now = Date.now();
-
-    for (const doc of snap.docs) {
-      const timestamp = new Date(doc.data().timestamp as string).getTime();
-      if (!(timestamp > now)) continue;
-      try {
-        await bookingService.cancelBooking(kind, id, doc.id, 'account_deleted');
-      } catch (error) {
-        // Already finished or cancelled: nothing to tell anyone.
-        if ((error as Error).message !== 'INVALID_STATE') throw error;
-      }
-    }
   }
 
   /** Each deleted review also leaves the barber's rating. */
