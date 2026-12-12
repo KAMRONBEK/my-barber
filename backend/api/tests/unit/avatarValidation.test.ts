@@ -19,7 +19,7 @@ describe('HEAD-based legacy avatar validation (Firebase public URLs)', () => {
     jest.restoreAllMocks();
   });
 
-  it('getAllBarbers clears stale avatar when storage returns false', async () => {
+  it('getAllBarbers neither asks storage nor writes on a read', async () => {
     seedDoc(COLLECTIONS.BARBERS, 'av-b1', {
       id: 'av-b1',
       username: 'av-b1',
@@ -35,10 +35,11 @@ describe('HEAD-based legacy avatar validation (Firebase public URLs)', () => {
     });
 
     const out = await barberService.getAllBarbers(0, 10);
-    expect(out.barbers[0].avatar).toBeUndefined();
+    expect(out.barbers).toHaveLength(1);
+    expect(global.fetch).not.toHaveBeenCalled();
 
     const after = await barberService.getBarberById('av-b1');
-    expect(after?.avatar).toBeNull();
+    expect(after?.avatar).toBe(STALE_AVATAR);
   });
 
   it('getBarberWithServices clears stale avatar similarly', async () => {

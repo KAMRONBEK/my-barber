@@ -1,3 +1,4 @@
+import { bookedService, snapshotOf } from '../utils/bookedService';
 import {
   FieldValue,
   QueryDocumentSnapshot,
@@ -41,6 +42,9 @@ import {
 import { isPublicBarber } from '../utils/barberVisibility';
 
 const HOUR_MS = 60 * 60_000;
+/** Unanswered requests a client may have at once: with one barber, and in all. */
+const PENDING_PER_BARBER = 2;
+const PENDING_PER_CLIENT = 5;
 /** Allows for clock drift between the phone and the server. */
 const PAST_GRACE_MS = 60_000;
 
@@ -87,10 +91,7 @@ export class BookingServiceClass {
         .collection(COLLECTIONS.BARBER_SERVICES)
         .doc(row.serviceId)
         .get();
-      if (serviceDetails.exists) {
-        const p = serviceDetails.data()?.price;
-        if (typeof p === 'number') total += p;
-      }
+      total += bookedService(row, serviceDetails.data())?.price ?? 0;
     }
     return total;
   }
@@ -111,7 +112,7 @@ export class BookingServiceClass {
           .collection(COLLECTIONS.BARBER_SERVICES)
           .doc(link.data().serviceId)
       );
-      rows.push((service.data() as { durationMinutes?: number }) ?? {});
+      rows.push(bookedService(link.data(), service.data()) ?? {});
     }
     return rows;
   }
@@ -198,6 +199,33 @@ export class BookingServiceClass {
     if (busy.length > 0) throw new BookingError('SLOT_TAKEN');
   }
 
+  /**
+   * Every unanswered request holds a slot, so one account cannot fill a
+   * calendar with them.
+   */
+  private async assertRequestsLeft(
+    tx: Transaction,
+    clientId: string,
+    barberId: string
+  ): Promise<void> {
+    const rows = await tx.get(
+      this.firestore
+        .collection(COLLECTIONS.BOOKINGS)
+        .where('clientId', '==', clientId)
+        .where('status', '==', 'pending_confirmation')
+    );
+    const waiting = rows.docs
+      .map(doc => doc.data() as Booking)
+      .filter(row => effectiveBooking(row).status === 'pending_confirmation');
+    const withBarber = waiting.filter(row => row.barberId === barberId);
+    if (
+      waiting.length >= PENDING_PER_CLIENT ||
+      withBarber.length >= PENDING_PER_BARBER
+    ) {
+      throw new BookingError('TOO_MANY_REQUESTS');
+    }
+  }
+
   /** A blocked client keeps their data but cannot take barbers' time. */
   private async assertClientNotBlocked(clientId: string): Promise<void> {
     const doc = await this.firestore
@@ -266,6 +294,7 @@ export class BookingServiceClass {
           throw new BookingError('OUTSIDE_WORKING_HOURS');
         }
         await this.assertSlotFree(tx, barberId, timestamp, duration);
+        await this.assertRequestsLeft(tx, clientId, barberId);
 
         const booking: Booking = {
           id: bookingId,
@@ -286,11 +315,11 @@ export class BookingServiceClass {
           this.firestore.collection(COLLECTIONS.BOOKINGS).doc(bookingId),
           booking
         );
-        for (const serviceId of serviceIds) {
+        for (const [index, serviceId] of serviceIds.entries()) {
           const joinId = uuidv4();
           tx.set(
             this.firestore.collection(COLLECTIONS.BOOKING_SERVICES).doc(joinId),
-            { id: joinId, bookingId, serviceId }
+            { id: joinId, bookingId, serviceId, ...snapshotOf(services[index]) }
           );
         }
         tx.set(lockRef, { updatedAt: new Date() });
@@ -400,14 +429,15 @@ export class BookingServiceClass {
           .doc(row.serviceId)
           .get();
 
-        if (serviceDetails.exists) {
-          const service = serviceDetails.data();
+        const service = serviceDetails.data();
+        const booked = bookedService(row, service);
+        if (booked) {
           services.push({
-            id: service?.id,
-            barberId: service?.barberId,
-            name: service?.name,
-            price: service?.price,
-            durationMinutes: service?.durationMinutes,
+            id: service?.id ?? row.serviceId,
+            barberId: service?.barberId ?? bookingData.barberId,
+            name: booked.name ?? '',
+            price: booked.price ?? 0,
+            durationMinutes: booked.durationMinutes,
           });
         }
       }
@@ -813,6 +843,48 @@ export class BookingServiceClass {
     return this.getBookingById(bookingId);
   }
 
+  /**
+   * Writes down the requests whose time passed without an answer and tells the
+   * client. Reading already treats them as over; this is what sends the push.
+   * Run on a schedule. Returns how many were closed.
+   */
+  async closeUnansweredRequests(now: number = Date.now()): Promise<number> {
+    const waiting = await this.firestore
+      .collection(COLLECTIONS.BOOKINGS)
+      .where('status', '==', 'pending_confirmation')
+      .get();
+
+    let closed = 0;
+    for (const doc of waiting.docs) {
+      const kind = await this.firestore.runTransaction(async tx => {
+        const snap = await tx.get(this.bookingRef(doc.id));
+        const row = snap.data() as Booking | undefined;
+        // Answered or cancelled since the query.
+        if (row?.status !== 'pending_confirmation') return null;
+        const state = effectiveBooking(row, now);
+        if (state.status === 'pending_confirmation') return null;
+        const move = state.rescheduleLapsed;
+        tx.update(this.bookingRef(doc.id), {
+          status: state.status,
+          ...(move
+            ? this.closeReschedule(state)
+            : { cancellationReason: EXPIRED_REASON }),
+          updatedAt: new Date(),
+        });
+        // News a day old is noise: close those quietly.
+        const asked = new Date(row.timestamp).getTime();
+        if (now - asked > 24 * HOUR_MS) return 'quiet';
+        return move ? 'booking_reschedule_expired' : 'booking_expired';
+      });
+      if (!kind) continue;
+      closed += 1;
+      if (kind !== 'quiet') {
+        await this.settleLifecycleNotifications(kind, doc.id);
+      }
+    }
+    return closed;
+  }
+
   private encodeBookingHistoryCursor(timestamp: string, id: string): string {
     return Buffer.from(`${timestamp}|${id}`, 'utf8').toString('base64url');
   }
@@ -953,6 +1025,15 @@ export class BookingServiceClass {
     return startsAt - now <= beforeMs && now - startsAt <= afterMs;
   }
 
+  /** The earliest and latest start times the check-in window can hold. */
+  private arrivalFrom(): string {
+    return new Date(Date.now() - 20 * 60_000).toISOString();
+  }
+
+  private arrivalTo(): string {
+    return new Date(Date.now() + 10 * 60_000).toISOString();
+  }
+
   /** Bookings for this client that are due for an arrival check-in and unanswered. */
   async listArrivalPendingForClient(
     clientId: string
@@ -960,6 +1041,10 @@ export class BookingServiceClass {
     const snapshot = await this.firestore
       .collection(COLLECTIONS.BOOKINGS)
       .where('clientId', '==', clientId)
+      // Only visits near now: polled every few seconds, so never the history.
+      .where('timestamp', '>=', this.arrivalFrom())
+      .where('timestamp', '<=', this.arrivalTo())
+      .orderBy('timestamp', 'desc')
       .get();
 
     const pendingDocs = snapshot.docs.filter(d => {
@@ -987,6 +1072,10 @@ export class BookingServiceClass {
     const snapshot = await this.firestore
       .collection(COLLECTIONS.BOOKINGS)
       .where('barberId', '==', barberId)
+      // Only visits near now: polled every few seconds, so never the history.
+      .where('timestamp', '>=', this.arrivalFrom())
+      .where('timestamp', '<=', this.arrivalTo())
+      .orderBy('timestamp', 'asc')
       .get();
 
     const pendingDocs = snapshot.docs.filter(d => {

@@ -8,6 +8,7 @@ import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { BackButton } from '../src/atoms/BackButton';
+import { Button } from '../src/atoms/Button';
 import { Icon } from '../src/atoms/Icon';
 import { PressableScale } from '../src/atoms/PressableScale';
 import { Text } from '../src/atoms/Text';
@@ -94,15 +95,26 @@ export default function SelectRoleScreen() {
           </Animated.View>
         ))}
       </View>
+
+      <View style={styles.browse}>
+        <Button
+          label={t('selectRole.browse')}
+          variant="dark"
+          fullWidth
+          onPress={() => router.push('/browse' as any)}
+          testID="browse-barbers"
+        />
+      </View>
     </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  browse: { paddingHorizontal: 20, paddingBottom: 56 },
   head: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 22 },
   title: { marginTop: 4, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
-  cards: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 32 },
-  cell: { flex: 1 },
+  cards: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 16 },
+  cell: { flex: 1, maxHeight: 210 },
   card: { flex: 1, borderRadius: 24, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   cardInner: { flex: 1, padding: 24 },
   iconWrap: {

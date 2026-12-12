@@ -1,7 +1,13 @@
+import { barberService } from '../services/barberService';
 import { Router, Request, Response } from 'express';
 import { query, param, validationResult } from 'express-validator';
 import { SERVICE_CATALOG_DEFAULT } from '../services/catalog';
 import { reviewService } from '../services/reviewService';
+
+const withoutPhone = <T extends { phone?: unknown }>({
+  phone: _phone,
+  ...barber
+}: T) => barber;
 
 const router = Router();
 
@@ -64,5 +70,30 @@ router.get(
     }
   }
 );
+
+// Barbers for someone without an account. No phone numbers: a number is all it
+// takes to target that account, so only signed-in clients see it.
+router.get('/public/barbers', async (req: Request, res: Response) => {
+  try {
+    const page = Math.max(parseInt(String(req.query.page), 10) || 0, 0);
+    const limit = Math.min(parseInt(String(req.query.limit), 10) || 50, 50);
+    const { barbers } = await barberService.getAllBarbers(page, limit);
+    res.json({ ok: true, data: barbers.map(withoutPhone) });
+  } catch (error) {
+    res.status(500).json({ ok: false, error: 'Internal server error' });
+  }
+});
+
+router.get('/public/barbers/:id', async (req: Request, res: Response) => {
+  try {
+    const barber = await barberService.getPublicBarber(req.params.id);
+    if (!barber) {
+      return res.status(404).json({ ok: false, error: 'Barber not found' });
+    }
+    res.json({ ok: true, data: withoutPhone(barber) });
+  } catch (error) {
+    res.status(500).json({ ok: false, error: 'Internal server error' });
+  }
+});
 
 export default router;

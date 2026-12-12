@@ -14,7 +14,7 @@ import {
 import { Pager } from '../molecules/Pager';
 import { useTabScrollTop } from '../hooks/useTabScrollTop';
 import { popup } from '../lib/popup';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadErrorKey } from '../lib/loadError';
 import { hapticWarning } from '../lib/haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -33,7 +33,7 @@ import { BookingListSkeleton } from '../molecules/BookingListSkeleton';
 import { ScreenLayout } from '../templates/ScreenLayout';
 import { TAB_BAR_PILL_HEIGHT, TAB_BAR_BOTTOM_OFFSET } from '../navigation/GlassTabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cancelBooking, getBarbers } from '../lib/api';
+import { cancelBooking, getBarber, getBarbers } from '../lib/api';
 import { cancelArrivalCheckin } from '../lib/arrivalNotifications';
 import {
   PAST_QUERY_KEY,
@@ -252,26 +252,32 @@ export const BookingHistoryScreen: React.FC = () => {
   }
 
   // Shares BarberShopScreen/HomeScreen's query key/cache — used only to
-  // resolve barber_id -> display name (there's no get-barber-by-id endpoint).
+  // resolve barber_id -> display name see below for those not on it.
   const barbersQuery = useQuery({
     queryKey: queryKeys.barbers,
     queryFn: () => getBarbers(0, 50),
     staleTime: STALE.banner,
   });
-  const barberById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const b of barbersQuery.data ?? []) {
-      map.set(b.id, `${b.firstName} ${b.lastName}`.trim());
-    }
-    return map;
-  }, [barbersQuery.data]);
-  const phoneByBarber = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const b of barbersQuery.data ?? []) {
-      if (b.phone) map.set(b.id, b.phone);
-    }
-    return map;
-  }, [barbersQuery.data]);
+  // Barbers past the first page of the list are asked for one by one.
+  const unlisted = barbersQuery.data
+    ? [...(upcomingQuery.data ?? []), ...(pastQuery.data ?? [])]
+        .map((i) => i.barber_id)
+        .filter((id, at, all) => all.indexOf(id) === at)
+        .filter((id) => !barbersQuery.data.some((b) => b.id === id))
+    : [];
+  const unlistedQueries = useQueries({
+    queries: unlisted.map((id) => ({
+      queryKey: [...queryKeys.barbers, id],
+      queryFn: () => getBarber(id),
+      staleTime: STALE.banner,
+    })),
+  });
+  const barbers = [
+    ...(barbersQuery.data ?? []),
+    ...unlistedQueries.flatMap((q) => (q.data ? [q.data] : [])),
+  ];
+  const barberById = new Map(barbers.map((b) => [b.id, `${b.firstName} ${b.lastName}`.trim()]));
+  const phoneByBarber = new Map(barbers.flatMap((b) => (b.phone ? [[b.id, b.phone]] : [])));
 
   // Move expired-pending bookings out of "upcoming" (where the backend
   // leaves them forever) and into "past" (where they actually belong,

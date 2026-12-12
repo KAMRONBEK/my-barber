@@ -3,6 +3,7 @@
 // changes on the tap itself; a failed request puts it back.
 
 import { useRef } from 'react';
+import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addFavoriteBarber,
@@ -30,6 +31,7 @@ const MUTATION_KEY = ['favorite-toggle'] as const;
 
 export function useFavoriteBarbers(): UseFavoriteBarbersResult {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const token = useAuthStore((s) => s.token);
   // One request per barber at a time, so the server sees taps in order.
   const inFlight = useRef(new Set<string>());
@@ -75,6 +77,11 @@ export function useFavoriteBarbers(): UseFavoriteBarbersResult {
   });
 
   function toggleFavorite(barberId: string) {
+    // Saving a barber needs an account.
+    if (!token) {
+      router.push('/(auth)/signup' as any);
+      return;
+    }
     if (inFlight.current.has(barberId)) return;
     inFlight.current.add(barberId);
     mutation.mutate({ barberId, saved: !favoriteIds.has(barberId) });

@@ -57,6 +57,8 @@ interface AuthState {
   barber: BarberProfile | null;
   role: UserRole | null;
   hydrate: () => Promise<void>;
+  /** Stores the replacement the server sent for a day-old token. */
+  renewToken: (previous: string, next: string) => Promise<void>;
   signIn: (
     token: string,
     user: ClientProfile | BarberProfile,
@@ -68,7 +70,7 @@ interface AuthState {
   clearSession: () => Promise<void>; // called by 401 interceptor
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'unknown',
   token: null,
   client: null,
@@ -106,7 +108,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
+  renewToken: async (previous, next) => {
+    // Signed out or switched account while the answer was on its way.
+    if (get().token !== previous) return;
+    set({ token: next });
+    await setItem(STORAGE_KEYS.jwt, next);
+  },
+
   signIn: async (token, user, role) => {
+    // A list read without an account has no phone numbers.
+    queryClient.removeQueries({ queryKey: ['barbers'] });
     await useEntryStore.getState().rememberAccount(role);
     await setItem(STORAGE_KEYS.jwt, token);
     await setItem(STORAGE_KEYS.role, role);

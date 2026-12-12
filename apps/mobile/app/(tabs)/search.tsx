@@ -38,7 +38,7 @@ const FILTER_LABELS: Record<BarberFilter, string> = {
   open: 'search.filterOpen',
 };
 
-export default function SearchScreen() {
+export default function SearchScreen({ header }: { header?: React.ReactNode }) {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
   const { t } = useTranslation();
@@ -86,6 +86,7 @@ export default function SearchScreen() {
 
   return (
     <ScreenLayout>
+      {header}
       {/* Display title header */}
       <View style={styles.titleWrap}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>

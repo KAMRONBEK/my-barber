@@ -59,7 +59,14 @@ export function endsSession(err: Pick<AxiosError, 'response' | 'config'>): boole
 }
 
 api.interceptors.response.use(
-  (r) => r,
+  async (r) => {
+    const next = r.headers?.['x-session-token'];
+    const sent = r.config.headers?.['Authorization'];
+    if (typeof next === 'string' && typeof sent === 'string') {
+      await useAuthStore.getState().renewToken(sent.replace('Bearer ', ''), next);
+    }
+    return r;
+  },
   async (err: AxiosError) => {
     if (endsSession(err)) {
       const { clearSession, status } = useAuthStore.getState();
@@ -240,12 +247,17 @@ interface BarberListPayload {
   total?: number;
 }
 
+/** Without an account the open list is read; it carries no phone numbers. */
+function barbersPath(): string {
+  return useAuthStore.getState().token ? '/client/barbers' : '/public/barbers';
+}
+
 export async function getBarbers(
   page = 0,
   limit = 50,
 ): Promise<ApiBarberFull[]> {
   try {
-    const r = await api.get<OkData<ApiBarberFull[]>>('/client/barbers', {
+    const r = await api.get<OkData<ApiBarberFull[]>>(barbersPath(), {
       params: { page, limit },
     });
     return r.data.data ?? [];
@@ -260,6 +272,17 @@ export async function getBarbers(
       });
       return r.data.data?.barbers ?? [];
     }
+    throw err;
+  }
+}
+
+/** One barber, for those past the first page of the list. Null when not available. */
+export async function getBarber(id: string): Promise<ApiBarberFull | null> {
+  try {
+    const r = await api.get<OkData<ApiBarberFull>>(`${barbersPath()}/${id}`);
+    return r.data.data;
+  } catch (err) {
+    if (isAxiosError(err) && err.response?.status === 404) return null;
     throw err;
   }
 }

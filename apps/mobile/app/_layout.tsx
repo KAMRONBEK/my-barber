@@ -283,6 +283,9 @@ export default function RootLayout() {
       }
 
       if (status === 'unauthenticated') {
+        // Barbers can be looked at without an account; booking asks for one.
+        const browsing = ['browse', 'barber', 'barbers-map'].includes(segments[0] as string);
+        if (browsing) return;
         if (!seenOnboarding) {
           if (!onOnboarding) router.replace('/select-role');
         } else if (

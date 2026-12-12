@@ -67,6 +67,8 @@ export interface Config {
   otpMockReset: boolean;
   /** When set, rate limiting uses Redis so limits apply across all serverless instances (e.g. Vercel). */
   redisUrl?: string;
+  /** Lets the scheduler call /tasks/*. Unset: those routes do not exist. */
+  cronSecret?: string;
   awsRegion: string;
   awsAccessKeyId: string;
   awsSecretAccessKey: string;
@@ -169,6 +171,7 @@ function validateConfig(): Config {
     otpRequired: process.env.OTP_REQUIRED === 'true',
     otpMockReset: process.env.OTP_MOCK_RESET !== 'false',
     redisUrl: process.env.REDIS_URL?.trim() || undefined,
+    cronSecret: process.env.CRON_SECRET?.trim() || undefined,
     awsRegion: process.env.AWS_REGION!,
     awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,

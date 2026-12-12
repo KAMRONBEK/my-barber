@@ -1,3 +1,4 @@
+import { cancelUpcomingBookings } from '../services/upcomingBookings';
 import { Router, Request, Response } from 'express';
 import { body, param, query, validationResult } from 'express-validator';
 import { barberService } from '../services/barberService';
@@ -262,6 +263,15 @@ router.patch(
           decidedBy: (req as AdminAuthRequest).adminAuth?.subjectId,
         }
       );
+      // A barber who may no longer work cannot keep the visits people booked.
+      // Run on every save, so a half-finished earlier run is completed.
+      if (req.body.status !== 'approved') {
+        await cancelUpcomingBookings(
+          'barber',
+          req.params.barberId,
+          'barber_unavailable'
+        );
+      }
       // Awaited: the function may be frozen as soon as the response is sent.
       // Saving the same status again only edits the note; nobody is told twice.
       if (before !== req.body.status) {

@@ -178,6 +178,37 @@ const TEMPLATES: Record<
       },
     },
   },
+  // Nobody answered before the time came.
+  booking_expired: {
+    client: {
+      notificationType: 'booking_cancelled',
+      copy: {
+        uz: time => ({
+          title: 'Ariza javobsiz qoldi',
+          body: `Sartarosh javob bermadi, ${time} uchun ariza bekor qilindi.`,
+        }),
+        ru: time => ({
+          title: 'Заявка осталась без ответа',
+          body: `Барбер не ответил, заявка на ${time} отменена.`,
+        }),
+      },
+    },
+  },
+  booking_reschedule_expired: {
+    client: {
+      notificationType: 'booking_declined',
+      copy: {
+        uz: time => ({
+          title: "Ko'chirishga javob bo'lmadi",
+          body: `Yozuvingiz o'z vaqtida qoladi: ${time}.`,
+        }),
+        ru: time => ({
+          title: 'На перенос не ответили',
+          body: `Ваша запись остаётся на ${time}.`,
+        }),
+      },
+    },
+  },
   // The barber said no to a client's new time; the old booking stands.
   booking_reschedule_declined: {
     client: {

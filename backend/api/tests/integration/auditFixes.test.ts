@@ -19,6 +19,7 @@ const CLIENT = 'af-client';
 const AT_10 = '2099-03-02T05:00:00.000Z';
 const AT_10_30 = '2099-03-02T05:30:00.000Z';
 const AT_12 = '2099-03-02T07:00:00.000Z';
+const AT_16 = '2099-03-02T11:00:00.000Z';
 
 function seedBarber(id: string, extra: Record<string, unknown> = {}) {
   seedDoc(COLLECTIONS.BARBERS, id, {
@@ -1111,5 +1112,85 @@ describe('logic audit 2026-12', () => {
       .where('bookingId', '==', res.body.data.booking.id)
       .get();
     expect(links.docs).toHaveLength(1);
+  });
+
+  it('cancels the visits ahead when the barber is suspended', async () => {
+    const res = await book(AT_10).expect(201);
+    const { cancelUpcomingBookings } =
+      await import('../../services/upcomingBookings');
+    await cancelUpcomingBookings('barber', BARBER, 'barber_unavailable');
+    const row = await bookingService.getBookingById(res.body.data.booking.id);
+    expect(row?.status).toBe('cancelled');
+    expect(row?.cancelledBy).toBe('barber');
+  });
+
+  it('stops a third unanswered request to one barber', async () => {
+    await book(AT_10).expect(201);
+    await book(AT_16).expect(201);
+    const res = await book(AT_12).expect(409);
+    expect(res.body.code).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('closes a request nobody answered, once', async () => {
+    const res = await book(AT_10).expect(201);
+    const later = new Date(AT_10).getTime() + 60_000;
+    expect(await bookingService.closeUnansweredRequests(later)).toBe(1);
+    expect(await bookingService.closeUnansweredRequests(later)).toBe(0);
+    const row = (
+      await store()
+        .collection(COLLECTIONS.BOOKINGS)
+        .doc(res.body.data.booking.id)
+        .get()
+    ).data()!;
+    expect(row.status).toBe('cancelled');
+    expect(row.cancellationReason).toBe('expired');
+  });
+
+  it('keeps the scheduled task closed without its secret', async () => {
+    await request(app).post('/tasks/expire-requests').expect(404);
+  });
+
+  it('reissues a token older than a day, but not a fresh one', async () => {
+    const getMe = (token: string) =>
+      request(app)
+        .get('/client/getMe')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+    const old = jwt.sign(
+      {
+        id: CLIENT,
+        username: 'u',
+        type: 'client',
+        iat: Math.floor(Date.now() / 1000) - 2 * 86_400,
+      },
+      config.jwtSecret,
+      { expiresIn: '7d' }
+    );
+    expect((await getMe(old)).headers['x-session-token']).toBeDefined();
+    const fresh = await request(app)
+      .get('/client/getMe')
+      .set('Authorization', asClient())
+      .expect(200);
+    expect(fresh.headers['x-session-token']).toBeUndefined();
+  });
+
+  it('gives one barber by id, and 404 for an unknown one', async () => {
+    const res = await request(app)
+      .get(`/client/barbers/${BARBER}`)
+      .set('Authorization', asClient())
+      .expect(200);
+    expect(res.body.data.id).toBe(BARBER);
+    await request(app)
+      .get('/client/barbers/nobody')
+      .set('Authorization', asClient())
+      .expect(404);
+  });
+
+  it('shows barbers without an account, but not their phone', async () => {
+    const list = await request(app).get('/public/barbers').expect(200);
+    const one = await request(app).get(`/public/barbers/${BARBER}`).expect(200);
+    expect(list.body.data.length).toBeGreaterThan(0);
+    expect(list.body.data[0].phone).toBeUndefined();
+    expect(one.body.data.phone).toBeUndefined();
   });
 });
