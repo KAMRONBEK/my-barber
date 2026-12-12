@@ -247,12 +247,17 @@ interface BarberListPayload {
   total?: number;
 }
 
+/** Without an account the open list is read; it carries no phone numbers. */
+function barbersPath(): string {
+  return useAuthStore.getState().token ? '/client/barbers' : '/public/barbers';
+}
+
 export async function getBarbers(
   page = 0,
   limit = 50,
 ): Promise<ApiBarberFull[]> {
   try {
-    const r = await api.get<OkData<ApiBarberFull[]>>('/client/barbers', {
+    const r = await api.get<OkData<ApiBarberFull[]>>(barbersPath(), {
       params: { page, limit },
     });
     return r.data.data ?? [];
@@ -274,7 +279,7 @@ export async function getBarbers(
 /** One barber, for those past the first page of the list. Null when not available. */
 export async function getBarber(id: string): Promise<ApiBarberFull | null> {
   try {
-    const r = await api.get<OkData<ApiBarberFull>>(`/client/barbers/${id}`);
+    const r = await api.get<OkData<ApiBarberFull>>(`${barbersPath()}/${id}`);
     return r.data.data;
   } catch (err) {
     if (isAxiosError(err) && err.response?.status === 404) return null;

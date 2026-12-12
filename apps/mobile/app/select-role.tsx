@@ -2,7 +2,7 @@
 // for that role; later it returns to the screen that asked to switch.
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@shopify/restyle';
 import { useTranslation } from 'react-i18next';
@@ -94,14 +94,25 @@ export default function SelectRoleScreen() {
           </Animated.View>
         ))}
       </View>
+
+      <Pressable
+        onPress={() => router.push('/browse' as any)}
+        style={styles.browse}
+        accessibilityRole="button"
+        testID="browse-barbers"
+      >
+        <Text style={[styles.browseText, { color: theme.colors.fg }]}>{t('selectRole.browse')}</Text>
+      </Pressable>
     </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  browse: { alignItems: 'center', paddingBottom: 20, paddingTop: 4 },
+  browseText: { fontSize: 15, fontWeight: '600' },
   head: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 22 },
   title: { marginTop: 4, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
-  cards: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 32 },
+  cards: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 16 },
   cell: { flex: 1 },
   card: { flex: 1, borderRadius: 24, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   cardInner: { flex: 1, padding: 24 },

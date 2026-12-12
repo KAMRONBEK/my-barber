@@ -1185,4 +1185,12 @@ describe('logic audit 2026-12', () => {
       .set('Authorization', asClient())
       .expect(404);
   });
+
+  it('shows barbers without an account, but not their phone', async () => {
+    const list = await request(app).get('/public/barbers').expect(200);
+    const one = await request(app).get(`/public/barbers/${BARBER}`).expect(200);
+    expect(list.body.data.length).toBeGreaterThan(0);
+    expect(list.body.data[0].phone).toBeUndefined();
+    expect(one.body.data.phone).toBeUndefined();
+  });
 });

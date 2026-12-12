@@ -89,6 +89,7 @@ export const BarberShopScreen: React.FC = () => {
   const theme = useTheme<AppTheme>();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const signedIn = useAuthStore((st) => !!st.token);
   const isClient = useAuthStore((st) => st.role) === 'client';
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -618,7 +619,9 @@ export const BarberShopScreen: React.FC = () => {
               label={t(barber.services?.length ? 'barber.bookSeat' : 'barber.noServices')}
               disabled={!barber.services?.length}
               fullWidth
-              onPress={() => router.push(`/booking/${barber.id}`)}
+              onPress={() =>
+                router.push((signedIn ? `/booking/${barber.id}` : '/(auth)/signup') as any)
+              }
             />
           </View>
           {barber.phone ? (

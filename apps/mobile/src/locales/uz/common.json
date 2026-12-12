@@ -215,7 +215,8 @@
   "selectRole": {
     "title": "Siz mijozmisiz yoki sartaroshmisiz?",
     "clientDesc": "Sartaroshga onlayn yoziling.",
-    "barberDesc": "Yozuvlarni qabul qiling va ish jadvalini yuriting."
+    "barberDesc": "Yozuvlarni qabul qiling va ish jadvalini yuriting.",
+    "browse": "Sartaroshlarni ro'yxatdan o'tmasdan ko'rish"
   },
   "bookings": {
     "title": "Yozuvlar",

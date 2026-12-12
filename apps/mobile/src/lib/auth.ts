@@ -116,6 +116,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signIn: async (token, user, role) => {
+    // A list read without an account has no phone numbers.
+    queryClient.removeQueries({ queryKey: ['barbers'] });
     await useEntryStore.getState().rememberAccount(role);
     await setItem(STORAGE_KEYS.jwt, token);
     await setItem(STORAGE_KEYS.role, role);
