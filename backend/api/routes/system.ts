@@ -1,3 +1,4 @@
+import { bookingService } from '../services/bookingService';
 import { Router, Request, Response, NextFunction } from 'express';
 import { metricsHandler } from '../middleware/metrics';
 import { config } from '../config/config';
@@ -162,5 +163,22 @@ router.get('/metrics', (req: Request, res: Response, next: NextFunction) => {
   }
   Promise.resolve(metricsHandler(req, res)).catch(next);
 });
+
+// Called by a scheduler, not by the apps.
+router.post(
+  '/tasks/expire-requests',
+  async (req: Request, res: Response, next: NextFunction) => {
+    if (!config.cronSecret || req.get('x-cron-secret') !== config.cronSecret) {
+      res.status(404).json({ ok: false, error: 'Not found' });
+      return;
+    }
+    try {
+      const closed = await bookingService.closeUnansweredRequests();
+      res.json({ ok: true, closed });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 export default router;

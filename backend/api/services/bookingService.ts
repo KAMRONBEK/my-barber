@@ -843,6 +843,48 @@ export class BookingServiceClass {
     return this.getBookingById(bookingId);
   }
 
+  /**
+   * Writes down the requests whose time passed without an answer and tells the
+   * client. Reading already treats them as over; this is what sends the push.
+   * Run on a schedule. Returns how many were closed.
+   */
+  async closeUnansweredRequests(now: number = Date.now()): Promise<number> {
+    const waiting = await this.firestore
+      .collection(COLLECTIONS.BOOKINGS)
+      .where('status', '==', 'pending_confirmation')
+      .get();
+
+    let closed = 0;
+    for (const doc of waiting.docs) {
+      const kind = await this.firestore.runTransaction(async tx => {
+        const snap = await tx.get(this.bookingRef(doc.id));
+        const row = snap.data() as Booking | undefined;
+        // Answered or cancelled since the query.
+        if (row?.status !== 'pending_confirmation') return null;
+        const state = effectiveBooking(row, now);
+        if (state.status === 'pending_confirmation') return null;
+        const move = state.rescheduleLapsed;
+        tx.update(this.bookingRef(doc.id), {
+          status: state.status,
+          ...(move
+            ? this.closeReschedule(state)
+            : { cancellationReason: EXPIRED_REASON }),
+          updatedAt: new Date(),
+        });
+        // News a day old is noise: close those quietly.
+        const asked = new Date(row.timestamp).getTime();
+        if (now - asked > 24 * HOUR_MS) return 'quiet';
+        return move ? 'booking_reschedule_expired' : 'booking_expired';
+      });
+      if (!kind) continue;
+      closed += 1;
+      if (kind !== 'quiet') {
+        await this.settleLifecycleNotifications(kind, doc.id);
+      }
+    }
+    return closed;
+  }
+
   private encodeBookingHistoryCursor(timestamp: string, id: string): string {
     return Buffer.from(`${timestamp}|${id}`, 'utf8').toString('base64url');
   }

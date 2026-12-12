@@ -1130,4 +1130,23 @@ describe('logic audit 2026-12', () => {
     const res = await book(AT_12).expect(409);
     expect(res.body.code).toBe('TOO_MANY_REQUESTS');
   });
+
+  it('closes a request nobody answered, once', async () => {
+    const res = await book(AT_10).expect(201);
+    const later = new Date(AT_10).getTime() + 60_000;
+    expect(await bookingService.closeUnansweredRequests(later)).toBe(1);
+    expect(await bookingService.closeUnansweredRequests(later)).toBe(0);
+    const row = (
+      await store()
+        .collection(COLLECTIONS.BOOKINGS)
+        .doc(res.body.data.booking.id)
+        .get()
+    ).data()!;
+    expect(row.status).toBe('cancelled');
+    expect(row.cancellationReason).toBe('expired');
+  });
+
+  it('keeps the scheduled task closed without its secret', async () => {
+    await request(app).post('/tasks/expire-requests').expect(404);
+  });
 });
