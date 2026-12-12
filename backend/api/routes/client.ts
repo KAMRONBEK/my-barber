@@ -1,3 +1,4 @@
+import { renewSession, type PasswordStamp } from '../utils/sessionRenewal';
 import { Router, Request, Response } from 'express';
 import { Expo } from 'expo-server-sdk';
 import { body, validationResult, query, param } from 'express-validator';
@@ -126,6 +127,7 @@ router.get('/getMe', authenticateToken, async (req: Request, res: Response) => {
       });
     }
 
+    renewSession(req, res, (client as PasswordStamp).passwordChangedAt);
     const clientResponse = await clientService.toClientResponse(client);
 
     res.json({

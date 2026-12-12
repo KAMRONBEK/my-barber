@@ -1,3 +1,4 @@
+import { SESSION_TTL } from '../utils/sessionRenewal';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/config';
 import { accountDeletionService } from './accountDeletionService';
@@ -35,7 +36,7 @@ export interface TokenPayload {
 
 export class AuthServiceClass {
   private generateToken(payload: TokenPayload): string {
-    return jwt.sign(payload, config.jwtSecret, { expiresIn: '7d' });
+    return jwt.sign(payload, config.jwtSecret, { expiresIn: SESSION_TTL });
   }
 
   async barberRegister(barberData: BarberCreateRequest): Promise<AuthResponse> {

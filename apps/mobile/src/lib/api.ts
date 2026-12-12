@@ -59,7 +59,14 @@ export function endsSession(err: Pick<AxiosError, 'response' | 'config'>): boole
 }
 
 api.interceptors.response.use(
-  (r) => r,
+  async (r) => {
+    const next = r.headers?.['x-session-token'];
+    const sent = r.config.headers?.['Authorization'];
+    if (typeof next === 'string' && typeof sent === 'string') {
+      await useAuthStore.getState().renewToken(sent.replace('Bearer ', ''), next);
+    }
+    return r;
+  },
   async (err: AxiosError) => {
     if (endsSession(err)) {
       const { clearSession, status } = useAuthStore.getState();

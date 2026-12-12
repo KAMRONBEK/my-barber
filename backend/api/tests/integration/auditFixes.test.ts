@@ -1149,4 +1149,28 @@ describe('logic audit 2026-12', () => {
   it('keeps the scheduled task closed without its secret', async () => {
     await request(app).post('/tasks/expire-requests').expect(404);
   });
+
+  it('reissues a token older than a day, but not a fresh one', async () => {
+    const getMe = (token: string) =>
+      request(app)
+        .get('/client/getMe')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+    const old = jwt.sign(
+      {
+        id: CLIENT,
+        username: 'u',
+        type: 'client',
+        iat: Math.floor(Date.now() / 1000) - 2 * 86_400,
+      },
+      config.jwtSecret,
+      { expiresIn: '7d' }
+    );
+    expect((await getMe(old)).headers['x-session-token']).toBeDefined();
+    const fresh = await request(app)
+      .get('/client/getMe')
+      .set('Authorization', asClient())
+      .expect(200);
+    expect(fresh.headers['x-session-token']).toBeUndefined();
+  });
 });

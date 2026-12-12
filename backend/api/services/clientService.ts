@@ -174,6 +174,7 @@ export class ClientServiceClass {
           tx.update(ref, {
             username,
             password: hashedPassword,
+            passwordChangedAt: new Date().toISOString(),
             updatedAt: new Date(),
           }),
       });

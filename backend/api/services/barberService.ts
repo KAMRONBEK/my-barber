@@ -358,6 +358,7 @@ export class BarberServiceClass {
           tx.update(ref, {
             username,
             password: hashedPassword,
+            passwordChangedAt: new Date().toISOString(),
             updatedAt: new Date(),
           }),
       });

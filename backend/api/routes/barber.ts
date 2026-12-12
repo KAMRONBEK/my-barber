@@ -1,3 +1,4 @@
+import { renewSession, type PasswordStamp } from '../utils/sessionRenewal';
 import { Router, Request, Response } from 'express';
 import { Expo } from 'expo-server-sdk';
 import { body, validationResult, query, param } from 'express-validator';
@@ -262,6 +263,9 @@ router.get('/getMe', authenticateToken, async (req: Request, res: Response) => {
         error: 'Barber not found',
       });
     }
+
+    const stored = await barberService.getBarberById(barberId);
+    renewSession(req, res, (stored as PasswordStamp | null)?.passwordChangedAt);
 
     const { barber, services } = result;
     const { approvalStatus, approvalMessage, ...rest } = barber;
